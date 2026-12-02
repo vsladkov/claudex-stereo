@@ -40,12 +40,12 @@ Invocation placeholders:
 
 Every round note and final report is built from these lines:
 
-- **Usage line**: per-invocation usage and duration for every routed turn — `tokenUsage.job` from
-  that turn's fetch — naming the job id, thread id, model, and the effort the job applied
+- **Usage line**: per-invocation usage and duration for every routed turn (`tokenUsage.job` from
+  that turn's fetch), naming the job id, thread id, model, and the effort the job applied
   ("Effort"), with `usage unavailable` when metrics were omitted. An inline `claude:session` turn
   reports no usage line and no effort. Label `tokenUsage.thread` cumulative when shown.
-- **Thread line**: each thread id labeled by role — a Codex thread id, a Claude session id, or an
-  Antigravity session id — with the matching resume command, `codex resume <id>` or
+- **Thread line**: each thread id labeled by role (a Codex thread id, a Claude session id, or an
+  Antigravity session id) with the matching resume command, `codex resume <id>` or
   `claude --resume <id>` (an Antigravity session resumes only through `--thread`). Only
   `implementationThreadId` is an implementation resume target; the planner, plan-review, and
   implementation-review ids are labeled by role and never presented as one.
@@ -53,16 +53,16 @@ Every round note and final report is built from these lines:
   defines it (served model, cost, denials).
 - **Antigravity invocation note** for every Antigravity turn, as "Antigravity roles" defines it
   (served model, refused calls).
-- **Slot line**: the stored plan slot and its follow-up command — `/stereo:implement` for
-  `default`, `/stereo:implement --slot <slot>` for a named slot.
+- **Slot line**: the stored plan slot and its follow-up command (`/stereo:implement` for
+  `default`, `/stereo:implement --slot <slot>` for a named slot).
 - **Verification lines**: results itemized by stage under their route-specific labels; never
   present an implementer-reported check as an orchestrator gate result.
 - **Isolated-run lines**: the worktree path, its provisioning (`symlink` with the `linked`
   directories, `install`, or `unprovisioned`, plus any `skipped` directory), the patch file, the
   hand-back decision and result including `staged, not committed` on success and every conflicted
   path on failure, whether the worktree was removed (its removal command when it was not), each
-  worktree gate's provenance — native, main toolchain, or `not runnable in the isolated worktree`
-  — and the result of the authoritative post-hand-back main-tree rerun.
+  worktree gate's provenance (native, main toolchain, or `not runnable in the isolated worktree`)
+  and the result of the authoritative post-hand-back main-tree rerun.
 - **Commit line**: rollback guidance relative to `baselineCommit` without erasing baseline-dirty
   paths; state that nothing was committed or pushed only if HEAD is unchanged, otherwise retract
   that claim and report the observed change. Never commit or push.

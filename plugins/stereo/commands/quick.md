@@ -8,8 +8,8 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node:*), Bash(npm:*), Bash(git:*), 
 First Read `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`, then
 `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/pair-procedures.md`,
 `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/plan-procedures.md`, and
-`${CLAUDE_PLUGIN_ROOT}/skills/model-routing/implement-procedures.md` — plus
-`${CLAUDE_PLUGIN_ROOT}/skills/model-routing/worktree-procedure.md` for an `--isolated` run — and
+`${CLAUDE_PLUGIN_ROOT}/skills/model-routing/implement-procedures.md` (plus
+`${CLAUDE_PLUGIN_ROOT}/skills/model-routing/worktree-procedure.md` for an `--isolated` run) and
 apply their rules. The rules below are step-specific; a quoted heading names the section of a
 routing file that defines the step.
 
@@ -55,7 +55,7 @@ implementation-review tasks).
 
 ## Scope gate and draft
 
-Explore the repository read-only just enough to judge the task's size and boundaries — which
+Explore the repository read-only just enough to judge the task's size and boundaries: which
 feature or subsystem it touches and roughly how many files; the routed planner performs the full
 grounding itself. Quick is for one small feature whose honest plan fits roughly 120 lines. If it
 crosses features/subsystems or exceeds that bound, stop before review and direct the user to
@@ -66,8 +66,8 @@ verify before relying on.
 Draft through "Plan draft step" with these fills:
 
 - `{{SIZE_CONTRACT}}` = `This is a compact Quick plan. If the task crosses features or subsystems,
-or an honest plan would exceed roughly 120 lines, do not draft: return exactly one line —
-SPLIT REQUIRED: <one-sentence reason> — and nothing else.`
+or an honest plan would exceed roughly 120 lines, do not draft: return exactly one line,
+SPLIT REQUIRED: <one-sentence reason>, and nothing else.`
 - Split action: on a `SPLIT REQUIRED:` result, relay the reason and direct the user to
   `/stereo:plan`.
 
@@ -109,21 +109,21 @@ round 1, review-added machinery attracting findings, two surviving rebuttals, or
 
 Use the in-conversation plan and latest result. Show the plan summary, rounds, effective
 implementer, and residual risks, then run "Implementation preflight" over the current plan. Quick
-keeps the snapshot, the implementer's `launchArgs`, and all fix accounting in the session only — it
+keeps the snapshot, the implementer's `launchArgs`, and all fix accounting in the session only: it
 writes no durable state, and an interrupted run restarts clean with a fresh snapshot.
 
 ## Isolated worktree mode
 
 For `--isolated`, follow "Isolated worktrees". Quick keeps no implementation record, so the
 `<worktreePath>` printed at creation is the only record of the worktree that survives a crashed
-run. Hand the delta back at every terminal exit — accepted full phase, safeguard stop, or
+run. Hand the delta back at every terminal exit: accepted full phase, safeguard stop, or
 max-rounds stop.
 
 ## Implementation routing
 
 Launch the implementer with the fresh line of "Implementer launches and payloads": the approved
 variant after approval and the unapproved one after `Implement anyway`. Fill the shared payload
-with the current full plan verbatim and `latestPlanFindings` — framed as original unapproved
+with the current full plan verbatim and `latestPlanFindings`: framed as original unapproved
 findings in the latest-findings block after `Implement anyway`, and under the advisory heading
 otherwise, only when the array is non-empty. After every launch, follow that section's checks and
 its one fresh retry. A job that fails or is cancelled follows "Failed and cancelled jobs"; Quick

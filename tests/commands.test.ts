@@ -505,7 +505,7 @@ test('rescue routes through the subagent transport, never Skill recursion', () =
   const rescue = read('commands/rescue.md');
   // Regression for #234: `Skill(stereo:rescue)` from the main agent recursed
   // because rescue.md named the routing with ambiguous prose while running
-  // under `context: fork` — forked general-purpose subagents do not expose
+  // under `context: fork`; forked general-purpose subagents do not expose
   // the `Agent` tool, so the fork fell back to `Skill` and re-entered this
   // command. Pin the explicit transport and the inline (no-fork) execution.
   assert.match(rescue, /subagent_type: "stereo:codex-rescue"/);

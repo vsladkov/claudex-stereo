@@ -21,7 +21,7 @@
     "erasableSyntaxOnly": true,
     // Bundler resolution (not NodeNext): the codegen'd .generated protocol
     // types use extensionless relative imports. Our own code still writes
-    // explicit .ts extensions — Node's runtime resolver enforces that on
+    // explicit .ts extensions: Node's runtime resolver enforces that on
     // every test spawn, which is the real gate.
     "allowImportingTsExtensions": true,
 

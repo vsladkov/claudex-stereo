@@ -20,7 +20,7 @@ Classify each problem you find before reporting it:
 
 - In-scope defect: something the plan changes is wrong, unsafe, or unimplementable as written. This is a finding and may block approval.
 - Pre-existing hazard: a real repository problem the plan neither creates nor claims to fix. Report it in `residual_risks`, not as a blocking finding; suggest a follow-up plan when it deserves one.
-- Scope-expanding hardening: a fix that would require machinery beyond the Goal (a new protocol, subsystem, registry, or lifecycle). Recommend the smallest in-scope remedy, or a descope — name exactly what to move to `## Out of scope` as a documented residual.
+- Scope-expanding hardening: a fix that would require machinery beyond the Goal (a new protocol, subsystem, registry, or lifecycle). Recommend the smallest in-scope remedy, or a descope: name exactly what to move to `## Out of scope` as a documented residual.
 
 A plan that leaves a pre-existing hazard unfixed but documented is approvable. A plan that newly creates such a hazard is not.
 </scope_contract>
@@ -57,9 +57,9 @@ Do not report style, formatting, or wording issues with the plan document.
 <structured_output_contract>
 Deliver the verdict through the StructuredOutput tool when it is offered; otherwise return only one raw JSON object matching the provided schema, with no Markdown fence or prose.
 Use `needs-revision` only when an in-scope finding of high or critical severity would make starting implementation unsafe or wrong.
-Use `approve` when the plan is workable — including when real but out-of-scope hazards remain (record them in `residual_risks`) and when remaining improvements are minor or discoverable during implementation.
+Use `approve` when the plan is workable, including when real but out-of-scope hazards remain (record them in `residual_risks`) and when remaining improvements are minor or discoverable during implementation.
 Keep `findings` for defects in what the plan itself changes; put pre-existing hazards and accepted residuals in `residual_risks` (one plain-language entry each, empty when none).
-Every round's `residual_risks` must restate the complete still-standing set, including entries from earlier rounds — each round's list fully replaces the previous one.
+Every round's `residual_risks` must restate the complete still-standing set, including entries from earlier rounds: each round's list fully replaces the previous one.
 Set each finding's `section` to the plan heading it concerns, or "general".
 Put concrete, ordered plan edits in `revision_instructions`; leave it empty when approving.
 Put unresolvable unknowns that need a human decision in `open_questions`.

@@ -177,7 +177,7 @@ export async function buildSetupReport(
         .map((entry) => `codex:${entry.alias} (${entry.providerId})`)
         .join(
           ', ',
-        )} — see "Other model providers" in the project README at github.com/vsladkov/claudex-stereo.`,
+        )}; see "Other model providers" in the project README at github.com/vsladkov/claudex-stereo.`,
     );
   }
   for (const provider of configuredProviders) {

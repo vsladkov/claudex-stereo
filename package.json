@@ -27,7 +27,7 @@
     "build": "npm run typecheck",
     "format": "prettier --write --cache .",
     "format:check": "prettier --check --cache .",
-    "lint": "eslint .",
+    "lint": "eslint . && node scripts/check-dashes.ts",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -53,6 +53,7 @@
   "lint-staged": {
     "*.{ts,cjs,json,md,yml,yaml}": [
       "prettier --write"
-    ]
+    ],
+    "*": "node scripts/check-dashes.ts"
   }
 }

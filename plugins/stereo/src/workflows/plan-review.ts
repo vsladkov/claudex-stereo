@@ -112,7 +112,7 @@ export async function executePlanReviewRun(
   }
   // A resumed round's thread already holds the full round-1 template
   // (role, stance, scope contract, output contract), so re-sending it every
-  // round re-paid ~1.2k tokens of pure repetition — the same duplication the
+  // round re-paid ~1.2k tokens of pure repetition: the same duplication the
   // routing skill forbids for continued Claude reviewer rounds. Rounds > 1
   // always resume (enforced above), so they get a compact round message; a
   // fresh or retried round 1 keeps the complete template.

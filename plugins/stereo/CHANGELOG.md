@@ -239,8 +239,8 @@
 
 ### Role defaults and config
 
-- Pin the built-in defaults to versions—planner `claude:fable-5.1`, both review gates
-  `codex:astra-6`, implementer `claude:opus-5.5`—all at `xhigh`; the gates ran at `max` in 1.51,
+- Pin the built-in defaults to versions (planner `claude:fable-5.1`, both review gates
+  `codex:astra-6`, implementer `claude:opus-5.5`), all at `xhigh`; the gates ran at `max` in 1.51,
   which `/stereo:config --plan-reviewer-effort max --implementation-reviewer-effort max` restores
 - Set efforts per role on either runtime; a stored effort follows its stored model
 - `/stereo:config` shows what each role default launches and the versions it knows, and refuses a
@@ -367,7 +367,7 @@
 
 - Let the planner refuse honestly: when a task exceeds the size contract, the draft step returns
   a single `SPLIT REQUIRED: <reason>` line that `/stereo:plan` and `/stereo:quick` recognize
-  before heading validation — a compliant refusal is relayed as a split proposal instead of
+  before heading validation; a compliant refusal is relayed as a split proposal instead of
   being retried into an oversized plan
 - Cut repeated review-round cost: resumed Codex plan-review rounds send a compact round message
   on the warm thread instead of re-paying the full review brief every round, the
@@ -414,8 +414,8 @@
 
 - Give the Claude implementer a shell scoped to building and testing, with tool parity across
   ecosystems: it builds the repository, runs the unit tests and static checks that exercise its
-  changes, and fixes the failures its changes introduced inside its own turn — failures it cannot
-  attribute to its edits are reported as suspected pre-existing instead of fixed — and its report
+  changes, and fixes the failures its changes introduced inside its own turn (failures it cannot
+  attribute to its edits are reported as suspected pre-existing instead of fixed) and its report
   carries a new `Verification` section listing every command with its exit status. Later fix
   turns continue the same agent with just the numbered findings instead of a full re-brief
 - Stage orchestrator verification and make it route-dependent: build and unit results an
@@ -443,13 +443,13 @@
 
 - Compare two stored plan slots: `plan-state --compare <slotA> <slotB>` (surfaced through
   `/stereo:plan-state`) renders both slots' review metadata side by side plus a unified line diff
-  of the stored plan texts from a new dependency-free capped LCS — per-side preflights (2000
+  of the stored plan texts from a new dependency-free capped LCS; per-side preflights (2000
   effective lines, one million UTF-16 code units) run before any allocation-scale work, an empty
   side normalizes to zero lines, and the hunk format is pinned byte-exactly by tests. The JSON
   payload is metadata-only; each full plan stays reachable per slot via `--json --slot` or
   `--open`
 - Complete the alternating-vendor defaults at the build seats: `claude:opus` implements in the
-  contained file-edit agent and `codex:sol` gates the diff, so every handoff crosses ecosystems —
+  contained file-edit agent and `codex:sol` gates the diff, so every handoff crosses ecosystems;
   Claude plans and builds, Codex challenges the plan and gates the diff
 - Make the implementer resolution honest under any model mix: stored-plan and plan-review payload
   models never resolve the implementer (explicit flag > workspace default > built-in), a Codex
@@ -462,32 +462,32 @@
 
 - Flip the built-in role defaults to alternate vendors at every handoff: `claude:fable` drafts
   the plan, `codex:sol` reviews it, `codex:sol` implements on the stored review thread, and
-  `claude:fable` gates the diff — for `/stereo:plan`, `/stereo:implement`, and `/stereo:quick`
+  `claude:fable` gates the diff, for `/stereo:plan`, `/stereo:implement`, and `/stereo:quick`
   alike (quick's scope gate stays inline). Driven by a five-combo planning benchmark on identical
-  drafts: the Codex reviewer verified plan claims empirically — running boundary cases instead of
-  reading past them — and found defects every same-family reviewer missed, while `claude:fable`
+  drafts: the Codex reviewer verified plan claims empirically (running boundary cases instead of
+  reading past them) and found defects every same-family reviewer missed, while `claude:fable`
   produced the judged-best draft
 - The default plan review now stores each parsed round durably with a resumable `plan-review`
   thread, so implementation resumes the approval context instead of starting fresh; one flag
   (`--plan-reviewer claude:fable`) restores the faster all-Claude plan loop
-- Update every consequence claim to the new mechanics — budget split, thread resumption, escape
+- Update every consequence claim to the new mechanics (budget split, thread resumption, escape
   hatches, the strategy rationale, the marketing site's step cards, schematic, configurator, and
-  model matrix — and drop effort annotations on defaults wherever the effort is just the model's
+  model matrix) and drop effort annotations on defaults wherever the effort is just the model's
   pair default
 
 ## 1.41.0
 
 - Bring `/stereo:quick` to flag parity with the phase commands: `--slot <name>` targets a named
-  durable plan slot with `<slotArg>` threaded onto all five slot-scoped companion invocations —
+  durable plan slot with `<slotArg>` threaded onto all five slot-scoped companion invocations,
   including Quick's two `plan-review` launches, which store each parsed round durably and would
   otherwise overwrite the `default` slot under a Codex plan reviewer while the warning named the
-  selected slot — with the existing-plan notice retargeted to the selected slot and deliberately
+  selected slot, with the existing-plan notice retargeted to the selected slot and deliberately
   kept warn-only
 - Make both pause points configurable: `--max-plan-rounds <n>` (default 2, rejected above Quick's
   fixed absolute safeguard of 6) and `--max-fix-rounds <n>` (default 2), with cap-relative pause
   and keep-iterating wording in the command and README
 - Add `--isolated`: implementation, implementation review, and fixes run in a throwaway detached
-  worktree via the same machinery as `/stereo:implement --isolated`, minus durable state — Quick
+  worktree via the same machinery as `/stereo:implement --isolated`, minus durable state; Quick
   keeps no implementation record, so the worktree path is printed at creation and
   `/stereo:doctor`'s stranded-worktree listing is the crash mitigation; the plan draft and plan
   review always run against the main tree, and the implemented marker is set only after an
@@ -498,8 +498,8 @@
 ## 1.40.0
 
 - Inspect and cancel jobs across workspaces: `status`, `result`, and `cancel` accept
-  `--workspace <path>` so runs recorded against another repository root — as isolated
-  implementations and tournaments write them — have a first-class inspect and cancel path, with
+  `--workspace <path>` so runs recorded against another repository root (as isolated
+  implementations and tournaments write them) have a first-class inspect and cancel path, with
   cancel retargeting its broker interrupt accordingly
 - Persist what a task actually did: bounded command executions (output tails only for failing
   commands) and file changes (paths and kinds, never diffs) are stored with each task job and
@@ -522,15 +522,15 @@
   per-workspace record (contestants merged by label, plan-fingerprint snapshot with drift
   detection, bounded summaries under the same 512 KiB rule as the implementation record), the
   tournament records every phase transition into it, and `/stereo:tournament --resume` re-enters
-  an interrupted run by recorded contestant status — with honest limits: Codex contestants
+  an interrupted run by recorded contestant status, with honest limits: Codex contestants
   recover from their durable jobs, a Claude contestant that already started is judged on its
   worktree delta only, and a mandatory delta guard prevents re-invoking any contestant whose
   worktree shows work regardless of its recorded status
 - Let the workspace `implementer` default supply the default lineup's first seat when it is valid
   and Codex-routed (falling back to `codex:sol`), with the pre-launch announcement naming which
   source supplied it
-- Mark the stored plan implemented automatically after a fully successful hand-back — acceptable
-  winner, clean apply, and all main-tree gates green — ending the follow-up friction of an
+- Mark the stored plan implemented automatically after a fully successful hand-back (acceptable
+  winner, clean apply, and all main-tree gates green), ending the follow-up friction of an
   implemented-in-fact but unmarked plan, while tournaments still never write the implementation
   record
 
@@ -558,8 +558,8 @@
 - Rename the `spark` alias to `mini`, now resolving to `gpt-5.4-mini`: the previous
   `gpt-5.3-codex-spark` id is retired upstream (absent from the Codex CLI's shipped model catalog
   and marked unsupported for API use, so it only appeared to work because unregistered ids pass
-  through unchanged). The row pins its default pair effort at `xhigh` — a live probe showed the
-  model rejects `max` — and the routing skill's effort ladder now resolves per-model registry
+  through unchanged). The row pins its default pair effort at `xhigh` (a live probe showed the
+  model rejects `max`) and the routing skill's effort ladder now resolves per-model registry
   defaults instead of assuming `max` for every `gpt-*` model. There is no back-compat `spark`
   alias: a stored `codex:spark` workspace default or habit now passes `spark` through as a
   literal unknown model id and fails when the job starts
@@ -690,7 +690,7 @@
   a throwaway detached git worktree under the OS temp directory, a new `--workspace` flag with a
   broker-cwd split keeps durable state, job records, and the single shared workspace broker in the
   main repository, review and host gates target the worktree, and the delta is handed back as a
-  user-confirmed `git apply --3way` patch — never a commit
+  user-confirmed `git apply --3way` patch, never a commit
 - Bound every CLI stdin read: piped input gets an idle deadline (`CODEX_STDIN_TIMEOUT_MS`, default
   10s), a 32 MiB cap, and pinned actionable errors instead of hanging forever on a never-closing
   pipe or crashing with raw `EAGAIN` on a non-blocking one; hook stdin stays synchronous and

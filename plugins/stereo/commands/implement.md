@@ -7,9 +7,9 @@ allowed-tools: Read, Glob, Grep, Write, Bash(node:*), Bash(npm:*), Bash(git:*), 
 
 First Read `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`, then
 `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/pair-procedures.md` and
-`${CLAUDE_PLUGIN_ROOT}/skills/model-routing/implement-procedures.md` — plus
+`${CLAUDE_PLUGIN_ROOT}/skills/model-routing/implement-procedures.md` (plus
 `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/worktree-procedure.md` for an `--isolated` run or the
-resume of an isolated record — and apply their rules. The rules below are step-specific; a quoted
+resume of an isolated record) and apply their rules. The rules below are step-specific; a quoted
 heading names the section of a routing file that defines the step.
 
 Run the implementation phase of the Stereo workflow. The main Claude session owns preflight,
@@ -58,7 +58,7 @@ without `--resume` to start over. `--implementation-reviewer`, `--implementation
 and `--max-fix-rounds` stay legal with it. A bare `--resume` against an isolated record resumes in
 its recorded worktree and says so; reject `--isolated --resume` against a non-isolated record and
 tell the user to run without `--resume` to start an isolated phase. On resume, the recorded
-implementer — its `launchArgs` and `userOwnedSteps` — stays fixed for later fixes, while the
+implementer (its `launchArgs` and `userOwnedSteps`) stays fixed for later fixes, while the
 implementation reviewer is resolved, granted, and pinned afresh ("Pinned selections"); its recorded
 selection is historical context.
 
@@ -125,7 +125,7 @@ stop with `Nothing to review.` when it is clean, and run the fast stage, labelin
 `authoritative host gates`.
 
 Derive the reviewer's commands and pin it as step 3 of "Implementation preflight" does, then run
-exactly one round of "Implementation review rounds" — no loop and no `<isolationArgs>` — with these
+exactly one round of "Implementation review rounds" (no loop and no `<isolationArgs>`) with these
 fills: `{{PLAN_INPUT}}` = the full stored plan; `{{BASELINE_CONTEXT}}` = this mode's attribution
 statement (for the worktree mode, the recorded HEAD, status, diff, and untracked-file inventory,
 saying explicitly not to apply the normal baseline-dirty exclusion; for `--base`, the resolved ref,
@@ -166,7 +166,7 @@ every launch), the implementer's selection, model, and route, `launchArgs` ("Imp
 and payloads"), `userOwnedSteps` (`[]` when none), the implementation-reviewer selection, `mode`,
 `maxFixRounds`, `round`, `latestVerdict` (the latest review's verdict, sent with every post-review
 update), and `rounds[]`. Fields omitted from an update patch are retained, and a sent non-`rounds`
-field replaces the recorded value wholesale — so an update that changes `gateFixEpisodes` carries
+field replaces the recorded value wholesale, so an update that changes `gateFixEpisodes` carries
 the complete array, while one that does not touch it omits it. An isolated record also carries
 `isolated: true` and
 `worktree: { "path": "<worktreePath>", "removeCommand": "<removeCommand>", "baselineCommit": "<baselineCommit>", "provisioning": "<symlink|install|unprovisioned>" }`.
@@ -186,8 +186,8 @@ Every state-write failure is reported but does not fail implementation, verifica
 
 ## Implementation preflight
 
-For the full phase or `--implement-only`, run "Implementation preflight" over the stored plan —
-pinning the implementation reviewer too outside `--implement-only` — and record its snapshot as
+For the full phase or `--implement-only`, run "Implementation preflight" over the stored plan
+(pinning the implementation reviewer too outside `--implement-only`) and record its snapshot as
 `baselineGateSnapshot`. In isolated mode, create the worktree after the scan and the pins.
 
 Then write the initial launch record with `implement-state --record`, so no partially initialized
@@ -204,7 +204,7 @@ with these points:
 
 1. **Durable fields.** Add `isolated: true` and the `worktree` object above to the initial
    `--record` payload, written after the in-worktree snapshot; both survive later patches.
-2. **Terminal exits.** Hand the delta back at every terminal exit — accepted full phase,
+2. **Terminal exits.** Hand the delta back at every terminal exit: accepted full phase,
    `--implement-only` stop, safeguard stop, or max-rounds stop.
 3. **Lifecycle.** It follows the hand-back choice. Applied (or empty) with a green authoritative
    main-tree rerun: run `implement-state --complete`, and add `plan-state --mark-implemented` only
@@ -212,13 +212,13 @@ with these points:
    `implement-state --complete` with the failing-gate summary and a not-verified note, no marker,
    and the staged delta left in place with named follow-ups. Discarded: `implement-state --complete`
    recording the delta as discarded, never marked implemented. Leave-for-me: keep the record
-   in progress — the only resumable terminal choice.
+   in progress, the only resumable terminal choice.
 
 ## Implementation routing
 
 Launch the implementer with the fresh line of "Implementer launches and payloads": the approved
 variant normally and the unapproved one only after the preflight gate. Fill the shared payload with
-the full stored plan verbatim and `storedPlanFindings` — the advisory block on an approved plan,
+the full stored plan verbatim and `storedPlanFindings`: the advisory block on an approved plan,
 the latest-findings block on an unapproved one, only when the array is non-empty.
 
 Immediately after every implementation, retry, or fix launch, update the record with that launch's
@@ -243,7 +243,7 @@ and stop.
 
 ## Gate-fix accounting
 
-Before dispatching any fix turn — direct or review-driven — increment `fixTurns` and append a
+Before dispatching any fix turn (direct or review-driven), increment `fixTurns` and append a
 pending `gateFixEpisodes` entry with `implement-state --update`, folding in any adjacent round
 entry so one write covers both; replace the pending entry with the outcome once the turn
 completes. Every episode-touching update carries the complete episodes array.
@@ -307,19 +307,19 @@ checks:
    stop.
 4. Check the recorded worker before inspecting a possibly partial delta. List every session's jobs
    in this workspace with `status --json --all` and treat a write job newer than the recorded
-   `jobId` as the active worker (the same wait-or-stop question below) — a crash inside the dispatch
-   window leaves the record one launch behind — closing the pending episode from its outcome. When
+   `jobId` as the active worker (the same wait-or-stop question below), since a crash inside the
+   dispatch window leaves the record one launch behind; close the pending episode from its outcome. When
    `jobId` exists, run `status <jobId> --json` first:
    - For `queued` or `running`, report its phase and elapsed time and ask exactly once whether to
      wait (the polls of "Companion background jobs") or stop and leave it running; once terminal,
      fetch its result and continue.
    - For `completed`, fetch `result <jobId> --json` and use `storedJob.result.rawOutput` as the
      latest implementer or fix-turn report in `{{REVIEW_CONTEXT}}`, labeled from the record's round
-     and episode state — the job most recently responsible for the delta may be a fix launch.
+     and episode state: the job most recently responsible for the delta may be a fix launch.
    - For `failed`, `cancelled`, or an unknown id, report the condition and continue with the
      recorded state.
-5. Compare HEAD — `git rev-parse HEAD`, or `git -C '<worktreePath>' rev-parse HEAD` for an isolated
-   record — with the recorded `baselineCommit`. When equal, resume normally. When HEAD moved,
+5. Compare HEAD (`git rev-parse HEAD`, or `git -C '<worktreePath>' rev-parse HEAD` for an isolated
+   record) with the recorded `baselineCommit`. When equal, resume normally. When HEAD moved,
    verify the baseline with `git cat-file -e '<baselineCommit>^{commit}'` against the same target;
    if it resolves and a delta exists, report the move, retain that baseline for attribution, and ask
    exactly once whether to continue or stop. If it no longer resolves, stop as stale, explain why

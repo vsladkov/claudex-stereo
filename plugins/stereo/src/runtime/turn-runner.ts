@@ -391,7 +391,7 @@ export async function runAppServerTurn(
         // started (the broker rejects turn/start while another turn holds the
         // slot; once a turn is accepted its own requests cannot be
         // busy-rejected), so no turn side effects exist and a whole-attempt
-        // retry on a private direct app-server is safe — this is the
+        // retry on a private direct app-server is safe: this is the
         // documented busy fallback for concurrent sessions. withAppServer only
         // handles the first-request case itself; this covers the busy that
         // arrives after thread/start already dispatched: the retry starts a

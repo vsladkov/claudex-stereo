@@ -8,7 +8,7 @@ user-invocable: false
 
 Use this skill only inside the `stereo:codex-rescue` subagent.
 
-Primary helper — the flags as separate arguments, the task text on stdin through a quoted heredoc:
+Primary helper: the flags as separate arguments, the task text on stdin through a quoted heredoc:
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.ts" task <taskFlags> <<'STEREO_EOF'
@@ -21,8 +21,8 @@ STEREO_EOF
   `--effort '<effort>'`,
   every value single-quoted (an embedded `'` becomes `'"'"'`). Nothing else goes on the command
   line: never put the task text, or any other user text, in an argument or a shell string.
-- The task text — the user's request with the routing flags removed, or the prompt the
-  `codex-prompting` skill tightened from it — goes between the heredoc lines verbatim. The quoted
+- The task text (the user's request with the routing flags removed, or the prompt the
+  `codex-prompting` skill tightened from it) goes between the heredoc lines verbatim. The quoted
   delimiter `'STEREO_EOF'` keeps the shell from expanding anything inside it. If a line of the text
   is exactly `STEREO_EOF`, append digits to the delimiter (`STEREO_EOF_2`) on both lines until no
   line of the text matches it. With `--resume` and no new text, omit the heredoc.

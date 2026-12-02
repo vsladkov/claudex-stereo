@@ -26,26 +26,26 @@ temporary; no command in this flow creates a branch or commit.
 
    It picks a fresh directory under the operating system's temporary directory
    (`stereo-worktrees/<repo>-<id>`), adds a detached worktree there at `HEAD`, links dependencies
-   (step 3), and prints `{ path, linked, skipped, removeCommand, rendered }`. Save `path` — the
-   canonical path git reports — as `<worktreePath>` and `removeCommand` — the companion's own
-   removal command, runnable as printed — as `<removeCommand>`, and use exactly those strings from
+   (step 3), and prints `{ path, linked, skipped, removeCommand, rendered }`. Save `path` (the
+   canonical path git reports) as `<worktreePath>` and `removeCommand` (the companion's own
+   removal command, runnable as printed) as `<removeCommand>`, and use exactly those strings from
    then on: `<worktreePath>` in `<isolationArgs>`, every command, the durable record, and the
    resume check against `git worktree list --porcelain`; `<removeCommand>` wherever the worktree
    is left in place. Print `<worktreePath>` as soon as creation succeeds. A `{"error": …}` reply is
    a creation failure: report it verbatim and stop without launching an implementer.
 
 3. **Dependency provisioning.** `worktree create` symlinks each dependency directory the main tree
-   already ignores — `node_modules`, `.venv`, `venv`, `vendor/bundle`, never `target` — listed in
+   already ignores (`node_modules`, `.venv`, `venv`, `vendor/bundle`, never `target`) listed in
    `linked`; an unignored or already present directory is listed in `skipped` and not linked. The
    links share the main checkout's installed dependencies, which must not change: every implementer
    prompt forbids installing into or modifying them. When the plan builds or tests artifacts and a
    dependency it needs is neither linked nor present, run the repository's documented install
-   command targeted at the worktree — never speculatively for a document-only plan. Record the
+   command targeted at the worktree, never speculatively for a document-only plan. Record the
    provisioning as `symlink`, `install`, or `unprovisioned`, and state it in every implementer
    prompt.
 
-   A command that takes a baseline gate snapshot ("Staged verification") takes it here — in the
-   worktree after provisioning, using the worktree-gates step's recipes — instead of on the main
+   A command that takes a baseline gate snapshot ("Staged verification") takes it here (in the
+   worktree after provisioning, using the worktree-gates step's recipes) instead of on the main
    tree: static gates only, since a fresh checkout at `HEAD` is never dirty. A gate the recipes
    cannot run stays unsnapshotted, so its reds are unattributable.
 
@@ -55,8 +55,8 @@ temporary; no command in this flow creates a branch or commit.
    --cwd '<worktreePath>' --workspace '<mainRoot>'
    ```
 
-   `--cwd` sets the job's working directory — the Codex thread cwd, or the directory a headless
-   Claude or Antigravity run works in and every one of its shell commands starts from — which
+   `--cwd` sets the job's working directory (the Codex thread cwd, or the directory a headless
+   Claude or Antigravity run works in and every one of its shell commands starts from), which
    confines the implementer's writes to the worktree for either implementer runtime, so a companion implementer or reviewer
    runs commands verbatim from there. `--workspace` keeps the job record, log, durable state, and
    shared broker keyed to the main workspace, so `/stereo:status`, `/stereo:result`, and
@@ -82,7 +82,7 @@ temporary; no command in this flow creates a branch or commit.
    directory. A provisioned worktree runs the inner loop and the fast stage natively: for npm
    projects use `npm --prefix '<worktreePath>' test`, and the corresponding `npm --prefix` form for
    every other script. An unprovisioned worktree falls back to the main checkout's toolchain per
-   gate, through command forms the frontmatter grants cover — for an npm-family project, for
+   gate, through command forms the frontmatter grants cover, for an npm-family project, for
    example: run the format check as
    `node '<mainRoot>/node_modules/prettier/bin/prettier.cjs' --check --ignore-path '<worktreePath>/.gitignore' '<worktreePath>'`;
    run the typecheck as
@@ -92,7 +92,7 @@ temporary; no command in this flow creates a branch or commit.
    natively, through the main toolchain, or not at all; record anything that cannot run as
    `not runnable in the isolated worktree`, carry it into `{{HOST_RESULTS}}` and the final report,
    and do not call it passed. Every pre-hand-back result is a `provisional worktree check`; after a
-   confirmed hand-back, rerun the complete fast stage in the main tree — the authoritative result —
+   confirmed hand-back, rerun the complete fast stage in the main tree (the authoritative result)
    before the final report.
 8. **Delta hand-back.** At every terminal exit the command names, create a patch under the
    "Quoting" temporary-directory rule, never inside either repository tree. `<patchFile>` is that
@@ -144,6 +144,6 @@ temporary; no command in this flow creates a branch or commit.
    ```
 
    It prints `{ removed, rendered }` and refuses a path that is not a linked worktree of
-   `<mainRoot>`; report a refusal verbatim. In every other case — leave, or a failed apply —
+   `<mainRoot>`; report a refusal verbatim. In every other case (leave, or a failed apply),
    print `<worktreePath>`, `<patchFile>`, and `<removeCommand>` (never a raw
    `git worktree remove --force`), and say the worktree was intentionally left in place.

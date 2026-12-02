@@ -126,7 +126,7 @@ export function parseArgs(argv: readonly string[], config: ParseArgsConfig = {})
 // A value option must never silently swallow the next flag as its value:
 // `status abc --timeout-ms --json` would otherwise set timeout-ms='--json'
 // (NaN, silent default) AND lose the JSON request. Only double-dash tokens
-// count as flags — single-dash prose values (`-leading-dash` risks) and
+// count as flags: single-dash prose values (`-leading-dash` risks) and
 // negative numbers stay legal, and a genuine `--`-leading value can always
 // use the inline `--option=value` form, which skips this guard.
 function looksLikeFlag(token: string): boolean {

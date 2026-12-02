@@ -13,12 +13,12 @@ thread reservations, plus an optional stop-time review gate.
 
 ## Contents
 
-- [What you get](#what-you-get) — the command surface, with per-command links
+- [What you get](#what-you-get): the command surface, with per-command links
 - [Requirements](#requirements) · [Install](#install) · [Quick start](#quick-start)
-- [Usage](#usage) — every command in detail
-- [Workspace role defaults](#stereoconfig) — durable routing choices for this repository
+- [Usage](#usage): every command in detail
+- [Workspace role defaults](#stereoconfig): durable routing choices for this repository
 - [Typical flows](#typical-flows)
-- [Model routing reference](#model-routing-reference) — families and versions, prefixes, effort, model choice
+- [Model routing reference](#model-routing-reference): families and versions, prefixes, effort, model choice
 - [Codex integration](#codex-integration)
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq) · [Changelog and contributing](#changelog-and-contributing) · [License](#license)
@@ -33,7 +33,7 @@ thread reservations, plus an optional stop-time review gate.
 - [`/stereo:config`](#stereoconfig) to set durable per-workspace defaults for the four pair roles
 - [`/stereo:quick`](#stereoquick) for both phases of the same pair workflow in one command when
   the task is small
-- [`/stereo:tournament`](#stereotournament) to race 2–3 implementers (Claude, Codex, or
+- [`/stereo:tournament`](#stereotournament) to race two or three implementers (Claude, Codex, or
   Antigravity) on the same approved plan in isolated worktrees and hand back the winner
 - [`/stereo:rescue`](#stereorescue) and [`/stereo:transfer`](#stereotransfer) to delegate work and
   hand off sessions, with [`/stereo:status`, `/stereo:result`, and
@@ -134,7 +134,7 @@ A safe first run is a read-only background review of your current work:
 
 The review runs on Codex and counts against your Codex usage; `/stereo:status` and
 `/stereo:result` read local job state and consume no model budget. Multi-file reviews can take a
-while—that is what `--background` is for. Trimmed real `/stereo:status` output from one of this
+while: that is what `--background` is for. Trimmed real `/stereo:status` output from one of this
 repository's own background jobs:
 
 ```text
@@ -169,13 +169,13 @@ Stereo's pair workflow is organized at four levels:
 | Cycle | Both phases end to end                             | `/stereo:quick`                                                                       |
 | Role  | The model performing one kind of work              | Planner, plan-reviewer, implementer, implementation-reviewer, or adversarial-reviewer |
 
-Every multi-role command uses role-named model flags—`--planner`, `--plan-reviewer`,
-`--implementer`, and `--implementation-reviewer`—each with a matching effort flag
+Every multi-role command uses role-named model flags (`--planner`, `--plan-reviewer`,
+`--implementer`, and `--implementation-reviewer`), each with a matching effort flag
 (`--planner-effort` and so on). Model selections use one addressing convention:
 
 - `claude:session` runs the role inline in this conversation (planner and reviewer roles, never
   the implementer), with no effort, no job, and no background form.
-- `claude:<family>[-<version>]`—families `opus`, `fable`, `sonnet`, and `haiku`—runs the role as a
+- `claude:<family>[-<version>]` (families `opus`, `fable`, `sonnet`, and `haiku`) runs the role as a
   headless Claude Code session (`claude -p`) that the companion launches, tracks, and resumes as a
   background job, exactly like a Codex selection. A family alone means the newest version the
   plugin knows (`claude:opus` is Opus 5.5 today); `claude:opus-4.8` pins a version.
@@ -183,10 +183,10 @@ Every multi-role command uses role-named model flags—`--planner`, `--plan-revi
   that the companion launches, tracks, and resumes as a background job like the others. The
   families are the Gemini models your Antigravity account lists (`agy:hydrogen`, or
   `agy:hydrogen-4` for one version); see [Antigravity models](#antigravity-models).
-- Anything else is a Codex selection—a model family resolved against your account's Codex model
+- Anything else is a Codex selection: a model family resolved against your account's Codex model
   catalog (`codex:sol` for the newest Sol, `codex:sol-5.6` for one version), a raw model id, a
-  third-party alias, or a qualified `model@provider` id—written throughout this documentation with
-  the optional `codex:` prefix.
+  third-party alias, or a qualified `model@provider` id. This documentation writes them with the
+  optional `codex:` prefix.
 
 Defaults with no role flags, shared by `/stereo:plan`, `/stereo:implement`, and `/stereo:quick`:
 
@@ -226,8 +226,8 @@ The command supports `--wait`, `--background`, `--model`, `--effort`, and traili
 every runtime, against the same `review-output.schema.json` contract used by
 [`/stereo:adversarial-review`](#stereoadversarial-review). Focus text is fenced as untrusted
 steering and weighed without narrowing the standard review contract. Without `--model`, the review
-runs the implementation reviewer's role default—the workspace's stored model
-([`/stereo:config`](#stereoconfig)), else the built-in `codex:astra-6`—and without `--effort` it
+runs the implementation reviewer's role default, the workspace's stored model
+([`/stereo:config`](#stereoconfig)), else the built-in `codex:astra-6`, and without `--effort` it
 follows the [effort rules](#effort-rules). `claude:session` applies the same brief inline, with no
 job and no effort. `--native` has no effort or focus control and reviews only the working tree or
 a base branch; it passes no effort and, without `--model`, no model, so Codex's own `config.toml`
@@ -267,8 +267,8 @@ It can be used to pressure-test assumptions, tradeoffs, failure modes, and wheth
 approach would have been safer or simpler.
 
 It uses the same review target selection, `--scope`/`--base` rules, and `--pr <n>` behavior as
-`/stereo:review`, and the same flags—`--wait`, `--background`, `--model`, `--effort`, and trailing
-focus text—but has no `--native` form. Codex and named Claude selections run as companion jobs in
+`/stereo:review`, and the same flags (`--wait`, `--background`, `--model`, `--effort`, and trailing
+focus text) but has no `--native` form. Codex and named Claude selections run as companion jobs in
 the foreground or background; `claude:session` applies the same adversarial brief inline and
 rejects `--effort`. Like `/stereo:review`, it runs as the implementation reviewer: without
 `--model` it runs that role's default model, so it never falls back to Codex's `config.toml`
@@ -316,13 +316,13 @@ model versions each runtime knows, a family's other versions newest first:
 A change that would leave a role's stored entry invalid is refused before anything is stored. A
 hand-edited entry that is invalid (a model the grammar refuses, an effort off its model's ladder or
 on a version that takes none, Haiku 4.5) is reported, marked `[invalid]`, and ignored whole, so
-the built-in runs instead. What only a launch can judge—a Codex selection the cached catalog cannot
-resolve, or a Codex tier the catalog does not list for that model—is stored with a warning, and the
+the built-in runs instead. What only a launch can judge (a Codex selection the cached catalog cannot
+resolve, or a Codex tier the catalog does not list for that model) is stored with a warning, and the
 launch refuses it naming the default.
 
 `--claude-sandbox on|off` stores a workspace default for the Claude implementer's Bash sandbox.
-When it is on, a named Claude implementer—in `/stereo:implement`, `/stereo:quick`, and as a
-tournament contestant—runs under Claude Code's own Bash sandbox, which confines shell writes to the
+When it is on, a named Claude implementer (in `/stereo:implement`, `/stereo:quick`, and as a
+tournament contestant) runs under Claude Code's own Bash sandbox, which confines shell writes to the
 working directory: bubblewrap on Linux (the same
 `kernel.apparmor_restrict_unprivileged_userns=0` requirement as Codex's write sandbox), seatbelt on
 macOS, unavailable on Windows. It is off by default because the sandbox may block writes to the OS
@@ -455,8 +455,8 @@ being reviewed. `--base` is rejected outside review-only mode, and `--scope` is 
 `--resume` re-enters an interrupted implementation/review/fix phase from
 `$CODEX_HOME/companion-state/<workspace>/implement-state.json`, which records the baseline, the
 implementer's launch settings, its thread and latest job, the completed review rounds and fix turns,
-and the stored-plan fingerprint. Resume checks the recorded job first—it can wait for a
-still-running worker or fetch a finished worker's report—then re-reads the current delta and reruns
+and the stored-plan fingerprint. Resume checks the recorded job first (it can wait for a
+still-running worker or fetch a finished worker's report), then re-reads the current delta and reruns
 host checks; historical results are never treated as current evidence. The recorded implementer's
 model, grants, sandbox setting, and effort stay fixed, so a workspace default changed meanwhile
 never alters a running phase; only a record without an effort resolves it again at each launch. When
@@ -479,7 +479,7 @@ machinery.
 
 **The Claude implementer** verifies its own work: alongside the plan's edits it builds the
 repository, runs the unit tests and static checks that exercise its changes, and fixes the failures
-its changes introduced before reporting—each command appears with its exit status in the report's
+its changes introduced before reporting; each command appears with its exit status in the report's
 `Verification` section, and failures it cannot attribute to its edits are reported as suspected
 pre-existing. The session runs in `acceptEdits` mode, which confines edits and filesystem commands
 to the working directory, with grants for the common build and test runners (`node`, `npm`, `npx`,
@@ -487,9 +487,9 @@ to the working directory, with grants for the common build and test runners (`no
 commands. It never runs git mutations, network access, package installs, or code generation the
 repository's gates do not already run, and a denied write fails the job with the paths named.
 [`/stereo:config --claude-sandbox on`](#stereoconfig) adds Claude Code's own Bash sandbox. Before
-edits, the command scans the plan for steps outside that scope—version bumps, package
+edits, the command scans the plan for steps outside that scope (version bumps, package
 installation, out-of-gate code generation, migrations, network access, or interactive
-processes—and asks whether to switch to the `codex:astra-6` implementer, leave those steps for you,
+processes) and asks whether to switch to the `codex:astra-6` implementer, leave those steps for you,
 or stop. The orchestrator never executes shell text requested by a model.
 
 **Verification is staged.** A baseline gate snapshot taken before implementation attributes every
@@ -550,7 +550,7 @@ user-owned command steps. Nothing is committed; you review and commit the result
 
 Shows the complete plan in the selected durable slot, together with its verdict, review round,
 update time, review findings, open questions, residual risks, and the `implementedAt` marker when
-present. `--metadata` returns the same review state without the plan body—the cheap read when only
+present. `--metadata` returns the same review state without the plan body: the cheap read when only
 the verdict and lifecycle matter. The default slot is selected when `--slot` is absent, and
 `/stereo:quick` defaults to it and accepts `--slot <name>` like the phase commands. The marker means
 a full implementation phase finished with an accepted review; it does not mean the work was
@@ -594,7 +594,7 @@ instead. If no reviewed plan is stored for the repository, the command directs y
 
 ### `/stereo:quick`
 
-Runs the complete cycle—both phases end to end—in one command for a small, single-feature task. Each
+Runs the complete cycle (both phases end to end) in one command for a small, single-feature task. Each
 of the four roles is independently routable, with the same role flags and the same
 alternating-vendor [defaults](#model-routing-primer) as the phase commands, crossing ecosystems at
 every handoff. The scope gate still runs inline in this session before any routed draft.
@@ -648,7 +648,7 @@ committed or pushed.
 Runs one already-approved stored plan through 2 or 3 independent implementers. With no
 `--implementer` flags, the default lineup uses the workspace `implementer` model for `c1` when it is
 valid and Codex-routed, otherwise `codex:astra-6`; `c2` is `claude:opus-5.5`. Each contestant's
-effort follows the [effort rules](#effort-rules) as an implementer—`high` for both defaults—and a
+effort follows the [effort rules](#effort-rules) as an implementer (`high` for both defaults) and a
 paired `--implementer-effort` overrides it. Each contestant starts in its own detached temporary
 worktree at the same `HEAD`, so the main working tree stays untouched while contestants run and
 their evidence is reviewed. Two contestants are the minimum for a comparison; three is the cap
@@ -680,7 +680,7 @@ implementer, so only plan steps outside that scope appear as deviations in its r
 contestant is withdrawn with its worktree retained. Stereo runs no gate suite per contestant:
 reviewers receive each contestant's self-reported checks labeled as contestant-reported. After any
 successful `git apply --3way` hand-back, whether automatic or user-confirmed, the normal repository
-gates—and, when they pass, the repository's heavy stage—run once in the main tree, and that
+gates (and, when they pass, the repository's heavy stage) run once in the main tree, and that
 post-hand-back run is the real verdict.
 
 Before removing any completed losing worktree, Stereo writes its binary delta to a patch file
@@ -691,8 +691,8 @@ tournament prints each one's removal command. A crash or closed session can also
 
 The tournament writes a durable tournament record beside the stored plan and can be re-entered with
 `/stereo:tournament --resume`; it never writes the implementation record. Contestants on either
-runtime resume from their durable jobs. A fully successful hand-back—an acceptable winner, a
-successful apply, and every identifiable main-tree gate green, the heavy stage included—marks the
+runtime resume from their durable jobs. A fully successful hand-back (an acceptable winner, a
+successful apply, and every identifiable main-tree gate green, the heavy stage included) marks the
 stored plan implemented. Clearing the stored plan does not clear the tournament record; use the
 tournament-state clear action as an explicit reset. A complete run costs one concurrent write job
 per contestant and one review per non-empty completed contestant, so check both providers' usage
@@ -788,8 +788,8 @@ before using this command.
 
 ### Background jobs
 
-`--background` runs long companion work—a Codex turn, a headless Claude session for a named
-`claude:*` selection, or an Antigravity session for an `agy:` selection—as a durable job scoped
+`--background` runs long companion work (a Codex turn, a headless Claude session for a named
+`claude:*` selection, or an Antigravity session for an `agy:` selection) as a durable job scoped
 to this repository, so it survives turn boundaries and can be checked from any later prompt. All
 three runtimes share one job protocol: the same job ids, logs, status, results, cancellation, and
 resumable thread ids (a Codex thread, a Claude session, or an Antigravity session id). Only the inline `claude:session` route has no job: it runs in this conversation and never
@@ -801,7 +801,7 @@ or jobless workspaces, never reads job logs or contacts the broker, and cannot b
 startup. Active jobs may be repeated after resume, clear, compact, or fork; finished jobs are
 watermarked and announced once in normal use.
 
-**`/stereo:status`**—the flagless listing shows running and recent companion jobs for this
+**`/stereo:status`**: the flagless listing shows running and recent companion jobs for this
 repository, filtered to the current session when a session ID is known; an explicit job ID looks
 up any job in this repository regardless of session. `--all` lists every session's jobs in this
 repository and lifts the eight-most-recent cap on finished jobs. `--wait` blocks on one job and
@@ -817,7 +817,7 @@ Use `--workspace <path>` on `/stereo:status`, `/stereo:result`, or `/stereo:canc
 recorded against another repository root, such as the main workspace for a worktree-isolated
 `/stereo:implement --isolated` or `/stereo:tournament` run.
 
-**`/stereo:status --usage`**—sums per-job token usage from the retained local job index and groups
+**`/stereo:status --usage`**: sums per-job token usage from the retained local job index and groups
 it by job kind and model, with rendered tables or `--json`. The index retains at most 50 jobs, so
 this is a bounded window rather than all-time history. Without `--all`, usage is scoped to the
 current session when a session ID is known; `--all` widens scope to every retained workspace
@@ -825,17 +825,17 @@ job. Only `tokenUsage.job` is summed. The cumulative `tokenUsage.thread` value i
 excluded because resumed jobs can share a thread and would otherwise be counted repeatedly. These
 totals are local job accounting, not Codex, Claude, or Antigravity account usage or billing.
 
-**`/stereo:result`**—shows the final stored output for a finished job, headed by its runtime
+**`/stereo:result`**: shows the final stored output for a finished job, headed by its runtime
 (`# Codex Review`, `# Claude Plan Review`, and so on). A run that ended with a non-zero status
 renders a `Run failed: …` line, plus `Denied: …` when a Claude write was denied. Every result ends
-with `Model:`—the exact id the job ran, `claude-opus-5-5` for a `claude:opus` request today and
-`gpt-6.2-astra` for `codex:astra`—its token usage, `Cost:` for a Claude job, and, when available, the
+with `Model:` (the exact id the job ran, `claude-opus-5-5` for a `claude:opus` request today and
+`gpt-6.2-astra` for `codex:astra`), its token usage, `Cost:` for a Claude job, and, when available, the
 session ID with a resume command: `Resume in Codex: codex resume <session-id>` or
 `Resume in Claude: claude --resume <session-id>`. An Antigravity job (`# Antigravity Review`)
 shows its session ID with neither: the CLI reports no cost, and its sessions resume only through
 the plugin. Add `--report` to print only the report.
 
-**`/stereo:cancel`**—cancels an active background job on any runtime. The cancellation is
+**`/stereo:cancel`**: cancels an active background job on any runtime. The cancellation is
 recorded before the job's processes are stopped, so a run that finishes afterwards never
 overwrites it; a job that finished first is left untouched
 (`Job <id> already finished (<status>); nothing to cancel.`). A process counts as stopped only
@@ -925,7 +925,7 @@ the normal `/stereo:setup` checks, then shows the broker record and `broker.log`
 `stereo-worktrees` entries, tournament-resume state, and the SessionStart job-announcement
 watermark.
 
-It also lists stalled jobs—records still marked queued or running whose worker process is gone—
+It also lists stalled jobs (records still marked queued or running whose worker process is gone)
 with `/stereo:cancel <job-id>` as the step that settles each one. The command is read-only unless
 you explicitly reset the announcement watermark:
 
@@ -1041,14 +1041,14 @@ For most work, use the defaults:
 
 A fresh contained planner is unanchored by the session's earlier conclusions, and each gate
 belongs to the other ecosystem: in head-to-head reviews of identical artifacts, cross-ecosystem
-reviewers surfaced defects that same-family reviewers missed—and a wrongly approved plan or
+reviewers surfaced defects that same-family reviewers missed, and a wrongly approved plan or
 delta costs more than an extra review round. The defaults therefore alternate vendors at every
 handoff: Claude drafts, Codex challenges the plan, Claude builds in a contained build/test-capable
 session, Codex gates the diff. The implementation gate is a review the orchestrating session must
-not perform itself—the session produced the delta, wrote the fix instructions, and has every
-reason to read its own work generously—and under the defaults it is also never the implementer's
-own model family. Stored plan-review findings travel into every implementation-review brief—labeled
-advisory on approved runs and binding on unapproved ones—so what a contained reviewer misses is
+not perform itself (the session produced the delta, wrote the fix instructions, and has every
+reason to read its own work generously) and under the defaults it is also never the implementer's
+own model family. Stored plan-review findings travel into every implementation-review brief (labeled
+advisory on approved runs and binding on unapproved ones), so what a contained reviewer misses is
 the argument around them, not the findings. A plan whose steps need commands outside the
 implementer's build/test scope (version bumps, package installation, out-of-gate codegen,
 migrations, network access, interactive processes) prompts a switch to a command-capable Codex
@@ -1056,12 +1056,12 @@ implementer (`codex:astra-6`), which starts a fresh thread with the plan embedde
 
 Each route prices the workflow differently:
 
-| Route                                                                     | Budget                  | Cost profile                                                                                                                                                                                                                                                                                                                                               |
-| ------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The defaults                                                              | Split across ecosystems | Drafting and implementation run on the Claude budget as headless Claude sessions; both review gates run on the OpenAI budget, the plan gate as a resumable `plan-review` thread (deep, deliberate rounds—minutes of wall time with heavily cached input—that later rounds resume cheaply) and the implementation gate as a fresh read-only task per round. |
-| `--plan-reviewer claude:fable` / `--implementation-reviewer claude:fable` | Claude only             | Keeps a phase's review on the Claude budget with faster rounds. Later plan-review rounds resume the reviewer's session ([reviewer continuation](#reviewer-continuation)); implementation-review rounds stay fresh on both runtimes.                                                                                                                        |
-| `--plan-reviewer agy:hydrogen` / `--implementation-reviewer agy:hydrogen` | Google, via Antigravity | Puts a gate on a third vendor. It counts against your Antigravity quota, which `/stereo:setup` shows, and the CLI reports no cost. Later plan-review rounds resume the reviewer's session; implementation-review rounds stay fresh.                                                                                                                        |
-| `--implementation-reviewer claude:session`                                | Claude, inline          | The cheapest implementation gate, but not independent of the session that produced the work.                                                                                                                                                                                                                                                               |
+| Route                                                                     | Budget                  | Cost profile                                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The defaults                                                              | Split across ecosystems | Drafting and implementation run on the Claude budget as headless Claude sessions; both review gates run on the OpenAI budget, the plan gate as a resumable `plan-review` thread (deep, deliberate rounds (minutes of wall time with heavily cached input) that later rounds resume cheaply) and the implementation gate as a fresh read-only task per round. |
+| `--plan-reviewer claude:fable` / `--implementation-reviewer claude:fable` | Claude only             | Keeps a phase's review on the Claude budget with faster rounds. Later plan-review rounds resume the reviewer's session ([reviewer continuation](#reviewer-continuation)); implementation-review rounds stay fresh on both runtimes.                                                                                                                          |
+| `--plan-reviewer agy:hydrogen` / `--implementation-reviewer agy:hydrogen` | Google, via Antigravity | Puts a gate on a third vendor. It counts against your Antigravity quota, which `/stereo:setup` shows, and the CLI reports no cost. Later plan-review rounds resume the reviewer's session; implementation-review rounds stay fresh.                                                                                                                          |
+| `--implementation-reviewer claude:session`                                | Claude, inline          | The cheapest implementation gate, but not independent of the session that produced the work.                                                                                                                                                                                                                                                                 |
 
 One flag moves the plan gate back to Claude for a faster, single-budget loop; selecting the
 inline planner as well keeps the whole plan phase in this session:
@@ -1077,15 +1077,15 @@ for Claude roles, use the per-role escape hatches under [Troubleshooting](#troub
 
 ### Prefix semantics
 
-The prefix names the executing runtime, not the model vendor. `claude:` names the Claude runtime—a
-headless Claude Code session—and is required, so those selections are distinguishable from the
-open Codex passthrough. `agy:` names the Antigravity runtime—a session of Google's Antigravity
-CLI—and is required for the same reason. `codex:` names the Codex app-server and is optional in commands because the
+The prefix names the executing runtime, not the model vendor. `claude:` names the Claude runtime (a
+headless Claude Code session) and is required, so those selections are distinguishable from the
+open Codex passthrough. `agy:` names the Antigravity runtime (a session of Google's Antigravity
+CLI) and is required for the same reason. `codex:` names the Codex app-server and is optional in commands because the
 Codex side cannot be enumerated and includes third-party providers; this documentation writes it
-for symmetry. Stored state, status output, and reports carry the exact id a launch passed—
-`Model: gpt-6.2-sol` is what `codex:sol` resolved to, `Model: claude-opus-5-5` is what
-`claude:opus` or `claude:opus-5.5` ran, and `Model: gemini-4-hydrogen` is what `agy:hydrogen`
-ran—never a third spelling and never a bare alias.
+for symmetry. Stored state, status output, and reports carry the exact id a launch passed, never
+a third spelling and never a bare alias: `Model: gpt-6.2-sol` is what `codex:sol` resolved to,
+`Model: claude-opus-5-5` is what `claude:opus` or `claude:opus-5.5` ran, and
+`Model: gemini-4-hydrogen` is what `agy:hydrogen` ran.
 
 ### Codex model families
 
@@ -1128,7 +1128,7 @@ default and are listed under [Other model providers](#other-model-providers).
 
 ### Claude model versions
 
-A Claude selection names a family the plugin knows—`opus`, `fable`, `sonnet`, or `haiku`—and runs
+A Claude selection names a family the plugin knows (`opus`, `fable`, `sonnet`, or `haiku`) and runs
 it as a headless Claude session. Claude Code has no command that lists its models, so the plugin
 ships a version table with the versions Claude Code offers and each one's default effort; the
 family alone is an alias for the newest version in that table, and `-<version>` pins one. The
@@ -1249,7 +1249,7 @@ command-wide `--effort` on `/stereo:plan`, `/stereo:implement`, `/stereo:quick`,
 1. The role effort flag, when given.
 2. Otherwise the role default's effort, when the run uses that default's model and the default
    carries an effort. The default is the workspace's stored default when it names a model, else the
-   built-in, which names no effort—an effort stored with `/stereo:config` without a model applies to
+   built-in, which names no effort: an effort stored with `/stereo:config` without a model applies to
    the built-in model. Models compare by the id they resolve to, so `--implementer claude:opus`
    matches a `claude:opus-5.5` default while Opus 5.5 is the newest Opus, and
    `--implementer claude:opus-4.8` does not.
@@ -1266,17 +1266,17 @@ A stored effort therefore follows its stored model: after
 `/stereo:config --implementer claude:opus-4.8 --implementer-effort high`, the implementer runs Opus
 4.8 at `high`, while a run with `--implementer claude:opus-5` runs Opus 5 at its own default,
 `xhigh`. With nothing stored, all four built-in role defaults run at `high`; change any of them per
-workspace or per run. The fallback reviewer—`claude:fable-5.2`, the same-model substitute and the
-tournament's default reviewer—runs at Fable 5.2's default, `high`. `/stereo:rescue` and the
+workspace or per run. The fallback reviewer (`claude:fable-5.2`, the same-model substitute and the
+tournament's default reviewer) runs at Fable 5.2's default, `high`. `/stereo:rescue` and the
 stop-time review gate run no role, so without `--effort` they use Codex's own default.
 
 Each runtime validates its own ladder. Codex accepts `none`, `minimal`, `low`, `medium`, `high`,
 `xhigh`, `max`, and `ultra`; `ultra` is the tier above `max` on the models whose catalog entry lists
 it (`/stereo:setup` shows each model's tiers), and no default reaches `ultra`. Claude and
 Antigravity accept `low`, `medium`, `high`, `xhigh`, and `max`. An explicit or stored effort the
-resolved model does not take—a Haiku 4.5 effort, `xhigh` on Opus 4.6 or Sonnet 4.6, a Codex tier
-its catalog entry does not list, or an Antigravity tier its list entry does not hold (`max` on
-Gemini 4 Hydrogen)—is refused before any job record. A role effort flag is rejected for
+resolved model does not take is refused before any job record: a Haiku 4.5 effort, `xhigh` on Opus
+4.6 or Sonnet 4.6, a Codex tier its catalog entry does not list, or an Antigravity tier its list
+entry does not hold (`max` on Gemini 4 Hydrogen). A role effort flag is rejected for
 `claude:session`, which runs inline and
 takes no effort, and Stereo never translates an effort into an inline-session control
 (`ultrathink` is a main-turn keyword only).
@@ -1293,7 +1293,7 @@ reviewer's continuation never crosses command runs: a stored plan carries no thr
 review starts a fresh reviewer. A thread or session is driven by one run at a time.
 
 A thread or session belongs to the role that ran it: an implementer never continues a plan
-reviewer's, and implementation-review rounds are stateless on every runtime—each round is a fresh
+reviewer's, and implementation-review rounds are stateless on every runtime; each round is a fresh
 read-only task that reviews a changed delta with full per-round independence, so there is no
 approval context worth resuming.
 
@@ -1327,7 +1327,7 @@ this repository keeps `CLAUDE.md` canonical and a separate `AGENTS.md` with Code
 
 Live-source access follows each platform's own configuration. Codex uses the web-search setting
 from the user's Codex configuration. Stereo's named Claude roles list only `Read`, `Glob`, `Grep`,
-and `Bash` (plus `Edit` and `Write` for the implementer)—no web tools—and run under Claude Code's
+and `Bash` (plus `Edit` and `Write` for the implementer), with no web tools, and run under Claude Code's
 permission rules without prompting: a call those rules do not allow is denied and reported with the
 job's result. An inline `claude:session` role uses this session's own tool grants. An Antigravity
 role's URL fetches and MCP calls are refused, but the CLI's built-in web search asks no permission
@@ -1337,7 +1337,7 @@ and stays available.
 
 There are two deliberate boundaries. `/stereo:rescue` and `/stereo:transfer` remain Codex bridges.
 `claude:session` is rejected for implementation so Claude writes stay contained in the
-implementer role—a headless session confined to the working tree, whose shell is scoped to
+implementer role: a headless session confined to the working tree, whose shell is scoped to
 building and testing its own changes.
 
 | Surface                                                                | Codex route                                          | Claude route                                                  | Antigravity route                                  | Why                                                                                     |
@@ -1355,7 +1355,7 @@ building and testing its own changes.
 
 Implementation review defaults to `codex:astra-6`, independent of both the orchestrating session
 and the Claude-routed default implementer that produced the work: under the defaults every
-artifact is judged by the other ecosystem—Codex challenges the Claude plan, and Codex gates the
+artifact is judged by the other ecosystem; Codex challenges the Claude plan, and Codex gates the
 Claude-built delta. `--implementation-reviewer claude:fable` keeps that gate contained on the
 Claude side instead, and the cheaper `claude:session` route remains an explicit inline choice,
 though it is not independent of the session.
@@ -1432,7 +1432,7 @@ Use the provider id from the table below in place of `example`. The URLs in the 
 | `codex:deepseek` | `deepseek-v4-pro` | `[model_providers.deepseek]`  | `DEEPSEEK_API_KEY`  | [DeepSeek API](https://api-docs.deepseek.com/quick_start/pricing/)                           |
 | `codex:glm`      | `glm-5.2`         | `[model_providers.zhipu]`     | `ZAI_API_KEY`       | [Z.AI API](https://docs.z.ai/guides/overview/migrate-to-glm-new)                             |
 
-Aliases and their exact registered model ids select the listed provider per thread. For example, both `--model codex:kimi` and `--model codex:kimi-k3` route to `model_providers.moonshot`. An unregistered raw model id is passed through unchanged with no provider override, so it uses your config's default `model_provider`. These provider models are not Codex models—they execute through the Codex CLI runtime, which is what the `codex:` prefix names—and because the prefix is optional, `--model codex:kimi` and the bare `--model kimi` are the same request.
+Aliases and their exact registered model ids select the listed provider per thread. For example, both `--model codex:kimi` and `--model codex:kimi-k3` route to `model_providers.moonshot`. An unregistered raw model id is passed through unchanged with no provider override, so it uses your config's default `model_provider`. These provider models are not Codex models (they execute through the Codex CLI runtime, which is what the `codex:` prefix names) and because the prefix is optional, `--model codex:kimi` and the bare `--model kimi` are the same request.
 
 Before first use, save just the provider stanza to a temporary TOML file and run the compatibility probe from this repository checkout:
 
@@ -1594,6 +1594,6 @@ Codex-side entry point to the same guidance.
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE). Claudex Stereo began as a fork of OpenAI's Codex
+Apache License 2.0: see [LICENSE](LICENSE). Claudex Stereo began as a fork of OpenAI's Codex
 plugin for Claude Code (`openai/codex-plugin-cc`) and has been heavily extended since; upstream
 attribution is retained in [NOTICE](NOTICE).

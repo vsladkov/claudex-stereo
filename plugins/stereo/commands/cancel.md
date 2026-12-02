@@ -16,7 +16,7 @@ workspace used by a worktree-isolated `/stereo:implement --isolated` or `/stereo
 
 Present the rendered `# Stereo Cancel` result verbatim without summarizing it, including every
 warning and path it prints: a `Stored job file is unreadable:` warning; a
-`Job <id> already finished (<status>); nothing to cancel.` line, which is not an error — point to
+`Job <id> already finished (<status>); nothing to cancel.` line, which is not an error: point to
 `/stereo:result <id>` for its output; and a warning naming a process the cancel could not confirm
 stopped, which the user ends themselves.
 

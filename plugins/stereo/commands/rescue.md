@@ -6,7 +6,7 @@ allowed-tools: Bash(node:*), AskUserQuestion, Agent
 ---
 
 Invoke the `stereo:codex-rescue` subagent via the `Agent` tool (`subagent_type: "stereo:codex-rescue"`), forwarding the raw user request as the prompt.
-`stereo:codex-rescue` is a subagent, not a skill — do not call `Skill(stereo:codex-rescue)` (no such skill) or `Skill(stereo:rescue)` (that re-enters this command and hangs the session). The command runs inline so the `Agent` tool stays in scope; forked general-purpose subagents do not expose it.
+`stereo:codex-rescue` is a subagent, not a skill: do not call `Skill(stereo:codex-rescue)` (no such skill) or `Skill(stereo:rescue)` (that re-enters this command and hangs the session). The command runs inline so the `Agent` tool stays in scope; forked general-purpose subagents do not expose it.
 The final user-visible response must be Codex's output verbatim.
 
 Raw user request:
@@ -38,7 +38,7 @@ Execution mode:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.ts" task-resume-candidate --json
 ```
 
-- If that helper reports `available: true` (its candidate is always a role-less Codex rescue thread from this session: a job that ran a pair role — planner, implementer, or a reviewer — is never offered, and neither is a Claude session), use `AskUserQuestion` exactly once to ask whether to continue the current Codex thread or start a new one.
+- If that helper reports `available: true` (its candidate is always a role-less Codex rescue thread from this session: a job that ran a pair role (planner, implementer, or a reviewer) is never offered, and neither is a Claude session), use `AskUserQuestion` exactly once to ask whether to continue the current Codex thread or start a new one.
 - The two choices must be:
   - `Continue current Codex thread`
   - `Start a new Codex thread`

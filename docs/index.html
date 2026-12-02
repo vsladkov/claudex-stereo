@@ -14,7 +14,7 @@
     </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Claudex Stereo — Code in stereo. Ship with confidence.</title>
+    <title>Claudex Stereo: Code in stereo. Ship with confidence.</title>
     <meta
       name="description"
       content="Claudex Stereo is a Claude Code plugin pairing Claude and the OpenAI Codex CLI: adversarially reviewed planning, gated implementation, and a model choice for every role, with Gemini through Google's Antigravity as an optional third runtime."
@@ -22,7 +22,7 @@
     <link rel="canonical" href="https://claudex-stereo.com/" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f4ee" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131109" />
-    <meta property="og:title" content="Claudex Stereo — Code in stereo. Ship with confidence." />
+    <meta property="og:title" content="Claudex Stereo: Code in stereo. Ship with confidence." />
     <meta
       property="og:description"
       content="Claude plans. Codex challenges. Claude builds. Codex gates the diff. You decide what ships."
@@ -41,7 +41,7 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://claudex-stereo.com/og.png" />
-    <meta name="twitter:title" content="Claudex Stereo — Code in stereo. Ship with confidence." />
+    <meta name="twitter:title" content="Claudex Stereo: Code in stereo. Ship with confidence." />
     <meta
       name="twitter:description"
       content="Claude plans. Codex challenges. Claude builds. Codex gates the diff. You decide what ships."
@@ -1850,7 +1850,7 @@
     <a class="skip" href="#content">Skip to content</a>
     <nav class="site-nav" aria-label="Primary navigation">
       <div class="nav-inner">
-        <a class="lockup" href="#top" aria-label="Claudex Stereo — back to top">
+        <a class="lockup" href="#top" aria-label="Claudex Stereo, back to top">
           <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
             <rect x="4" y="9" width="4.6" height="14" rx="2.3" fill="var(--claude)" />
             <rect x="10.4" y="5" width="4.6" height="22" rx="2.3" fill="var(--claude)" />
@@ -2073,7 +2073,7 @@
                 <span class="stepnum">03 · BUILD</span>
                 <h3>Claude builds and verifies in a contained session</h3>
                 <p>
-                  The delta is built and tested before the review gate — in any-language repos.
+                  The delta is built and tested before the review gate, in any-language repos.
                   <code>claude:opus-5.5</code>
                 </p>
               </div>
@@ -2200,23 +2200,23 @@
               <h3 class="panel-title">Plan and build</h3>
               <figure>
                 <div class="term">
-                  <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude — ~/dev/api</div>
+                  <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude · ~/dev/api</div>
                   <pre><span class="d">&gt;</span> /stereo:plan add rate limiting to the public API
-<span class="c">◆ planner claude:fable-5.2</span> <span class="d">— claude-fable-5-2 · drafting (read-only)…</span>
-<span class="x">◆ plan-reviewer codex:astra-6</span> <span class="d">— gpt-6-astra · round 1: needs-revision · 3 findings</span>
-<span class="x">◆ plan-reviewer codex:astra-6</span> <span class="d">— round 2:</span> <span class="ok">approve</span>
-<span class="ok">✓</span> plan stored <span class="d">— run /stereo:implement</span>
+<span class="c">◆ planner claude:fable-5.2</span> <span class="d">· claude-fable-5-2 · drafting (read-only)…</span>
+<span class="x">◆ plan-reviewer codex:astra-6</span> <span class="d">· gpt-6-astra · round 1: needs-revision · 3 findings</span>
+<span class="x">◆ plan-reviewer codex:astra-6</span> <span class="d">· round 2:</span> <span class="ok">approve</span>
+<span class="ok">✓</span> plan stored <span class="d">· run /stereo:implement</span>
 
 <span class="d">&gt;</span> /stereo:implement
-<span class="c">◆ implementer claude:opus-5.5</span> <span class="d">— claude-opus-5-5 · 14 files changed</span>
+<span class="c">◆ implementer claude:opus-5.5</span> <span class="d">· claude-opus-5-5 · 14 files changed</span>
 <span class="d">◆ implementer-run tests</span> <span class="ok">✓</span> <span class="d">· static checks</span> <span class="ok">✓</span>
-<span class="x">◆ implementation-reviewer codex:astra-6</span> <span class="d">— gpt-6-astra · acceptable · 0 fixes</span>
-<span class="ok">✓</span> done <span class="d">— nothing committed; review and commit yourself</span></pre>
+<span class="x">◆ implementation-reviewer codex:astra-6</span> <span class="d">· gpt-6-astra · acceptable · 0 fixes</span>
+<span class="ok">✓</span> done <span class="d">· nothing committed; review and commit yourself</span></pre>
                 </div>
                 <figcaption>
-                  Schematic session. Every role shown is a flag away from a different model —
-                  Claude, Codex, Gemini through Antigravity, or a third-party provider through your
-                  own Codex configuration.
+                  Schematic session. Every role shown is a flag away from a different model: Claude,
+                  Codex, Gemini through Antigravity, or a third-party provider through your own
+                  Codex configuration.
                 </figcaption>
               </figure>
               <p class="panel-note">
@@ -2229,13 +2229,13 @@
               <h3 class="panel-title">Quick fix</h3>
               <figure>
                 <div class="term">
-                  <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude — ~/dev/api</div>
+                  <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude · ~/dev/api</div>
                   <pre><span class="d">&gt;</span> /stereo:quick fix the retry delay calculation
-<span class="c">◆ planner claude:fable-5.2</span> <span class="d">— plan drafted (read-only)</span>
-<span class="x">◆ plan-reviewer codex:astra-6</span> <span class="d">— round 1:</span> <span class="ok">approve</span>
-<span class="c">◆ implementer claude:opus-5.5</span> <span class="d">— 2 files changed · tests</span> <span class="ok">✓</span>
-<span class="x">◆ implementation-reviewer codex:astra-6</span> <span class="d">— acceptable · 0 fixes</span>
-<span class="ok">✓</span> done <span class="d">— nothing committed; review and commit yourself</span></pre>
+<span class="c">◆ planner claude:fable-5.2</span> <span class="d">· plan drafted (read-only)</span>
+<span class="x">◆ plan-reviewer codex:astra-6</span> <span class="d">· round 1:</span> <span class="ok">approve</span>
+<span class="c">◆ implementer claude:opus-5.5</span> <span class="d">· 2 files changed · tests</span> <span class="ok">✓</span>
+<span class="x">◆ implementation-reviewer codex:astra-6</span> <span class="d">· acceptable · 0 fixes</span>
+<span class="ok">✓</span> done <span class="d">· nothing committed; review and commit yourself</span></pre>
                 </div>
               </figure>
 
@@ -2307,13 +2307,13 @@
               <h3 class="panel-title">Tournament</h3>
               <figure>
                 <div class="term">
-                  <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude — ~/dev/api</div>
+                  <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude · ~/dev/api</div>
                   <pre><span class="d">&gt;</span> /stereo:tournament --implementer codex:astra-6 --implementer claude:opus-5.5 --implementer agy:hydrogen
-<span class="x">◆ c1 codex:astra-6</span> <span class="d">— own worktree · 9 files changed</span>
-<span class="c">◆ c2 claude:opus-5.5</span> <span class="d">— own worktree · 11 files changed</span>
-<span class="g">◆ c3 agy:hydrogen</span> <span class="d">— own worktree · 8 files changed</span>
-<span class="c">◆ implementation-reviewer claude:fable-5.2</span> <span class="d">— c1 acceptable · c2 acceptable · c3 not acceptable</span>
-<span class="d">?</span> two acceptable deltas differ <span class="d">— compare them and choose which to hand back</span></pre>
+<span class="x">◆ c1 codex:astra-6</span> <span class="d">· own worktree · 9 files changed</span>
+<span class="c">◆ c2 claude:opus-5.5</span> <span class="d">· own worktree · 11 files changed</span>
+<span class="g">◆ c3 agy:hydrogen</span> <span class="d">· own worktree · 8 files changed</span>
+<span class="c">◆ implementation-reviewer claude:fable-5.2</span> <span class="d">· c1 acceptable · c2 acceptable · c3 not acceptable</span>
+<span class="d">?</span> two acceptable deltas differ <span class="d">· compare them and choose which to hand back</span></pre>
                 </div>
               </figure>
 

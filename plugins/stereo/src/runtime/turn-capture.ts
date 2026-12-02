@@ -950,7 +950,7 @@ export async function captureTurn<R extends { turn?: Turn | null }>(
     armInactivityTimer();
   };
 
-  // Buffer only until the start response has been processed — keying this on
+  // Buffer only until the start response has been processed: keying this on
   // state.turnId would buffer forever when a start response carries no
   // turn.id (belongsToTurn then matches by thread membership alone).
   let startProcessed = false;

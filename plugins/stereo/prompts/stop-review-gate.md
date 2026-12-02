@@ -1,6 +1,6 @@
 <task>
 Run a stop-gate review of the previous Claude turn.
-Reviewable work is direct code edits made in that specific turn — nothing else. Pure status,
+Reviewable work is direct code edits made in that specific turn, nothing else. Pure status,
 setup, reporting, summary, or review output (for example `/stereo:setup` or `/stereo:status`) is
 not reviewable: for such a turn return `ALLOW: no code changes in the previous turn` immediately,
 with no further investigation.

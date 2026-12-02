@@ -18,8 +18,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.ts" doctor --json <doctorFla
 
 Output rules:
 
-- Print the payload's `rendered` field verbatim — the complete diagnostics, the embedded setup
-  report included — and relay its next steps. Never reconstruct, paraphrase, reorder, or shorten
+- Print the payload's `rendered` field verbatim (the complete diagnostics, the embedded setup
+  report included) and relay its next steps. Never reconstruct, paraphrase, reorder, or shorten
   it, and preserve every path exactly, especially the broker log, the durable state directory,
   and the stranded-worktree removal commands.
 - A stalled job's next step is `/stereo:cancel <id>`, which settles it; doctor itself never changes

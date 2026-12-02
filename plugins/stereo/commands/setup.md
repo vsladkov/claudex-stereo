@@ -65,7 +65,7 @@ If Codex is already installed or npm is unavailable:
 
 Output rules:
 
-- Print the payload's `rendered` field verbatim — the complete `# Stereo Setup` report — and relay
+- Print the payload's `rendered` field verbatim (the complete `# Stereo Setup` report) and relay
   its next steps as written, including every exact path, environment-variable name, and
   `!codex login` fallback. Never reconstruct, paraphrase, or reorder it.
 - If installation was skipped, print the original run's `rendered` report.

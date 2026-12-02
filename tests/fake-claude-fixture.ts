@@ -293,7 +293,7 @@ if (isWriteRole) {
     // Left open: the run ends while it still runs.
     assistant([{ type: "tool_use", id: "tu_vitest_open", name: "Bash", input: { command: "npx vitest run" } }], "msg_vo");
   }
-  const report = "Files touched:\\n- implemented.txt\\n\\nPlan steps completed:\\n- all\\n\\nVerification:\\n- npm test — exit 0\\n\\nDeviations:\\n- none";
+  const report = "Files touched:\\n- implemented.txt\\n\\nPlan steps completed:\\n- all\\n\\nVerification:\\n- npm test: exit 0\\n\\nDeviations:\\n- none";
   assistant([{ type: "text", text: report }], "msg_t");
   finish({ result: report });
   process.exit(0);

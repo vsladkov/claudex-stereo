@@ -79,7 +79,7 @@ With `--plan-file`, perform external intake first:
 1. Report the target slot's stored summary from the overwrite-guard read when one exists; do not ask
    a second replacement question.
 2. Copy the plan from the exact user-provided path, byte for byte, to a payload file under
-   "Quoting" — never through the Write tool, which would re-encode it — with the user's path
+   "Quoting" (never through the Write tool, which would re-encode it) with the user's path
    single-quoted and after `--`, so a path that starts with `-` is never read as a Node option:
 
    ```bash
@@ -88,7 +88,7 @@ With `--plan-file`, perform external intake first:
 
    `<planFile>` names that copy from here on, so every later step reads the user's exact bytes
    without touching the original path again; Read it as the current plan and review it in place of
-   `<payloadFile>` — never the user's original path, which may lie outside the directories the
+   `<payloadFile>`, never the user's original path, which may lie outside the directories the
    companion reads a plan file from. Warn, but do not reject it, when any of the seven canonical
    headings are absent.
 
@@ -118,7 +118,7 @@ full review loop, the orchestrator still inspects the repository as needed to ju
 revise the plan, and support rebuttals with concrete evidence.
 
 - `{{SIZE_CONTRACT}}` = `If an honest draft needs more than roughly 400 lines, do not draft:
-return exactly one line — SPLIT REQUIRED: <one-sentence reason> — and nothing else, so the split
+return exactly one line, SPLIT REQUIRED: <one-sentence reason>, and nothing else, so the split
 can be discussed before review.`
 - Split action: on a `SPLIT REQUIRED:` result, relay the reason and ask whether to split the task
   or draft anyway.

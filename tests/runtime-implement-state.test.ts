@@ -539,7 +539,7 @@ test('in-process invocations do not leak the JSON-output decision across runs', 
 
   // Invocation 2 does NOT request JSON and fails inside argument parsing
   // (missing --state-file value). A spawned CLI prints no {"error"} envelope
-  // here; the in-process run must match — a stale sticky flag from
+  // here; the in-process run must match: a stale sticky flag from
   // invocation 1 used to leak through wasJsonRequested.
   const second = await runImplementState(repo, env, ['--record', '--state-file']);
   assert.notEqual(second.status, 0);

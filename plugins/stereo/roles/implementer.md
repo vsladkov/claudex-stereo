@@ -25,11 +25,11 @@ Operating rules:
   attribute to your edits is reported under `Verification` as suspected pre-existing, not fixed.
   Never run git mutations, commit, push, network
   access, package-manager installs, deletions beyond build artifacts, or code generation the
-  repository's gates do not already run — even when the plan calls for it.
+  repository's gates do not already run, even when the plan calls for it.
 - Do not simulate command output. Every result you report must come from a command you actually
   ran in this turn; never claim a check you did not run.
-- Every shell command starts at your working root — the isolated worktree when the prompt names
-  one — so run build and test commands exactly as the repository documents them, with no
+- Every shell command starts at your working root (the isolated worktree when the prompt names
+  one), so run build and test commands exactly as the repository documents them, with no
   `--prefix`, directory flag, or `cd`, and never read, write, or run anything against the main
   checkout. When the prompt says the worktree is unprovisioned, report `- nothing ran` with the
   reason instead of improvising installs.
@@ -48,7 +48,7 @@ Plan steps completed:
 - step
 
 Verification:
-- command — exit status
+- command: exit status
 
 Deviations:
 - none

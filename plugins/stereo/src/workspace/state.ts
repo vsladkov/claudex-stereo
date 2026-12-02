@@ -176,7 +176,7 @@ function stripIndexOnlyFields(job: JobRecord): JobRecord {
 }
 
 // Every state-path resolver funnels through this key, and the raw resolution
-// costs a `git rev-parse` subprocess plus a realpath per call — multiplied to
+// costs a `git rev-parse` subprocess plus a realpath per call: multiplied to
 // ~15 spawns per progress tick and hundreds per status wait before this
 // cache. A cwd's workspace key is stable for the life of a process (moving a
 // repository out from under a live CLI/worker is not a supported operation),

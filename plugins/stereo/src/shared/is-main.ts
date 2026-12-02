@@ -15,7 +15,7 @@ function resolveEntryPath(argvPath: string): string {
 }
 
 // True when the module at entryUrl is the file Node was asked to execute.
-// INVARIANT: this comparison works only because there is no emit — a directly
+// INVARIANT: this comparison works only because there is no emit; a directly
 // executed .ts entry passing its own import.meta.url is the file in
 // process.argv[1]. The .cjs Node-version guards make process.argv[1] name the
 // guard instead, so they delegate by calling the .ts module's exported main()

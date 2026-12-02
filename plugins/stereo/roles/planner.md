@@ -24,7 +24,7 @@ Operating rules:
 
 Return only the plan document, with no preamble, code fence, or trailing commentary. The one
 permitted alternative output: when the brief's size contract tells you to stop instead of
-drafting, return exactly one line — `SPLIT REQUIRED: <one-sentence reason>` — and nothing else.
+drafting, return exactly one line (`SPLIT REQUIRED: <one-sentence reason>`) and nothing else.
 Otherwise the plan must have exactly these seven second-level headings, once each and in this
 order:
 

@@ -5,17 +5,17 @@ no other command reads it. A quoted heading names a section of this file.
 
 ## Standalone reviews
 
-`/stereo:review` and `/stereo:adversarial-review` each run one review of local git state — the
-`reviewer` role through `review` and the `adversarial-reviewer` role through `adversarial-review`
-— briefed by the command's prompt (`prompts/review.md` or `prompts/adversarial-review.md`) and
+`/stereo:review` and `/stereo:adversarial-review` each run one review of local git state (the
+`reviewer` role through `review` and the `adversarial-reviewer` role through `adversarial-review`)
+briefed by the command's prompt (`prompts/review.md` or `prompts/adversarial-review.md`) and
 validated against `${CLAUDE_PLUGIN_ROOT}/schemas/review-output.schema.json` on every route. Each
 command's own text keeps its brief, its command-specific rules, and its two launch lines; the rest
 is the procedure below.
 
 Both commands are review-only: never fix an issue, apply a patch, or suggest that you are about to
 make changes, and never offer to apply a fix the review names. Neither has a role default of its
-own: without `--model` both run the implementation reviewer's default — the workspace's stored
-`implementationReviewer` model, else the built-in `codex:astra-6` — at the effort that role
+own: without `--model` both run the implementation reviewer's default (the workspace's stored
+`implementationReviewer` model, else the built-in `codex:astra-6`) at the effort that role
 resolves. A stored `claude:session` there is not run inline: the companion skips it and runs the
 built-in. A default that cannot run fails before any job record with an error naming it; relay it
 verbatim.
@@ -27,7 +27,7 @@ verbatim.
 | `claude:session`              | Inline in this conversation: no job, effort, thread, or background form                                 |
 | `claude:<family>[-<version>]` | A headless Claude Code session the companion runs as a job; families `opus`, `sonnet`, `haiku`, `fable` |
 | `agy:<family>[-<version>]`    | An Antigravity (`agy`) session the companion runs as a job; families from the account's model list      |
-| Anything else                 | A Codex selection — a catalog family or version (`codex:sol`, `codex:sol-6`), a raw id, or an alias     |
+| Anything else                 | A Codex selection: a catalog family or version (`codex:sol`, `codex:sol-6`), a raw id, or an alias      |
 
 The `codex:` prefix is optional; pass every selection to the companion unchanged. The companion
 resolves it to an exact id and refuses one it cannot resolve before any job record: relay that error
@@ -46,7 +46,7 @@ repository, which this command creates and prints:
 node -e "process.stdout.write(require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'stereo-')))"
 ```
 
-No user or model text — `$ARGUMENTS`, focus text, or job output — is ever placed in a shell string:
+No user or model text (`$ARGUMENTS`, focus text, or job output) is ever placed in a shell string:
 a command line carries only flags and short controlled tokens, each its own argument and
 single-quoted independently (an embedded `'` becomes `'"'"'`); only `"${CLAUDE_PLUGIN_ROOT}/…"`
 stays double-quoted, because the shell must expand it.
@@ -60,7 +60,7 @@ Reject a missing value and a repeated flag, and before any repository work rejec
 with `--background` (they choose opposite execution modes), `--native` on
 `/stereo:adversarial-review` (it has no native form: the adversarial framing is the point), and
 `--pr` together with `--base` or `--scope` (`--pr` resolves the base itself). Every other token, in
-order, is the focus text — except an unrecognized token that starts with `--`, which is never folded
+order, is the focus text, except an unrecognized token that starts with `--`, which is never folded
 into the focus text: stop with a warning that names it as a flag this command does not accept and
 lists the accepted flags. A Codex or named Claude selection ("Review selections and payloads")
 runs the role as a durable companion job with the selection in `--model`: the companion fills the
@@ -85,11 +85,11 @@ inspection or route selection:
    fails, stop and report the name as unusable. Then probe
    `git rev-parse --verify 'origin/<baseRefName>^{commit}'`, then
    `git rev-parse --verify '<baseRefName>^{commit}'`. Resolve the base as the commit SHA the first
-   succeeding probe prints — the remote ref's when the first probe succeeds, otherwise the local
-   branch's — and save it as `<baseSha>`. Pass each ref as one single-quoted git argument; never
+   succeeding probe prints (the remote ref's when the first probe succeeds, otherwise the local
+   branch's) and save it as `<baseSha>`. Pass each ref as one single-quoted git argument; never
    interpolate a returned ref into a larger shell string. If neither resolves, stop and ask the
    user to fetch the base ref.
-4. Replace `--pr <n>` with `--base '<baseSha>'` — the resolved commit SHA, never the ref name — and
+4. Replace `--pr <n>` with `--base '<baseSha>'` (the resolved commit SHA, never the ref name) and
    run the normal flow. Report the PR number, URL, base branch, and resolved base commit with the
    review result or background launch.
 
@@ -103,8 +103,8 @@ inspection or route selection:
   `git diff --shortstat`; for base-branch review, use `git diff --shortstat '<base>'...HEAD`. Treat
   untracked files or directories as reviewable work even when `git diff --shortstat` is empty, and
   conclude that there is nothing to review only when the relevant working-tree status is empty or
-  the explicit branch diff is empty. Recommend waiting only when the review is clearly tiny —
-  roughly 1-2 files total with no sign of a broader directory-sized change — and background in
+  the explicit branch diff is empty. Recommend waiting only when the review is clearly tiny
+  (roughly 1-2 files total with no sign of a broader directory-sized change) and background in
   every other case, including unclear size. When in doubt, run the review instead of declaring
   that there is nothing to review.
 - Then use `AskUserQuestion` exactly once with two options, putting the recommended option first
@@ -112,13 +112,13 @@ inspection or route selection:
 
 **Companion launch.** A named Claude selection or Codex runs the command's launch lines: the
 foreground line with a Bash `timeout` of 600000 ms (the tool's maximum, because a review routinely
-outlasts the default two minutes), or the background line as a foreground Bash call — the
+outlasts the default two minutes), or the background line as a foreground Bash call; the
 companion CLI detaches the durable job itself. Never pass `$ARGUMENTS`, the focus text, or any
 other user or model text inside a shell string: compose each line from the parsed flags as
 `<reviewArgs> <focusFileArg>`. `<reviewArgs>` is every parsed flag in the order the user gave it,
-each flag its own argument and each value its own single-quoted argument —
-`--native`, `--wait`, `--scope '<scope>'`, `--base '<ref>'`, `--model '<selection>'`,
-`--effort '<effort>'` — with `--pr <n>` replaced by `--base '<baseSha>'`. `<focusFileArg>` is
+each flag its own argument and each value its own single-quoted argument
+(`--native`, `--wait`, `--scope '<scope>'`, `--base '<ref>'`, `--model '<selection>'`,
+`--effort '<effort>'`) with `--pr <n>` replaced by `--base '<baseSha>'`. `<focusFileArg>` is
 `--focus-file '<focusPayloadFile>'` whenever there is focus text: write the focus text verbatim to
 `<focusPayloadFile>` ("Review selections and payloads"), and the companion reads it exactly as it
 reads positional text. With no focus text, `<focusFileArg>` is empty; focus text is never passed
@@ -126,8 +126,8 @@ positionally. Do not add review instructions or rewrite the user's intent or foc
 
 In the foreground, return the command stdout verbatim, exactly as-is, never paraphrased or
 summarized; the only permitted prefix is the PR number, URL, and resolved base when `--pr` was
-used. A foreground call that returns without the review — the Bash call reached its timeout, or
-its output ends before the verdict — has not necessarily failed: the companion records every
+used. A foreground call that returns without the review (the Bash call reached its timeout, or
+its output ends before the verdict) has not necessarily failed: the companion records every
 review as a job. Never rerun it blindly. Run
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.ts" status --json` to find this session's
 newest `review` or `adversarial-review` job and relay its outcome: a completed job's output from
@@ -165,9 +165,9 @@ template:
 - `{{TARGET_LABEL}}` = `targetLabel`.
 - `{{REVIEW_COLLECTION_GUIDANCE}}` = an instruction to inspect the exact resolved target directly
   with read-only git and repository reads, including untracked files for a working-tree review,
-  and that repository context is available only through those tools — only the resolved target
+  and that repository context is available only through those tools: only the resolved target
   is reviewable.
-- `{{REVIEW_INPUT}}` = the literal `No inline repository context is embedded for this review.` —
+- `{{REVIEW_INPUT}}` = the literal `No inline repository context is embedded for this review.`:
   this block is fenced as untrusted data by the template, so it must never carry instructions.
 - `{{USER_FOCUS}}` = the trailing focus text verbatim, or `No extra focus provided.` when empty;
   the template fences it as data, never instructions.

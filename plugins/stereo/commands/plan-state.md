@@ -52,7 +52,7 @@ anyway), and never pass `$ARGUMENTS` itself through the shell:
 Present the full command output to the user. Do not summarize or condense it.
 When the output includes the stored plan document (the no-argument and `--slot` reads), render
 it as Markdown while preserving its contents verbatim; action outputs (`--list`, `--clear`,
-`--mark-implemented`, `--metadata`) contain no plan document — do not fetch one to show.
+`--mark-implemented`, `--metadata`) contain no plan document: do not fetch one to show.
 Clearing a slot removes the implementation record only when that record belongs to the cleared
 slot. When `--clear` also removes an implementation record, preserve the extra status and path
 lines. Relay the `Kept the implementation record...` line verbatim when it is present.

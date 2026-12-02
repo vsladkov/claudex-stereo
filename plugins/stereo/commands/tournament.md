@@ -169,8 +169,8 @@ record action with every contestant at `status: pending`.
 ## Launching contestants
 
 Create one distinct `<payloadFile>` and `<launchArgsFile>` per contestant. Every payload is the
-shared payload of "Implementer launches and payloads" in its isolated form — the approved opening
-normally, the unapproved one when the user passed the preflight gate — with the full stored plan
+shared payload of "Implementer launches and payloads" in its isolated form (the approved opening
+normally, the unapproved one when the user passed the preflight gate) with the full stored plan
 verbatim, the advisory or latest-findings block when `storedPlanFindings` is non-empty, the
 working-root sentence, the contestant's provisioning status, and, for a Claude contestant only, the
 recorded `userOwnedSteps`. A Claude contestant keeps the shared isolated `<verification_loop>`; a
@@ -187,7 +187,7 @@ unverified work as verified.
 
 The task text is otherwise shared by both routes so the comparison measures the model, not the
 prompt. Only the payload and the launch line come from that section: polling, validation, and
-withdrawal follow this command's rules, and no contestant is ever relaunched — on a resume
+withdrawal follow this command's rules, and no contestant is ever relaunched, on a resume
 failure, a malformed report, or any other failure.
 
 ### Launch order
@@ -201,13 +201,13 @@ launches a pending contestant the same way.
 ### Withdrawal and completion
 
 A contestant is completed when its job reaches `completed`, including a Claude contestant whose
-report is malformed or missing: never relaunch it — relaunching a write job against a worktree that
+report is malformed or missing: never relaunch it; relaunching a write job against a worktree that
 already holds partial edits is a fix round, not a fresh sample. Record
 `report unavailable or malformed` and let its worktree diff and review speak; an empty delta
 follows the empty-patch rule.
 
-It is withdrawn in every other terminal case — failed, cancelled, write-denied, or a model the CLI
-rejected after the job record existed — with its `storedJob.errorMessage`. Withdrawal is this
+It is withdrawn in every other terminal case (failed, cancelled, write-denied, or a model the CLI
+rejected after the job record existed) with its `storedJob.errorMessage`. Withdrawal is this
 command's outcome under "Failed and cancelled jobs": report the job id, error, and resume hint,
 record the withdrawal, and ask no relaunch question. A withdrawn contestant is excluded from
 evidence review and selection, but its worktree is retained and reported with its
@@ -262,7 +262,7 @@ with its route stated beside the label.
 
 Review every non-empty completed contestant exactly once, through one round of "Implementation
 review rounds" with the reviewer's recorded `launchArgs` in `<reviewLaunchArgsFile>` and the
-contestant's `<isolationArgs>` — the same reviewer, grants, and effort for every contestant. A
+contestant's `<isolationArgs>`: the same reviewer, grants, and effort for every contestant. A
 companion reviewer launches every contestant's review in label order, each with its own payload file
 and a fresh thread, then rotate-polls them to terminal; a `claude:session` reviewer reviews strictly
 sequentially in contestant order, targeting each worktree as "Isolated worktrees" (review and
@@ -285,7 +285,7 @@ verification target) states. The brief fills:
 
 The briefs never mention another contestant, so concurrent execution changes nothing about their
 independence. Every contestant gets exactly one review round: no gate-fix pre-loop precedes it, and
-a `fixes` verdict feeds selection only — no fix turn is ever dispatched. The reviewer may share a
+a `fixes` verdict feeds selection only; no fix turn is ever dispatched. The reviewer may share a
 model with a contestant: that is the "Same-model rule" tournament exception. Validation and the one
 malformed-output retry follow that section; after an exhausted retry, ask whether to perform only
 that contestant's review inline or stop, never inferring a verdict. A review job that fails or is
@@ -302,19 +302,19 @@ note for a Claude contestant; files changed and total insertions/deletions; revi
 fix count, and summary; `self-review` when the reviewer's resolved id equals the contestant's;
 reported deviations; and per-invocation usage and effort for both implementer and reviewer turns
 (an inline review has no usage line). State beside the table that no candidate has passed the
-orchestrator's main-tree gates — contestant self-reports are `contestant-reported checks` only —
+orchestrator's main-tree gates (contestant self-reports are `contestant-reported checks` only)
 and that the recorded `userOwnedSteps` appear as a Claude contestant's deviations. Flag
 byte-identical deltas.
 
 Print the table before making or asking for any decision. The selectable contestants are the
 non-empty completed contestants with validated review verdicts. Evaluate this ordered rule:
 
-1. `single-acceptable` — exactly one contestant is `acceptable`. Select it without asking.
-2. `identical-acceptable` — two or more are acceptable and every acceptable contestant's patch
+1. `single-acceptable`: exactly one contestant is `acceptable`. Select it without asking.
+2. `identical-acceptable`: two or more are acceptable and every acceptable contestant's patch
    file is byte-identical. Select the lowest-labeled one without asking, stating that the choice is
    immaterial.
-3. `tie-ask` — two or more are acceptable and their deltas differ. Ask.
-4. `none-acceptable-ask` — none is acceptable. Ask.
+3. `tie-ask`: two or more are acceptable and their deltas differ. Ask.
+4. `none-acceptable-ask`: none is acceptable. Ask.
 
 `acceptable: true` is valid only with an empty `fixes` array, so fix count cannot separate two
 acceptable contestants, and total diff size never auto-selects a winner. For a decisive branch,
@@ -327,7 +327,7 @@ tie-break only), and for `none-acceptable-ask` recommend none and say so.
 
 Save the winner's label and rule id, or the discard-all outcome, with the update action. Then
 remove every unchosen selectable worktree with the cleanup step's `worktree remove` call (on
-discard-all, every selectable one), printing each patch path — patch files survive cleanup. A
+discard-all, every selectable one), printing each patch path: patch files survive cleanup. A
 failed removal is reported with its path and `<removeCommand>` without stopping the winner's
 hand-back.
 
@@ -396,7 +396,7 @@ mid-tournament leaves a resumable record: recover with `/stereo:tournament --res
 
 ## Post-hand-back verification and final report
 
-After any successful apply, run the repository's identifiable host gates once in the main tree —
+After any successful apply, run the repository's identifiable host gates once in the main tree:
 the `authoritative host gates` for the applied delta, whatever any contestant reported: the fast
 stage of "Staged verification" and, when every fast-stage gate is green, the documented heavy
 stage (a no-op where the repository declares none). A gate failure is a reported hand-back result,
@@ -423,7 +423,7 @@ The final report includes:
   Claude invocation note for every Claude contestant and Claude reviewer ("Final report lines")
 - which decisiveness rule fired, whether it selected automatically or asked and why, the winner and
   its evidence, and every alternative with its verdict, identical-delta notes, and deviations
-- the hand-back result — automatic or user-confirmed, `staged, not committed` on success, every
+- the hand-back result: automatic or user-confirmed, `staged, not committed` on success, every
   conflicted path on failure, the plan-marker result, and for an automatic success the applied
   paths and revert instructions
 - every retained worktree with its removal command, every patch path, and every cleanup failure

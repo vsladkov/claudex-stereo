@@ -518,7 +518,7 @@ function normalizeReviewResultData(data: ReviewResultShape): {
 
 // Tolerant-reader policy: the JSON schema sent to Codex marks residual_risks
 // as required (so the model always emits it), but this validator deliberately
-// does not — stored results from before the field existed must keep rendering.
+// does not; stored results from before the field existed must keep rendering.
 function validatePlanReviewResultShape(data: unknown): string | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return 'Expected a top-level JSON object.';
