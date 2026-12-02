@@ -593,10 +593,12 @@ function unconfirmedProcess(
 export function unconfirmedStopWarning(
   stop: StopJobProcessesResult,
   processes: JobProcesses,
+  // Names the job's headless child: the runtime's label.
+  childLabel = 'Claude',
 ): string | null {
   const left = [
     unconfirmedProcess('worker', processes.pid, stop.worker, stop.workerError),
-    unconfirmedProcess('Claude', processes.claudePid, stop.claude, stop.claudeError),
+    unconfirmedProcess(childLabel, processes.claudePid, stop.claude, stop.claudeError),
   ].filter((entry): entry is { pid: number; text: string } => entry !== null);
   if (left.length === 0) {
     return null;

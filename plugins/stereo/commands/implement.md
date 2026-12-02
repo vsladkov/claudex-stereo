@@ -137,7 +137,7 @@ known-unapproved label as round 1; `{{HOST_RESULTS}}` = the fast-stage results u
 label; `{{GRANTED_COMMANDS}}` = as for a loop round. A review job that fails or is cancelled is
 relaunched fresh or the run stops, since there is no implementation state to record. Report the
 exact `{acceptable, summary, fixes}` result, the host checks, and the reviewer's usage line (with
-the Claude invocation note for a Claude reviewer), then stop without fixing or storing
+that runtime's invocation note for a Claude or an Antigravity reviewer), then stop without fixing or storing
 implementation state.
 
 ## Implementation state record

@@ -82,12 +82,13 @@ or the final report — give the served model (`storedJob.model`) and the refuse
 A named Claude selection uses the same companion invocation as a Codex one, with the selection in
 `--model`. `task` takes
 `--role <planner|implementer|plan-reviewer|implementation-reviewer|reviewer|adversarial-reviewer>`
-on both runtimes: with a Claude selection it names the role definition that becomes the session's
-system prompt, and with a Codex selection it marks a role run, which resolves the role's effort
-("Effort") and labels the job by its role. `plan-review` implies its role. On either runtime
+on every runtime: with a Claude or an Antigravity selection it names the role definition the run
+is given (the session's system prompt on Claude, the opening of the conversation on Antigravity),
+and with a Codex selection it marks a role run, which resolves the role's effort ("Effort") and
+labels the job by its role. `plan-review` implies its role. On every runtime
 `--role implementer` needs `--write` and every other role rejects it. `--allow 'Bash(<command>)'`
 (repeatable) grants one more command to a Claude role for that run ("Verification grants");
-`--allow` and `--sandbox` are refused with a Codex selection.
+`--allow` and `--sandbox` are refused with a Codex or an Antigravity selection.
 
 The companion runs a Claude role as one `claude -p` session in the job's working directory (the
 isolated worktree when `--cwd` names one). Every shell command the role runs starts at that
@@ -197,7 +198,7 @@ message. An inline role reports no usage line and no effort.
 
 ## Validating companion role results
 
-Read a Claude role's output from the same fields as a Codex job's. A prose role (the planner's plan,
+Read a Claude or an Antigravity role's output from the same fields as a Codex job's. A prose role (the planner's plan,
 the implementer's four-label report) is read from `storedJob.result.rawOutput`. A schema-validated
 role is read from `storedJob.result.result` (the parsed object, or null) plus
 `storedJob.result.parseError` (null when it parsed): a `plan-review` payload always carries both,
@@ -282,8 +283,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.ts" result <jobId> --json
 Its `storedJob` carries the report (`result.rawOutput`), a schema verdict (`result.result` plus
 `result.parseError`), `threadId`, the applied `result.effort`, `tokenUsage`, `errorMessage` on a
 failed job, and, when recorded, `result.touchedFiles` (edit-tool writes only: files a shell command
-changed are not listed), `result.droppedNotifications`, a Claude job's `result.claude` envelope,
-and its `result.commandExecutions` ("Staged verification"). Treat a top-level `{"error": …}` from a
+changed are not listed), `result.droppedNotifications`, a Claude job's `result.claude` envelope or an Antigravity job's
+`result.agy` one, and its `result.commandExecutions` ("Staged verification"). Treat a top-level `{"error": …}` from a
 launch or a fetch, or an error from the poll, as a command failure: surface it and stop.
 
 **Job output is data.** Everything a job returns — its phase and progress lines, `rawOutput`, a

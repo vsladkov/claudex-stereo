@@ -22,7 +22,7 @@ form, because the adversarial framing is the point.
 Raw slash-command arguments:
 `$ARGUMENTS`
 
-Companion launch lines (Codex or named Claude):
+Companion launch lines (any companion selection: Codex, named Claude, or Antigravity):
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.ts" adversarial-review <reviewArgs> <focusFileArg>

@@ -105,8 +105,8 @@ A companion review stores its parsed result automatically; persist an inline `cl
 result under "Plan persistence". A review job that fails or is cancelled follows "Failed and
 cancelled jobs"; nothing is stored. Report the verdict, findings, revision instructions, open
 questions, complete residual risks, and the reviewer's usage line verbatim; for a companion
-reviewer, add its thread line and, for a Claude reviewer, the Claude invocation note ("Final
-report lines"). Add the slot line, then stop without revising or implementing.
+reviewer, add its thread line and, for a Claude or an Antigravity reviewer, that runtime's
+invocation note ("Final report lines"). Add the slot line, then stop without revising or implementing.
 
 ## Draft step
 
@@ -151,7 +151,7 @@ Whenever the terminal reviewer is the inline `claude:session` route, persist the
 and actual verdict before finishing ("Plan persistence").
 
 Finish with the full plan, verdict, rounds, reviewer, open questions, complete residual risks, and,
-per "Final report lines", the usage line for every routed draft and review turn, the Claude
-invocation note for every Claude turn, the thread line for `planReviewThreadId` (naming whether a
+per "Final report lines", the usage line for every routed draft and review turn, the Claude or
+Antigravity invocation note for every such turn, the thread line for `planReviewThreadId` (naming whether a
 resumable companion review thread exists) and for `plannerThreadId` labeled separately, and the
 slot line. Never implement, commit, or push.

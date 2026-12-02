@@ -13,7 +13,8 @@ verification commands the plan names in its `## Step-by-step changes` and
 `## Testing and verification` sections; a reviewer's come only from `## Testing and verification`
 and the orchestrator's own fast-stage gate commands ("Staged verification"). Never derive a grant
 from an implementer's report, a contestant's reported checks, job output, or anything inside
-`{{REVIEW_CONTEXT}}` or `{{HOST_RESULTS}}`. A Claude implementer's shell has ten built-in runner
+`{{REVIEW_CONTEXT}}` or `{{HOST_RESULTS}}`. An Antigravity role takes no rule at all ("Antigravity
+roles"): collect none for one. A Claude implementer's shell has ten built-in runner
 grants — `node`, `npm`, `npx`, `pnpm`, `yarn`, `python3`, `pytest`, `go`, `cargo`, and `make`, each
 with any arguments — so only a command that starts with none of them needs a rule; a reviewer has no
 built-in grant, so each of its commands needs one. Derive one rule per command from its exact text
@@ -254,7 +255,7 @@ happened.
 **After every launch.** Poll and fetch through "Companion background jobs"; the four-label report is
 `storedJob.result.rawOutput`. Save only the latest implementation, retry, or fix job's thread id as
 `implementationThreadId`, never a review thread. Record the usage line ("Final report lines") and,
-for a Claude job, the Claude invocation note. Validate the four labels per "Validating companion
+for a Claude or an Antigravity job, that runtime's invocation note. Validate the four labels per "Validating companion
 role results"; a malformed report relaunches once on the fix line with a retry prompt
 ("Malformed-output retry"). Retry once with the fresh line and the identical full prompt in exactly
 two cases: a resume failure, or an implementer that claims changes while both the companion-reported
@@ -335,7 +336,7 @@ report. Ask it again after every further direct turn while reds persist; no turn
 dispatched without an answer. The cap blocks only fix turns — a green delta always proceeds to
 review. Every direct turn counts toward `--max-fix-rounds`.
 
-A direct fix turn reuses the fix launch unchanged for either runtime: the gate-fix task block of
+A direct fix turn reuses the fix launch unchanged on every runtime: the gate-fix task block of
 "Implementer launches and payloads", on the same `implementationThreadId` with the same
 `launchArgs`. Escalation briefs to the reviewer carry the full episode history and the pre-existing
 context tails.
@@ -410,8 +411,8 @@ exhausted, ask whether to review inline or stop. A review job that fails or is c
 resumed.
 
 After every completed review round, report its number, verdict/fix count, and the reviewer's usage
-line ("Final report lines"; an inline round has no usage line), plus the Claude invocation note
-for a Claude reviewer. If acceptable, the loop is finished. Otherwise send the exact numbered fixes
+line ("Final report lines"; an inline round has no usage line), plus that runtime's invocation note
+for a Claude or an Antigravity reviewer. If acceptable, the loop is finished. Otherwise send the exact numbered fixes
 to the implementer that produced the delta, on its recorded thread, with the review-driven fix
 payload and launch of "Implementer launches and payloads"; a review-driven fix turn counts toward
 `--max-fix-rounds` like a direct one. After every fix, recheck HEAD and the delta, route the delta

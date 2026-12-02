@@ -167,7 +167,11 @@ export async function handleCancel(
   if (stop.claude === 'stopped') {
     logLine(`Terminated the ${runtimeLabel(jobRunsOn)} process ${pids.claudePid}.`);
   }
-  const killWarning = unconfirmedStopWarning(stop, pids);
+  const killWarning = unconfirmedStopWarning(
+    stop,
+    pids,
+    jobRunsOn === 'agy' ? runtimeLabel(jobRunsOn) : undefined,
+  );
   if (killWarning) {
     logLine(killWarning);
   }

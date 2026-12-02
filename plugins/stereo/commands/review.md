@@ -21,10 +21,10 @@ Raw slash-command arguments:
 inside Codex. It exposes no reasoning-effort control, takes no focus text, and reviews only the
 working tree or a base branch, so the companion rejects `--effort`, trailing text, and other
 targets with it; relay those errors verbatim. It passes no effort and, unless `--model` names one,
-no model, so Codex's own configured defaults apply. Reject `--native` with a Claude selection
-before repository work, pointing at the reviewer role.
+no model, so Codex's own configured defaults apply. Reject `--native` with a Claude or an
+Antigravity selection before repository work, pointing at the reviewer role.
 
-Companion launch lines (Codex or named Claude):
+Companion launch lines (any companion selection: Codex, named Claude, or Antigravity):
 
 ```bash
 node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.ts" review <reviewArgs> <focusFileArg>

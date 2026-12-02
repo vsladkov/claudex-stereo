@@ -154,7 +154,8 @@ Report selected roles, every fix turn (direct gate-fix and review-driven, with t
 findings that drove it), attributed files, the verification lines, every pre-existing or
 unattributable red and its disposition, deviations, user-owned steps, open questions, residual
 risks, and, per "Final report lines", the usage line for every draft, plan-review, implementer,
-fix, and implementation-review turn, the Claude invocation note for every Claude turn, the thread
+fix, and implementation-review turn, the Claude or Antigravity invocation note for every such
+turn, the thread
 line for `implementationThreadId` (with all other thread ids labeled by role), the slot line, the
 isolated-run lines for an isolated run, and the commit line. If unapproved implementation was
 chosen, list every original finding with status and evidence.

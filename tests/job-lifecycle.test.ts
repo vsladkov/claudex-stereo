@@ -11,6 +11,7 @@ import {
   settleJob,
   stopJobProcesses,
   stopJobsProcesses,
+  unconfirmedStopWarning,
 } from '../plugins/stereo/src/jobs/job-lifecycle.ts';
 import {
   createJobProgressUpdater,
@@ -605,4 +606,21 @@ test('a queued job settled before its worker starts is not run', async () => {
     /Job task-settled-early was already cancelled before it started; nothing ran\./,
   );
   assert.equal(readStoredJobOrNull(workspace, queued.id)?.status, 'cancelled');
+});
+
+test('the stop warning names the headless child by its runtime', () => {
+  const stop = {
+    worker: 'stopped',
+    workerError: null,
+    claude: 'unconfirmed',
+    claudeError: null,
+  } as const;
+  const processes = { pid: 11, pidStart: null, claudePid: 22, claudePidStart: null };
+  assert.match(unconfirmedStopWarning(stop, processes) ?? '', /^Could not confirm Claude pid 22 /);
+  // The recorded child of an Antigravity job is an `agy` process.
+  assert.match(
+    unconfirmedStopWarning(stop, processes, 'Antigravity') ?? '',
+    /^Could not confirm Antigravity pid 22 /,
+  );
+  assert.equal(unconfirmedStopWarning({ ...stop, claude: 'stopped' }, processes), null);
 });

@@ -12,8 +12,12 @@ First Read `${CLAUDE_PLUGIN_ROOT}/skills/model-routing/SKILL.md`, then
 rules below are step-specific; a quoted heading names the section of a routing file that defines
 the step.
 
-Run one stored plan through independent Claude and Codex contestants in isolated worktrees. Every
-contestant, whichever runtime it selects, runs as a concurrent detached companion job. The main
+Run one stored plan through independent contestants (Claude, Codex, or Antigravity) in isolated
+worktrees. Every contestant, whichever runtime it selects, runs as a concurrent detached companion
+job. Wherever this command says "a Claude contestant", an Antigravity (`agy:`) contestant is meant
+too: both run the implementer role definition on this host and return its four-label report. The
+two differences are that an Antigravity contestant takes no `--allow` rule ("Antigravity roles")
+and that its note is the Antigravity invocation note, not the Claude one. The main
 Claude session owns preflight, containment, evidence collection, independent reviews, winner
 selection, hand-back, cleanup, and final verification.
 
