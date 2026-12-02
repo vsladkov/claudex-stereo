@@ -79,6 +79,7 @@
         --hairline: #e5dfd2;
         --claude: #d97a1f;
         --claude-deep: #b45309;
+        --claude-ink: #9c4707;
         --claude-soft: rgba(217, 122, 31, 0.1);
         --codex: #3aa8bd;
         --codex-deep: #0e7490;
@@ -107,6 +108,7 @@
           --hairline: #2c2719;
           --claude: #e8a33d;
           --claude-deep: #e8a33d;
+          --claude-ink: #e8a33d;
           --claude-soft: rgba(232, 163, 61, 0.1);
           --codex: #3fc1d4;
           --codex-deep: #3fc1d4;
@@ -1344,7 +1346,8 @@
         font-weight: 650;
         letter-spacing: 0.18em;
         text-transform: uppercase;
-        color: var(--claude-deep);
+        /* A shade darker than the brand amber: this small text also sits on tinted bands. */
+        color: var(--claude-ink);
         margin: 0 0 0.6rem;
       }
       .cardgrid {
@@ -1356,6 +1359,7 @@
         padding: 0;
       }
       .card {
+        min-width: 0;
         background: var(--surface);
         border: 1px solid var(--panel-line);
         border-radius: 14px;
@@ -1366,7 +1370,8 @@
         margin-bottom: 0.6rem;
         color: var(--tone, var(--claude-deep));
       }
-      .card h3 {
+      .card h3,
+      .card h4 {
         margin: 0 0 0.3rem;
         font-size: 0.98rem;
         letter-spacing: -0.01em;
@@ -1647,7 +1652,19 @@
           padding-top: 0.2rem;
         }
         .defaults {
-          grid-template-columns: 1fr 1fr;
+          grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+        }
+        .defaults .card code.sel {
+          overflow-wrap: anywhere;
+        }
+      }
+      @media (max-width: 27rem) {
+        .defaults {
+          grid-template-columns: 1fr;
+          gap: 0.5rem;
+        }
+        .defaults .card {
+          padding: 0.75rem 1rem;
         }
       }
 
@@ -1810,6 +1827,11 @@
       .checks code {
         color: var(--ink);
         font-size: 0.9em;
+        overflow-wrap: anywhere;
+      }
+      .checks li > span,
+      .install-grid > div {
+        min-width: 0;
       }
       .checks-title {
         font-size: 0.72rem;
@@ -2126,7 +2148,7 @@
               <h3>You stay in control</h3>
               <p>
                 Loops are capped (<code>--max-plan-rounds</code>, <code>--max-fix-rounds</code>),
-                every role is a flag, and nothing is ever committed or pushed for you.
+                every role is a flag, and the workflow never commits or pushes for you.
               </p>
             </li>
           </ul>
@@ -2277,8 +2299,8 @@
               <p class="panel-note">
                 <code>/stereo:review</code> is a read-only review of your working tree or branch;
                 <code>/stereo:adversarial-review</code> takes focus text and questions the design
-                itself. Both run on any runtime as background jobs you check with
-                <code>/stereo:status</code> and read with <code>/stereo:result</code>.
+                itself. Both run on any runtime; with <code>--background</code> they become jobs you
+                check with <code>/stereo:status</code> and read with <code>/stereo:result</code>.
               </p>
             </div>
             <div class="panel" id="flow-tournament">
@@ -2290,7 +2312,7 @@
 <span class="x">◆ c1 codex:astra-6</span> <span class="d">— own worktree · 9 files changed</span>
 <span class="c">◆ c2 claude:opus-5.5</span> <span class="d">— own worktree · 11 files changed</span>
 <span class="g">◆ c3 agy:hydrogen</span> <span class="d">— own worktree · 8 files changed</span>
-<span class="c">◆ implementation-reviewer claude:fable-5.2</span> <span class="d">— c1 acceptable · c2 acceptable · c3 needs fixes</span>
+<span class="c">◆ implementation-reviewer claude:fable-5.2</span> <span class="d">— c1 acceptable · c2 acceptable · c3 not acceptable</span>
 <span class="d">?</span> two acceptable deltas differ <span class="d">— compare them and choose which to hand back</span></pre>
                 </div>
               </figure>
@@ -2831,7 +2853,13 @@
                 Resolved against your account&rsquo;s live Codex catalog (shown as of 2026-11-17),
                 so a new OpenAI model needs no plugin release. Probe a third-party provider with a
                 small <code>--plan-reviewer codex:&lt;alias&gt;</code> round before trusting it with
-                implementation.
+                implementation; see
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#other-model-providers"
+                  target="_blank"
+                  rel="noopener"
+                  >other model providers</a
+                >.
               </p>
             </div>
             <div class="panel" id="m-agy">
@@ -2883,13 +2911,26 @@
 
               <p class="tcap">
                 Whatever <code>agy models</code> lists for your account (shown as of 2026-12-02).
-                Needs Google&rsquo;s <code>agy</code> CLI installed and signed in.
+                Needs Google&rsquo;s <code>agy</code> CLI installed and signed in; see
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#antigravity-models"
+                  target="_blank"
+                  rel="noopener"
+                  >Antigravity models</a
+                >.
               </p>
             </div>
           </div>
           <p class="how-links">
             <code>/stereo:setup</code> prints the live list for every runtime. Families and
             versions, effort rules, and reviewer continuation are in the README&rsquo;s
+            <a
+              href="https://github.com/vsladkov/claudex-stereo#model-routing-primer"
+              target="_blank"
+              rel="noopener"
+              >routing primer</a
+            >
+            and
             <a
               href="https://github.com/vsladkov/claudex-stereo#model-routing-reference"
               target="_blank"
@@ -2925,7 +2966,7 @@
                 <circle cx="17" cy="12" r="3.6" />
                 <path d="M10.6 12h2.8" />
               </svg>
-              <h3>Per-role model routing</h3>
+              <h4>Per-role model routing</h4>
               <p>
                 Planner, plan reviewer, implementer, and implementation reviewer each take their own
                 model and effort, per run or per repository.
@@ -2945,7 +2986,7 @@
               >
                 <path d="M5 21V4h11l-2 4 2 4H5" />
               </svg>
-              <h3>Tournament mode</h3>
+              <h4>Tournament mode</h4>
               <p>
                 Race two or three implementers on one approved plan in isolated worktrees, review
                 every delta, and hand back the winner.
@@ -2965,7 +3006,7 @@
               >
                 <path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5" />
               </svg>
-              <h3>Plans that persist</h3>
+              <h4>Plans that persist</h4>
               <p>
                 A reviewed plan is stored in a named slot with its findings, which travel into
                 implementation and its gate. Compare two slots side by side.
@@ -2985,7 +3026,7 @@
               >
                 <path d="M13 2.5 4.5 13.5H11l-1 8 9.5-11H13z" />
               </svg>
-              <h3>Durable background jobs</h3>
+              <h4>Durable background jobs</h4>
               <p>
                 Long runs on any runtime survive turn boundaries, with logs, token usage, and
                 <code>/stereo:status</code>, <code>result</code>, and <code>cancel</code>.
@@ -3008,10 +3049,10 @@
                 <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
                 <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" />
               </svg>
-              <h3>You own the commit</h3>
+              <h4>You own the commit</h4>
               <p>
-                The workflow stops at the reviewed delta. Committing and pushing stay yours, in
-                every command.
+                The pair workflow, quick, and the tournament stop at the reviewed delta. Committing
+                and pushing stay yours.
               </p>
             </li>
             <li class="card tg">
@@ -3028,7 +3069,7 @@
               >
                 <path d="m12 2.5 8 4.5v10l-8 4.5L4 17V7zM4 7l8 4.5M20 7l-8 4.5m0 10v-10" />
               </svg>
-              <h3>Contained implementers</h3>
+              <h4>Contained implementers</h4>
               <p>
                 A Claude or Gemini implementer edits only inside the working tree, and each command
                 it runs is recorded with its exit code. A Codex implementer runs in Codex&rsquo;s
@@ -3052,7 +3093,7 @@
                 <circle cx="18" cy="8" r="2.2" />
                 <path d="M6 7.2v9.6M18 10.2c0 4-6 3.5-12 6" />
               </svg>
-              <h3>Isolated worktrees</h3>
+              <h4>Isolated worktrees</h4>
               <p>
                 <code>--isolated</code> builds, reviews, and fixes in a throwaway worktree, then
                 asks before handing the result back as a patch. Your tree stays untouched meanwhile.
@@ -3074,7 +3115,7 @@
                   d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"
                 />
               </svg>
-              <h3>Bounded, visible loops</h3>
+              <h4>Bounded, visible loops</h4>
               <p>
                 Plan review stops at six rounds and the fix loop at four unless you change the caps,
                 and every round reports its model, verdict, and usage.
@@ -3283,8 +3324,9 @@
             <details>
               <summary>Does it commit or push anything?</summary>
               <p>
-                No. Every command stops at a reviewed change in your working tree, or a patch handed
-                back from a worktree. Committing and pushing stay yours.
+                No. The pair workflow, <code>/stereo:quick</code>, and the tournament stop at a
+                reviewed change in your working tree, or a patch handed back from a worktree.
+                Committing and pushing stay yours.
                 <a
                   href="https://github.com/vsladkov/claudex-stereo#stereoimplement"
                   target="_blank"
@@ -3296,9 +3338,11 @@
             <details>
               <summary>Where does my code go?</summary>
               <p>
-                Nowhere new. Roles run in the CLIs you already use (Claude Code, Codex, and
-                optionally Antigravity) on your machine, under your own sign-ins. The plugin adds no
-                service of its own, and its state stays under your Codex home directory.
+                To the vendors whose models you route roles to, through their own CLIs: a Claude
+                role sends what it reads to Anthropic as Claude Code does, a Codex role to OpenAI or
+                your provider, a Gemini role to Google. The plugin adds no service of its own:
+                everything runs on your machine under your own sign-ins, and its state stays under
+                your Codex home directory.
                 <a
                   href="https://github.com/vsladkov/claudex-stereo#does-the-plugin-use-a-separate-codex-runtime"
                   target="_blank"
@@ -3488,7 +3532,7 @@
                     >
                   </li>
                 </ul>
-                <p class="checks-title">Optional</p>
+                <p class="checks-title">Depending on your setup</p>
                 <ul class="checks">
                   <li class="opt">
                     <svg
@@ -3505,8 +3549,8 @@
                       <path d="M12 5v14M5 12h14" />
                     </svg>
                     <span
-                      ><b>Antigravity CLI (<code>agy</code>) 1.5.22 or newer</b>, signed in, for
-                      Gemini roles.</span
+                      ><b>Antigravity CLI (<code>agy</code>) 1.5.22 or newer</b>, signed in, if you
+                      want Gemini roles. Optional.</span
                     >
                   </li>
                   <li class="opt">
@@ -3727,6 +3771,7 @@
           tab.id = `tab-${tab.dataset.tab}`;
           tab.setAttribute('aria-controls', tab.dataset.tab);
           panels[at].setAttribute('role', 'tabpanel');
+          panels[at].tabIndex = 0;
           panels[at].setAttribute('aria-labelledby', tab.id);
           tab.addEventListener('click', () => select(at, false));
           tab.addEventListener('keydown', (event) => {
@@ -3748,9 +3793,13 @@
           (entries) => {
             for (const entry of entries) {
               if (entry.isIntersecting) {
-                navLinks.forEach((link) => link.classList.remove('on'));
+                navLinks.forEach((link) => {
+                  link.classList.remove('on');
+                  link.removeAttribute('aria-current');
+                });
                 const link = byId.get(entry.target.id);
                 link.classList.add('on');
+                link.setAttribute('aria-current', 'location');
                 link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
               }
             }
