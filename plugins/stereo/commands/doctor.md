@@ -24,5 +24,5 @@ Output rules:
   and the stranded-worktree removal commands.
 - A stalled job's next step is `/stereo:cancel <id>`, which settles it; doctor itself never changes
   a job.
-- Point to `/stereo:setup` for Codex or Claude Code installation, authentication, sandbox,
+- Point to `/stereo:setup` for Codex, Claude Code, or Antigravity installation, authentication, sandbox,
   provider, or rate-limit remediation.

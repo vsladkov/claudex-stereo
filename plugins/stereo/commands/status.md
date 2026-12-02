@@ -22,7 +22,7 @@ A `stalled` phase means the job's worker process is gone, so no wait will settle
 
 When the user passed `--usage`, present the `# Stereo Usage` headline and both tables verbatim.
 Preserve the window and scope sentence exactly, including whether it covers this session or the
-workspace. Never describe these local retained-job totals as Codex or Claude account usage or
+workspace. Never describe these local retained-job totals as Codex, Claude, or Antigravity account usage or
 all-time history.
 
 If the user did not pass a job ID, present the command output as printed: the `# Stereo Status`

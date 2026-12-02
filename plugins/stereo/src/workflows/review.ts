@@ -25,7 +25,7 @@ const REVIEW_SCHEMA = path.join(SCHEMAS_DIR, 'review-output.schema.json');
 export const NATIVE_REVIEW_EFFORT_ERROR =
   "`/stereo:review --native` runs Codex's built-in reviewer, which has no reasoning-effort control. Drop `--native` for an effort-controlled review.";
 export const NATIVE_REVIEW_RUNTIME_ERROR =
-  "`--native` runs Codex's built-in reviewer; pass a Codex selection or drop `--native` for the Claude reviewer role.";
+  "`--native` runs Codex's built-in reviewer; pass a Codex selection or drop `--native` to run this selection's structured review.";
 export const NATIVE_REVIEW_COMMAND_ERROR =
   '`--native` applies to `/stereo:review` only; `/stereo:adversarial-review` always runs the adversarial reviewer role.';
 

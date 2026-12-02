@@ -1,5 +1,5 @@
 ---
-description: Check whether Codex and the Claude Code CLI are ready and optionally toggle the stop-time review gate
+description: Check whether Codex, the Claude Code CLI, and the optional Antigravity CLI are ready, and optionally toggle the stop-time review gate
 argument-hint: '[--enable-review-gate|--disable-review-gate]'
 disable-model-invocation: true
 allowed-tools: Bash(node:*), Bash(npm install -g @openai/codex), AskUserQuestion

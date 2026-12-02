@@ -279,7 +279,7 @@ beside it, such as `claude:opus (claude-opus-5-5)`.
 
 ## Companion background jobs
 
-Launch every companion pair turn, Claude or Codex, with the command's step-specific invocation plus
+Launch every companion pair turn, on any runtime, with the command's step-specific invocation plus
 `--background --json`, and parse the launch object's `jobId`. Poll in bounded windows with this
 single command:
 

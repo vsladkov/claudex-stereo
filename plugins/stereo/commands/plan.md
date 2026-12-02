@@ -1,5 +1,5 @@
 ---
-description: Draft or review a plan with independently selected Claude or Codex role models
+description: Draft or review a plan with independently selected Claude, Codex, or Antigravity role models
 argument-hint: '[--draft-only|--review-only] [--plan-file <path>] [--slot <name>] [--planner <model>] [--planner-effort <effort>] [--plan-reviewer <model>] [--plan-reviewer-effort <effort>] [--max-plan-rounds <n>] [task description]'
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, Write, Bash(node:*), Bash(git:*), AskUserQuestion

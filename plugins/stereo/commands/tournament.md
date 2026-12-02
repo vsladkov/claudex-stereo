@@ -1,5 +1,5 @@
 ---
-description: Race Claude and Codex implementers on an approved plan; hand back the winning delta
+description: Race Claude, Codex, or Antigravity implementers on an approved plan; hand back the winning delta
 argument-hint: '[--implementer <model>]... [--implementer-effort <effort>]... [--implementation-reviewer <model>] [--implementation-reviewer-effort <effort>] [--resume] [--slot <name>]'
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, Write, Bash(node:*), Bash(npm:*), Bash(git:*), Bash(npx:*), Bash(pnpm:*), Bash(yarn:*), Bash(dotnet:*), Bash(cargo:*), Bash(go:*), Bash(make:*), Bash(python3:*), Bash(pytest:*), Bash(mvn:*), Bash(gradle:*), AskUserQuestion

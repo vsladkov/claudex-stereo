@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.60.1
+
+### Antigravity in the documentation
+
+- The README covers Antigravity like the other two runtimes: a model table for `agy:` selections
+  (what each resolves to, the efforts it lists, its default effort), an Antigravity column in the
+  `/stereo:plan`, `/stereo:implement`, and deliberate-boundaries tables, and the sections that
+  named only Claude and Codex (reviews, tournament, background jobs, setup, effort rules,
+  reviewer continuation, role briefs). It adds troubleshooting entries for a CLI that is missing
+  or not signed in and for a role that was refused a call, a FAQ entry, and a Gemini flow
+- A Gemini role reads the repository's `AGENTS.md` and `GEMINI.md`, not `CLAUDE.md`; the README
+  says so beside the other runtimes' guidance files
+- The command descriptions shown in the command list name Antigravity where they named only
+  Claude and Codex, and the site's role composer offers an `agy:` choice for every role
+- `/stereo:review --native` with an Antigravity selection no longer points at "the Claude reviewer
+  role": it says to drop `--native` to run that selection's structured review
+
 ## 1.60.0
 
 ### Antigravity roles over the Agent Client Protocol

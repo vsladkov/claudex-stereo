@@ -1,5 +1,5 @@
 ---
-description: Plan, review, implement, and verify one small task with independently routed Claude or Codex roles
+description: Plan, review, implement, and verify one small task with independently routed Claude, Codex, or Antigravity roles
 argument-hint: '[--isolated] [--slot <name>] [--planner <model>] [--planner-effort <effort>] [--plan-reviewer <model>] [--plan-reviewer-effort <effort>] [--implementer <model>] [--implementer-effort <effort>] [--implementation-reviewer <model>] [--implementation-reviewer-effort <effort>] [--max-plan-rounds <n>] [--max-fix-rounds <n>] [small task description]'
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, Write, Bash(node:*), Bash(npm:*), Bash(git:*), Bash(npx:*), Bash(pnpm:*), Bash(yarn:*), Bash(dotnet:*), Bash(cargo:*), Bash(go:*), Bash(make:*), Bash(python3:*), Bash(pytest:*), Bash(mvn:*), Bash(gradle:*), AskUserQuestion

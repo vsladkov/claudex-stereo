@@ -1,5 +1,5 @@
 ---
-description: Show or change this repository's default Claude/Codex model for each Stereo role
+description: Show or change this repository's default model (Claude, Codex, or Antigravity) for each Stereo role
 argument-hint: '[--planner <model>] [--planner-effort <effort>] [--plan-reviewer <model>] [--plan-reviewer-effort <effort>] [--implementer <model>] [--implementer-effort <effort>] [--implementation-reviewer <model>] [--implementation-reviewer-effort <effort>] [--claude-sandbox on|off] [--clear <key>]...'
 disable-model-invocation: true
 allowed-tools: Bash(node:*)

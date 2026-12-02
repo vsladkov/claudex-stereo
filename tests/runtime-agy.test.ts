@@ -10,7 +10,7 @@ import {
   readFakeAgyState,
   removeFakeAgyRunDirs,
 } from './fake-agy-fixture.ts';
-import { makeTempDir, waitFor } from './helpers.ts';
+import { makeTempDir, run, waitFor } from './helpers.ts';
 import {
   companion,
   errorOf,
@@ -143,6 +143,170 @@ test('a review of many files gets the summary and inspects the diff with its own
   assert.deepEqual(reviewRun?.permissions, [{ call: 'git diff', allowed: true }]);
   assert.equal(reviewRun?.config.mode, 'default');
   assert.equal(reviewRun?.flags.sandbox, undefined);
+});
+
+test('both reviews run on a working tree and on a branch, and the built-in reviewer is refused', () => {
+  const { repo, env } = fixture();
+  const git = (...args: string[]) => {
+    const result = run('git', args, { cwd: repo });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  const base = git('rev-parse', '--abbrev-ref', 'HEAD');
+  fs.writeFileSync(path.join(repo, 'README.md'), 'changed\n');
+  const adversarial = companion(
+    ['adversarial-review', '--json', '--model', 'agy:hydrogen', 'focus on the README'],
+    repo,
+    env,
+  );
+  assert.equal(adversarial.status, 0, adversarial.stderr);
+  assert.equal(JSON.parse(adversarial.stdout).result.verdict, 'approve');
+  assert.equal(JSON.parse(adversarial.stdout).target.mode, 'working-tree');
+
+  git('checkout', '-q', '-b', 'feature');
+  git('add', '.');
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'change');
+  const branch = companion(
+    ['review', '--json', '--model', 'agy:hydrogen', '--base', base],
+    repo,
+    env,
+  );
+  assert.equal(branch.status, 0, branch.stderr);
+  assert.equal(JSON.parse(branch.stdout).target.mode, 'branch');
+
+  // The built-in reviewer is Codex's own: an Antigravity selection has none.
+  const native = companion(['review', '--json', '--native', '--model', 'agy:hydrogen'], repo, env);
+  assert.equal(native.status, 1);
+  assert.equal(
+    errorOf(native),
+    "`--native` runs Codex's built-in reviewer; pass a Codex selection or drop `--native` to run this selection's structured review.",
+  );
+
+  const jobs = requireCompanionState(repo, env).jobs;
+  assert.deepEqual(
+    jobs.map((job) => [job.title, job.role]),
+    [
+      ['Antigravity Review', 'reviewer'],
+      ['Antigravity Adversarial Review', 'adversarial-reviewer'],
+    ],
+  );
+  // A finished job's result: its runtime in the heading, the exact model, its
+  // usage, and the session id with no CLI resume command and no cost.
+  const rendered = companion(['result', String(jobs[0]?.id)], repo, env);
+  assert.equal(rendered.status, 0, rendered.stderr);
+  assert.match(rendered.stdout, /^# Antigravity Review\n/);
+  assert.match(rendered.stdout, /\nModel: gemini-4-hydrogen\nTokens: job /);
+  assert.match(rendered.stdout, /\nAntigravity session ID: [0-9a-f-]{36}\n/);
+  assert.doesNotMatch(rendered.stdout, /Cost:|Resume in/);
+});
+
+test('a plan review resumes its session on later rounds, with the same runtime', () => {
+  const { repo, env, binDir } = fixture();
+  const round = (...args: string[]) => companion(['plan-review', '--json', ...args], repo, env);
+  const first = round('--model', 'agy:hydrogen', '--round', '1', 'First draft');
+  assert.equal(first.status, 0, first.stderr);
+  const firstPayload = JSON.parse(first.stdout);
+  assert.equal(firstPayload.result.verdict, 'needs-revision');
+
+  const second = round(
+    '--model',
+    'agy:hydrogen',
+    '--thread',
+    firstPayload.threadId,
+    '--round',
+    '2',
+    'Second draft',
+  );
+  assert.equal(second.status, 0, second.stderr);
+  const secondPayload = JSON.parse(second.stdout);
+  assert.equal(secondPayload.threadId, firstPayload.threadId);
+  assert.equal(secondPayload.result.verdict, 'approve');
+  const [, resumed] = readFakeAgyState(binDir).runs;
+  assert.equal(resumed?.resumed, true);
+  assert.equal(resumed?.session, firstPayload.threadId);
+  // The session holds the reviewer's role; the schema travels again.
+  assert.equal(resumed?.systemPrompt, null);
+  assert.match(resumed?.prompts[0] ?? '', /matches this JSON Schema/);
+
+  // A round with no model would run the role default on another runtime.
+  const other = round('--thread', firstPayload.threadId, '--round', '3', 'Third draft');
+  assert.equal(other.status, 1);
+  assert.match(
+    errorOf(other),
+    /belongs to an Antigravity job .*resume it with an Antigravity --model\.$/,
+  );
+});
+
+test("the pair commands' launches replay from a launch-args file, in a worktree, and resume for fix turns", () => {
+  const { repo, env, binDir } = fixture('granted-command');
+  // A dry run resolves against the fetched model list and never fetches it.
+  assert.equal(companion(['setup', '--json'], repo, env).status, 0);
+  const launchArgs = (...args: string[]): string => {
+    const dry = companion(['task', '--dry-run', '--json', ...args], repo, env);
+    assert.equal(dry.status, 0, dry.stderr);
+    const file = path.join(makeTempDir(), 'launch.json');
+    fs.writeFileSync(file, JSON.stringify(JSON.parse(dry.stdout).launchArgs));
+    return file;
+  };
+  // The reviewer's grant travels in the file.
+  const reviewerArgs = launchArgs(
+    '--role',
+    'implementation-reviewer',
+    '--model',
+    'agy:hydrogen',
+    '--allow',
+    'Bash(npm test)',
+  );
+  const review = companion(
+    ['task', '--json', '--launch-args-file', reviewerArgs, 'Review it.'],
+    repo,
+    env,
+  );
+  assert.equal(review.status, 0, review.stderr);
+  assert.deepEqual(JSON.parse(review.stdout).agy, { numTurns: 1, deniedActions: [] });
+
+  // The implementer works where --cwd points, and its job belongs to the
+  // workspace --workspace names.
+  const worktree = makeTempDir();
+  assert.equal(
+    run('git', ['worktree', 'add', '-q', '--detach', worktree], { cwd: repo }).status,
+    0,
+  );
+  const implementerArgs = launchArgs('--role', 'implementer', '--write', '--model', 'agy:hydrogen');
+  const isolated = ['--launch-args-file', implementerArgs, '--cwd', worktree, '--workspace', repo];
+  const built = companion(['task', '--json', '--write', ...isolated, 'Build it.'], repo, env);
+  assert.equal(built.status, 0, built.stderr);
+  const builtPayload = JSON.parse(built.stdout);
+  assert.deepEqual(builtPayload.touchedFiles, [
+    path.join(worktree, 'README.md'),
+    path.join(worktree, 'notes.txt'),
+  ]);
+  const fixed = companion(
+    ['task', '--json', '--write', ...isolated, '--thread', builtPayload.threadId, 'Fix 1.'],
+    repo,
+    env,
+  );
+  assert.equal(fixed.status, 0, fixed.stderr);
+  assert.equal(JSON.parse(fixed.stdout).threadId, builtPayload.threadId);
+
+  const [reviewRun, buildRun, fixRun] = readFakeAgyState(binDir).runs;
+  assert.deepEqual(reviewRun?.permissions, [{ call: 'npm test', allowed: true }]);
+  assert.equal(reviewRun?.config.mode, 'default');
+  for (const implementerRun of [buildRun, fixRun]) {
+    assert.equal(implementerRun?.cwd, worktree);
+    // A resumed session comes back in the default mode: it is set again.
+    assert.equal(implementerRun?.config.mode, 'accept-edits');
+    assert.equal(implementerRun?.flags.sandbox, true);
+  }
+  assert.equal(fixRun?.resumed, true);
+  assert.deepEqual(
+    requireCompanionState(repo, env).jobs.map((job) => [job.role, job.status]),
+    [
+      ['implementer', 'completed'],
+      ['implementer', 'completed'],
+      ['implementation-reviewer', 'completed'],
+    ],
+  );
 });
 
 test('a read-only role runs a command it was granted, and is refused any other', () => {

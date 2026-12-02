@@ -4,7 +4,8 @@
 
 Claude and the Codex CLI as one signal: a Claude Code plugin that pairs the two ecosystems across
 planning, implementation, adversarial review, and delegated tasks, with an independent model
-choice for every role.
+choice for every role. Gemini models can take any role as well, through Google's Antigravity CLI
+as an optional third runtime.
 
 This plugin is for Claude Code users who want an easy way to start using Codex from the workflow
 they already have. The commands run on a shared broker runtime with durable background jobs and
@@ -24,16 +25,16 @@ thread reservations, plus an optional stop-time review gate.
 
 ## What you get
 
-- [`/stereo:review`](#stereoreview) for a normal read-only review routed to Codex or Claude
+- [`/stereo:review`](#stereoreview) for a normal read-only review routed to Codex, Claude, or Antigravity
 - [`/stereo:adversarial-review`](#stereoadversarial-review) for a steerable challenge review
 - [`/stereo:plan`](#stereoplan) and [`/stereo:implement`](#stereoimplement) for a checkpointed
-  pair workflow with an independent Claude or Codex model choice at every step
+  pair workflow with an independent Claude, Codex, or Antigravity model choice at every step
 - [`/stereo:plan-state`](#stereoplan-state) to read any slot's reviewed plan before implementation
 - [`/stereo:config`](#stereoconfig) to set durable per-workspace defaults for the four pair roles
 - [`/stereo:quick`](#stereoquick) for both phases of the same pair workflow in one command when
   the task is small
-- [`/stereo:tournament`](#stereotournament) to race 2–3 Claude or Codex implementers on the same
-  approved plan in isolated worktrees and hand back the winner
+- [`/stereo:tournament`](#stereotournament) to race 2–3 implementers (Claude, Codex, or
+  Antigravity) on the same approved plan in isolated worktrees and hand back the winner
 - [`/stereo:rescue`](#stereorescue) and [`/stereo:transfer`](#stereotransfer) to delegate work and
   hand off sessions, with [`/stereo:status`, `/stereo:result`, and
   `/stereo:cancel`](#background-jobs) to manage background jobs
@@ -62,7 +63,7 @@ thread reservations, plus an optional stop-time review gate.
   checks the CLI's version and login; if either fails, use the
   [per-role model escape hatches](#troubleshooting).
 - **Optional: Google's Antigravity CLI (`agy`) 1.5.22 or later, logged in, for `agy:` roles.**
-  Gemini models run the read-only roles through it; see
+  Gemini models can run any role through it; see
   [Antigravity models](#antigravity-models). Nothing else needs it, and `/stereo:setup` lists it
   only where it is installed.
 - **On Linux, `sysctl kernel.apparmor_restrict_unprivileged_userns=0` for write sandboxes**
@@ -178,10 +179,10 @@ Every multi-role command uses role-named model flags—`--planner`, `--plan-revi
   headless Claude Code session (`claude -p`) that the companion launches, tracks, and resumes as a
   background job, exactly like a Codex selection. A family alone means the newest version the
   plugin knows (`claude:opus` is Opus 5.5 today); `claude:opus-4.8` pins a version.
-- `agy:<family>[-<version>]` runs the role as a headless run of Google's Antigravity CLI, tracked
-  as a background job like the others. The families are the Gemini
-  models your Antigravity account lists (`agy:hydrogen`); see
-  [Antigravity models](#antigravity-models).
+- `agy:<family>[-<version>]` runs the role as a session of Google's Antigravity CLI (`agy acp`)
+  that the companion launches, tracks, and resumes as a background job like the others. The
+  families are the Gemini models your Antigravity account lists (`agy:hydrogen`, or
+  `agy:hydrogen-4` for one version); see [Antigravity models](#antigravity-models).
 - Anything else is a Codex selection—a model family resolved against your account's Codex model
   catalog (`codex:sol` for the newest Sol, `codex:sol-5.6` for one version), a raw model id, a
   third-party alias, or a qualified `model@provider` id—written throughout this documentation with
@@ -204,7 +205,7 @@ prefixes live in the [Model routing reference](#model-routing-reference), and it
 ### `/stereo:review`
 
 Runs a normal read-only implementation-quality review on your current work: Stereo's structured
-review brief, on Codex or Claude, as a companion job. `--native` instead runs a Codex selection
+review brief, on Codex, Claude, or Antigravity, as a companion job. `--native` instead runs a Codex selection
 through the same built-in reviewer as running `/review` inside Codex directly.
 
 > [!NOTE]
@@ -222,7 +223,7 @@ default-base branch diff. `--base <ref>` takes precedence over `--scope`. The `s
 `unstaged` scopes are rejected.
 
 The command supports `--wait`, `--background`, `--model`, `--effort`, and trailing focus text on
-both runtimes, against the same `review-output.schema.json` contract used by
+every runtime, against the same `review-output.schema.json` contract used by
 [`/stereo:adversarial-review`](#stereoadversarial-review). Focus text is fenced as untrusted
 steering and weighed without narrowing the standard review contract. Without `--model`, the review
 runs the implementation reviewer's role default—the workspace's stored model
@@ -325,7 +326,8 @@ tournament contestant—runs under Claude Code's own Bash sandbox, which confine
 working directory: bubblewrap on Linux (the same
 `kernel.apparmor_restrict_unprivileged_userns=0` requirement as Codex's write sandbox), seatbelt on
 macOS, unavailable on Windows. It is off by default because the sandbox may block writes to the OS
-temp directory that test runners need, and it never applies to a Codex selection.
+temp directory that test runners need, and it never applies to a Codex or an Antigravity
+selection (an Antigravity implementer always runs under its own CLI's sandbox).
 
 ```bash
 /stereo:config
@@ -345,12 +347,12 @@ fresh workspace does not create state files.
 ### `/stereo:plan`
 
 Starts the planning half of the pair workflow. The current Claude session remains the orchestrator,
-while the plan drafter and adversarial reviewer can each be either Claude or Codex:
+while the plan drafter and adversarial reviewer can each run on Claude, Codex, or Antigravity:
 
-| Step        | Flag              | Claude execution                                    | Codex execution                 |
-| ----------- | ----------------- | --------------------------------------------------- | ------------------------------- |
-| Plan draft  | `--planner`       | Read-only headless session                          | Fresh read-only task            |
-| Plan review | `--plan-reviewer` | Read-only headless session, resumed on later rounds | Persistent `plan-review` thread |
+| Step        | Flag              | Claude execution                                    | Codex execution                 | Antigravity execution                      |
+| ----------- | ----------------- | --------------------------------------------------- | ------------------------------- | ------------------------------------------ |
+| Plan draft  | `--planner`       | Read-only headless session                          | Fresh read-only task            | Read-only session                          |
+| Plan review | `--plan-reviewer` | Read-only headless session, resumed on later rounds | Persistent `plan-review` thread | Read-only session, resumed on later rounds |
 
 Both roles accept the full addressing convention from the
 [Model routing primer](#model-routing-primer). `--planner-effort` and `--plan-reviewer-effort` set
@@ -411,15 +413,15 @@ Implements the plan reviewed by [`/stereo:plan`](#stereoplan). The implementer a
 reviewer are independently selectable while the current Claude session keeps ownership of the
 gates, verification, fix loop, and final report:
 
-| Step                  | Flag                        | Claude execution                                                     | Codex execution      |
-| --------------------- | --------------------------- | -------------------------------------------------------------------- | -------------------- |
-| Implementation        | `--implementer`             | Headless session in `acceptEdits` mode, confined to the working tree | Workspace-write task |
-| Implementation review | `--implementation-reviewer` | Read-only headless session                                           | Fresh read-only task |
+| Step                  | Flag                        | Claude execution                                                     | Codex execution      | Antigravity execution                                               |
+| --------------------- | --------------------------- | -------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------- |
+| Implementation        | `--implementer`             | Headless session in `acceptEdits` mode, confined to the working tree | Workspace-write task | Session in `accept-edits` mode, file edits kept to the working tree |
+| Implementation review | `--implementation-reviewer` | Read-only headless session                                           | Fresh read-only task | Read-only session                                                   |
 
-The same Claude and Codex model values accepted by `/stereo:plan` work here, except
+The same model values accepted by `/stereo:plan` work here, except
 `claude:session` is not a valid implementer: Claude writes always run in the contained implementer
 session. `--implementer-effort` and `--implementation-reviewer-effort` set their roles' effort on
-either runtime; a role without a flag follows the [effort rules](#effort-rules), and a role effort
+any runtime; a role without a flag follows the [effort rules](#effort-rules), and a role effort
 flag is rejected for `claude:session` or a mode that does not run that role.
 `--slot <name>` selects the stored plan to implement and defaults to `default`. Resume takes its
 slot from the durable implementation record, so `--slot` and `--resume` cannot be combined.
@@ -429,7 +431,7 @@ metadata, open questions, and residual risks before starting implementation.
 
 With no role flags, the [default](#model-routing-primer) implementer applies and verifies the plan's
 changes and the default implementation reviewer gates every round from the other ecosystem. On
-either runtime, the implementer starts fresh with the complete plan embedded, never in the plan
+any runtime, the implementer starts fresh with the complete plan embedded, never in the plan
 reviewer's thread or session, and resumes only its own for fix turns. The fix loop is capped at 4
 rounds by default; use `--max-fix-rounds <n>` to change the cap. Every role is pinned to the exact
 model id it resolved to before its first launch, so a newer version released mid-run never splits a
@@ -506,7 +508,7 @@ implementer first. The commands' allowed tools carry the common runner families 
 dotnet, cargo, go, make, python3, pytest, mvn, gradle), so gates run without permission prompts in
 non-Node repositories.
 
-Implementation-review rounds are stateless on both runtimes: every fix-loop round is a fresh,
+Implementation-review rounds are stateless on every runtime: every fix-loop round is a fresh,
 fully briefed review. When the resolved implementer and implementation reviewer are the same model
 and the reviewer came from the built-in default, the command substitutes `claude:fable-5.2` at
 `high` so a delta is never gated by the model that produced it; an explicit or
@@ -653,7 +655,8 @@ their evidence is reviewed. Two contestants are the minimum for a comparison; th
 because every extra contestant adds an implementation run and an independent review, increasing
 cost, rate-limit pressure, and cleanup work. Use `/stereo:implement` when you want one implementer.
 
-Contestants may be Codex selections or named Claude selections (`claude:<family>[-<version>]`);
+Contestants may be Codex selections, named Claude selections (`claude:<family>[-<version>]`), or
+Antigravity selections (`agy:<family>[-<version>]`);
 `claude:session` is rejected because Claude writes stay in the contained implementer role. Every
 contestant runs as a concurrent background job inside its own worktree, with a job id that
 `/stereo:status` lists and `/stereo:cancel` can stop. `--implementer-effort` pairs positionally
@@ -746,9 +749,10 @@ Ask Codex to redesign the database connection to be more resilient.
 **Notes:**
 
 - if you do not pass `--model` or `--effort`, Codex chooses its own defaults.
-- `claude:*` models are rejected because rescue is a Codex bridge. For Claude-side work, use
-  `/stereo:quick` or `/stereo:implement` with `--implementer claude:<family>`, or
-  `/stereo:review` or `/stereo:adversarial-review` with `--model claude:<family>`.
+- `claude:*` and `agy:*` models are rejected because rescue is a Codex bridge. For Claude-side or
+  Gemini work, use `/stereo:quick` or `/stereo:implement` with `--implementer claude:<family>` or
+  `--implementer agy:<family>`, or `/stereo:review` or `/stereo:adversarial-review` with
+  `--model claude:<family>` or `--model agy:<family>`.
 - Codex families such as `codex:luna` and version pins such as `codex:sol-5.6` are explained under
   [Codex model families](#codex-model-families);
   third-party aliases are listed under [Other model providers](#other-model-providers)
@@ -784,11 +788,11 @@ before using this command.
 
 ### Background jobs
 
-`--background` runs long companion work—a Codex turn or a headless Claude session for a named
-`claude:*` selection—as a durable job scoped to this repository, so it survives turn boundaries
-and can be checked from any later prompt. Both runtimes share one job protocol: the same job ids,
-logs, status, results, cancellation, and resumable thread ids (a Codex thread or a Claude session
-id). Only the inline `claude:session` route has no job: it runs in this conversation and never
+`--background` runs long companion work—a Codex turn, a headless Claude session for a named
+`claude:*` selection, or an Antigravity session for an `agy:` selection—as a durable job scoped
+to this repository, so it survives turn boundaries and can be checked from any later prompt. All
+three runtimes share one job protocol: the same job ids, logs, status, results, cancellation, and
+resumable thread ids (a Codex thread, a Claude session, or an Antigravity session id). Only the inline `claude:session` route has no job: it runs in this conversation and never
 appears in `/stereo:status`.
 
 At SessionStart, Stereo reads only this durable local index and adds a short context note for
@@ -819,7 +823,7 @@ this is a bounded window rather than all-time history. Without `--all`, usage is
 current session when a session ID is known; `--all` widens scope to every retained workspace
 job. Only `tokenUsage.job` is summed. The cumulative `tokenUsage.thread` value is deliberately
 excluded because resumed jobs can share a thread and would otherwise be counted repeatedly. These
-totals are local job accounting, not Codex or Claude account usage or billing.
+totals are local job accounting, not Codex, Claude, or Antigravity account usage or billing.
 
 **`/stereo:result`**—shows the final stored output for a finished job, headed by its runtime
 (`# Codex Review`, `# Claude Plan Review`, and so on). A run that ended with a non-zero status
@@ -827,9 +831,11 @@ renders a `Run failed: …` line, plus `Denied: …` when a Claude write was den
 with `Model:`—the exact id the job ran, `claude-opus-5-5` for a `claude:opus` request today and
 `gpt-6.2-astra` for `codex:astra`—its token usage, `Cost:` for a Claude job, and, when available, the
 session ID with a resume command: `Resume in Codex: codex resume <session-id>` or
-`Resume in Claude: claude --resume <session-id>`. Add `--report` to print only the report.
+`Resume in Claude: claude --resume <session-id>`. An Antigravity job (`# Antigravity Review`)
+shows its session ID with neither: the CLI reports no cost, and its sessions resume only through
+the plugin. Add `--report` to print only the report.
 
-**`/stereo:cancel`**—cancels an active background job on either runtime. The cancellation is
+**`/stereo:cancel`**—cancels an active background job on any runtime. The cancellation is
 recorded before the job's processes are stopped, so a run that finishes afterwards never
 overwrites it; a job that finished first is left untouched
 (`Job <id> already finished (<status>); nothing to cancel.`). A process counts as stopped only
@@ -850,7 +856,7 @@ worker process disappeared some other way
 (a crash, an out-of-memory kill) shows the phase `stalled`, where `status <job-id> --wait` returns
 at once; [`/stereo:doctor`](#stereodoctor) lists it, and `/stereo:cancel <job-id>` settles it.
 
-**Inactivity budget.** A turn on either runtime is abandoned when it produces no event for
+**Inactivity budget.** A turn on any runtime is abandoned when it produces no event for
 `STEREO_TURN_INACTIVITY_TIMEOUT_MS` milliseconds (default `1800000`, thirty minutes; `0` disables
 it).
 
@@ -870,7 +876,8 @@ it).
 ### `/stereo:setup`
 
 Checks whether Codex is installed and authenticated, and whether the Claude Code CLI is new enough
-and logged in for Claude roles.
+and logged in for Claude roles. Where Google's Antigravity CLI is installed, it also reports that
+CLI's version, whether it is signed in, the account's quota, and its models.
 If Codex is missing and npm is available, it can offer to install Codex for you.
 
 The report opens with `# Stereo Setup` and a `Status:` line that reads `ready` or
@@ -881,12 +888,17 @@ stay usable. The report covers:
 - Node, npm, and Codex availability, Codex authentication, and the effective write sandbox
 - the Claude Code CLI version and login for Claude roles, with the fix for a missing, too-old, or
   logged-out CLI in the next steps
+- where `agy` is installed, the Antigravity CLI's version and the account's quota from
+  `agy usage`, or "not signed in" with the fix in the next steps; `agy:` roles are optional and
+  never part of readiness
 - the active model provider, each configured provider's environment-key status, and per-alias
   readiness
-- a `Models` listing: every Claude version the plugin knows and every Codex family the account's
-  catalog lists (refreshed on every setup run), each with the id its alias resolves to and its
-  default effort (`claude:opus → claude-opus-5-5 (effort high; also 4.8 xhigh)`), plus a next step
-  for any role default the catalog cannot run
+- a `Models` listing: every Claude version the plugin knows, every Codex family the account's
+  catalog lists, and every Antigravity family the account's model list holds (both refreshed on
+  every setup run), each with the id its alias resolves to and its default effort
+  (`claude:opus → claude-opus-5-5 (effort high; also 4.8 xhigh)`,
+  `agy:hydrogen → gemini-4-hydrogen (effort high)`), plus a next step for any role default the
+  catalog cannot run
 - the session runtime, thread reservations it could neither read nor remove (the check removes
   what a dead run left behind), review-gate state, and configured role defaults
 - account rate limits, actions taken, and next steps when present
@@ -952,6 +964,13 @@ stderr, so job records and role defaults can still be recovered from it.
 ```bash
 /stereo:plan add rate limiting to the public API
 /stereo:implement
+```
+
+**Put a Gemini model on a gate**
+
+```bash
+/stereo:plan --plan-reviewer agy:hydrogen add rate limiting to the public API
+/stereo:review --background --model agy:hydrogen
 ```
 
 **Run every step by hand**
@@ -1041,6 +1060,7 @@ Each route prices the workflow differently:
 | ------------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The defaults                                                              | Split across ecosystems | Drafting and implementation run on the Claude budget as headless Claude sessions; both review gates run on the OpenAI budget, the plan gate as a resumable `plan-review` thread (deep, deliberate rounds—minutes of wall time with heavily cached input—that later rounds resume cheaply) and the implementation gate as a fresh read-only task per round. |
 | `--plan-reviewer claude:fable` / `--implementation-reviewer claude:fable` | Claude only             | Keeps a phase's review on the Claude budget with faster rounds. Later plan-review rounds resume the reviewer's session ([reviewer continuation](#reviewer-continuation)); implementation-review rounds stay fresh on both runtimes.                                                                                                                        |
+| `--plan-reviewer agy:hydrogen` / `--implementation-reviewer agy:hydrogen` | Google, via Antigravity | Puts a gate on a third vendor. It counts against your Antigravity quota, which `/stereo:setup` shows, and the CLI reports no cost. Later plan-review rounds resume the reviewer's session; implementation-review rounds stay fresh.                                                                                                                        |
 | `--implementation-reviewer claude:session`                                | Claude, inline          | The cheapest implementation gate, but not independent of the session that produced the work.                                                                                                                                                                                                                                                               |
 
 One flag moves the plan gate back to Claude for a faster, single-budget loop; selecting the
@@ -1059,11 +1079,13 @@ for Claude roles, use the per-role escape hatches under [Troubleshooting](#troub
 
 The prefix names the executing runtime, not the model vendor. `claude:` names the Claude runtime—a
 headless Claude Code session—and is required, so those selections are distinguishable from the
-open Codex passthrough. `codex:` names the Codex app-server and is optional in commands because the
+open Codex passthrough. `agy:` names the Antigravity runtime—a session of Google's Antigravity
+CLI—and is required for the same reason. `codex:` names the Codex app-server and is optional in commands because the
 Codex side cannot be enumerated and includes third-party providers; this documentation writes it
 for symmetry. Stored state, status output, and reports carry the exact id a launch passed—
-`Model: gpt-6.2-sol` is what `codex:sol` resolved to, and `Model: claude-opus-5-5` is what
-`claude:opus` or `claude:opus-5.5` ran—never a third spelling and never a bare alias.
+`Model: gpt-6.2-sol` is what `codex:sol` resolved to, `Model: claude-opus-5-5` is what
+`claude:opus` or `claude:opus-5.5` ran, and `Model: gemini-4-hydrogen` is what `agy:hydrogen`
+ran—never a third spelling and never a bare alias.
 
 ### Codex model families
 
@@ -1138,13 +1160,30 @@ implementer pin their versions and move only when a release changes them.
 
 ### Antigravity models
 
-An `agy:` selection runs a role on a Gemini model through Google's Antigravity CLI (`agy`), the
-third runtime beside Claude Code and Codex. It needs `agy` 1.5.22 or later on `PATH`, signed in
-once interactively (run `agy`). The plugin starts the unmodified CLI as an Agent Client Protocol
-server (`agy acp`), one process per turn, which
-[Antigravity's terms](https://antigravity.google/terms) permit for other harnesses: the model runs
-in Antigravity's own harness, with its tools and built-in instructions, and the role's definition
-is appended to the CLI's system prompt, never put in its place.
+An `agy:` selection names a Gemini model family and runs it through Google's Antigravity CLI
+(`agy`), the third runtime beside Claude Code and Codex. The companion resolves the family to the
+newest version your account's Antigravity model list holds, and `-<version>` pins one:
+
+| Selection                         | Resolves to (model list of 2026-12-02) | Efforts listed                   | Default effort                          |
+| --------------------------------- | -------------------------------------- | -------------------------------- | --------------------------------------- |
+| `agy:hydrogen` / `agy:hydrogen-4` | `gemini-4-hydrogen`                    | `low`, `medium`, `high`, `xhigh` | `high`                                  |
+| `agy:neon` / `agy:neon-4`         | Gemini 4 Neon, where an account has it | the tiers its entry lists        | `high`                                  |
+| any other listed family           | that family's newest listed version    | the tiers its entry lists        | `xhigh`, or its highest tier below that |
+
+The list is the account's own: it is what `agy models` prints, one entry per model and effort
+(`gemini-4-hydrogen-high`), which the companion folds into one model per id with the efforts it
+takes. A model id of the form `gemini-<version>-<family>` is addressed as
+`agy:<family>[-<version>]`. The account this table was read from lists Gemini 4 Hydrogen alone;
+`/stereo:setup` prints yours (`agy:hydrogen → gemini-4-hydrogen (effort high)`). The list is
+fetched at setup and at launch, kept for ten minutes, and cached at
+`$CODEX_HOME/companion-state/agy-models.json`; there is no built-in snapshot, so before the first
+fetch every `agy:` selection is refused, and so is a family or version the list does not hold,
+before any job record.
+
+Efforts are `low` to `max`, limited to the tiers the model lists. With no effort, Gemini 4
+Hydrogen and Gemini 4 Neon run at `high`, which is also Google's default for them: their top tier
+costs more than twice the output tokens for two or three benchmark points. Any other model runs at
+`xhigh`, or its highest tier below that, and a default is never a tier the account does not list.
 
 ```bash
 /stereo:plan --plan-reviewer agy:hydrogen add rate limiting to the API
@@ -1152,14 +1191,12 @@ is appended to the CLI's system prompt, never put in its place.
 /stereo:config --implementation-reviewer agy:hydrogen
 ```
 
-The families and versions are the ones `agy models` lists for your account, which
-`/stereo:setup` prints (`agy:hydrogen → gemini-4-hydrogen`); the list is fetched at setup and at
-launch and cached at `$CODEX_HOME/companion-state/agy-models.json`. A family alone is its newest
-listed version, `agy:hydrogen-4` pins one, and a selection the list does not hold is refused
-before any job. Efforts are `low` to `max`, limited to the tiers the model lists; with no effort
-Gemini 4 Hydrogen and Gemini 4 Neon run at `high`, which is also Google's default for them: their
-top tier costs more than twice the output tokens for two or three benchmark points. Any other
-model runs at `xhigh`, or its highest tier below that.
+The runtime needs `agy` 1.5.22 or later on `PATH`, signed in once interactively (run `agy`). The
+plugin starts the unmodified CLI as an Agent Client Protocol server (`agy acp`), one process per
+turn, which [Antigravity's terms](https://antigravity.google/terms) permit for other harnesses:
+the model runs in Antigravity's own harness, with its tools and built-in instructions, and the
+role's definition is appended to the CLI's system prompt, never put in its place. A new Gemini
+model reaches `agy:<family>` as soon as your account's list carries it, with no plugin release.
 
 Antigravity runs every role. The CLI asks the plugin before each shell command and each file
 write it may not make by itself, and the plugin answers call by call.
@@ -1192,7 +1229,7 @@ the model and its token usage. Six limits are worth knowing:
   30 days is removed, since each takes about 600 KB and the CLI cannot delete one.
 - On Windows, which shell the CLI runs a command in is not known, so a read-only role's git
   command must read the same in cmd, PowerShell, and a POSIX shell: double quotes only, forward
-  slashes, and no `%` or `^`. The plugin's Antigravity tests run on Linux, Windows, and macOS, but
+  slashes, and no `%`, `^`, or `!`. The plugin's Antigravity tests run on Linux, Windows, and macOS, but
   against a stand-in for the CLI: the real CLI has only been run on Linux.
 - The CLI enforces no output schema in this mode. The plugin checks a review's answer against its
   schema and asks again in the same session, up to twice, when it does not match; an answer that
@@ -1221,7 +1258,9 @@ command-wide `--effort` on `/stereo:plan`, `/stereo:implement`, `/stereo:quick`,
    4.6, which have no `xhigh` and default to `high`, and Haiku 4.5, which takes none. GPT-6 Astra
    defaults to `high`, and GPT-6.1 Terra and GPT-6 Luna to `max`. Every other Codex version,
    GPT-6.2 Astra included, defaults to `xhigh`, or the highest tier below it that the catalog
-   lists for that model. Third-party provider models take none.
+   lists for that model. Third-party provider models take none. Gemini 4 Hydrogen and Gemini 4
+   Neon default to `high`, and every other Antigravity model to `xhigh`, or the highest tier below
+   it that the model list holds.
 
 A stored effort therefore follows its stored model: after
 `/stereo:config --implementer claude:opus-4.8 --implementer-effort high`, the implementer runs Opus
@@ -1233,10 +1272,11 @@ stop-time review gate run no role, so without `--effort` they use Codex's own de
 
 Each runtime validates its own ladder. Codex accepts `none`, `minimal`, `low`, `medium`, `high`,
 `xhigh`, `max`, and `ultra`; `ultra` is the tier above `max` on the models whose catalog entry lists
-it (`/stereo:setup` shows each model's tiers), and no default reaches `ultra`. Claude
-accepts `low`, `medium`, `high`, `xhigh`, and `max`. An explicit or stored effort the resolved
-model does not take—a Haiku 4.5 effort, `xhigh` on Opus 4.6 or Sonnet 4.6, or a Codex tier its
-catalog entry does not list—is refused before any job record. A role effort flag is rejected for
+it (`/stereo:setup` shows each model's tiers), and no default reaches `ultra`. Claude and
+Antigravity accept `low`, `medium`, `high`, `xhigh`, and `max`. An explicit or stored effort the
+resolved model does not take—a Haiku 4.5 effort, `xhigh` on Opus 4.6 or Sonnet 4.6, a Codex tier
+its catalog entry does not list, or an Antigravity tier its list entry does not hold (`max` on
+Gemini 4 Hydrogen)—is refused before any job record. A role effort flag is rejected for
 `claude:session`, which runs inline and
 takes no effort, and Stereo never translates an effort into an inline-session control
 (`ultrathink` is a main-turn keyword only).
@@ -1245,14 +1285,15 @@ takes no effort, and Stereo never translates an effort into an inline-session co
 
 Within one command run, later plan-review rounds resume the same reviewer: round 1 is always a
 fresh, fully briefed reviewer, and later rounds send a compact round message instead of the full
-brief. A Codex plan reviewer resumes its persistent `plan-review` thread and a named-Claude plan
-reviewer its headless Claude session; an inline `claude:session` reviewer shares this conversation.
+brief. A Codex plan reviewer resumes its persistent `plan-review` thread, a named-Claude plan
+reviewer its headless Claude session, and an Antigravity plan reviewer its Antigravity session;
+an inline `claude:session` reviewer shares this conversation.
 A malformed round is retried once on the same thread with the exact validation error named. A
 reviewer's continuation never crosses command runs: a stored plan carries no thread, so a later
 review starts a fresh reviewer. A thread or session is driven by one run at a time.
 
 A thread or session belongs to the role that ran it: an implementer never continues a plan
-reviewer's, and implementation-review rounds are stateless on both runtimes—each round is a fresh
+reviewer's, and implementation-review rounds are stateless on every runtime—each round is a fresh
 read-only task that reviews a changed delta with full per-round independence, so there is no
 approval context worth resuming.
 
@@ -1260,20 +1301,26 @@ approval context worth resuming.
 
 Stereo uses one canonical brief per role, regardless of which ecosystem performs it:
 
-| Role                    | Canonical brief                                   | Filled by                                                                      | Consumers                                        |
-| ----------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------ |
-| Planner                 | `plugins/stereo/prompts/plan-draft.md`            | Command, every route                                                           | Plan and Quick drafts, all routes                |
-| Plan reviewer           | `plugins/stereo/prompts/plan-review.md`           | Companion (Claude or Codex); command for `claude:session`                      | Plan and Quick review rounds, all routes         |
-| Reviewer                | `plugins/stereo/prompts/review.md`                | Companion (Claude or Codex); command for `claude:session`; `--native` skips it | `/stereo:review`                                 |
-| Implementation reviewer | `plugins/stereo/prompts/implementation-review.md` | Command; runtime enforces the schema on companion routes                       | Implement and Quick review rounds, all routes    |
-| Adversarial reviewer    | `plugins/stereo/prompts/adversarial-review.md`    | Companion (Claude or Codex); command for `claude:session`                      | Adversarial review, both ecosystems              |
-| Implementer             | Equivalent prompt and containment contracts       | Command; the role definition is the session's system prompt                    | Implement and Quick implementation and fix turns |
+| Role                    | Canonical brief                                   | Filled by                                                                  | Consumers                                        |
+| ----------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------ |
+| Planner                 | `plugins/stereo/prompts/plan-draft.md`            | Command, every route                                                       | Plan and Quick drafts, all routes                |
+| Plan reviewer           | `plugins/stereo/prompts/plan-review.md`           | Companion (any runtime); command for `claude:session`                      | Plan and Quick review rounds, all routes         |
+| Reviewer                | `plugins/stereo/prompts/review.md`                | Companion (any runtime); command for `claude:session`; `--native` skips it | `/stereo:review`                                 |
+| Implementation reviewer | `plugins/stereo/prompts/implementation-review.md` | Command; the schema is enforced on companion routes                        | Implement and Quick review rounds, all routes    |
+| Adversarial reviewer    | `plugins/stereo/prompts/adversarial-review.md`    | Companion (any runtime); command for `claude:session`                      | Adversarial review, every runtime                |
+| Implementer             | Equivalent prompt and containment contracts       | Command; the role definition goes into the session's system prompt         | Implement and Quick implementation and fix turns |
+
+Codex and Claude Code enforce a review's output schema themselves. Antigravity's protocol mode
+does not, so on that route the companion checks the answer against the same schema and asks
+again, up to twice, before failing the job.
 
 On a named Claude route the companion also supplies the role's definition from the plugin's own
 `roles/` directory as the headless session's system prompt, so a modified copy under
-`.claude/agents/` never shadows it.
+`.claude/agents/` never shadows it. On an Antigravity route the same definition, with its tool
+rules written for that CLI, is appended to the CLI's own system prompt and never replaces it.
 
-Codex reads repository-root `AGENTS.md` guidance, while Claude Code reads `CLAUDE.md`. A
+Codex reads repository-root `AGENTS.md` guidance, Claude Code reads `CLAUDE.md`, and Antigravity
+reads `AGENTS.md` and `GEMINI.md` in a role session (it does not read `CLAUDE.md`). A
 single-file repository can keep `AGENTS.md` canonical and make `CLAUDE.md` import it with
 `@AGENTS.md`. A two-file repository can instead point or mirror the applicable guidance in both;
 this repository keeps `CLAUDE.md` canonical and a separate `AGENTS.md` with Codex-specific notes.
@@ -1282,7 +1329,9 @@ Live-source access follows each platform's own configuration. Codex uses the web
 from the user's Codex configuration. Stereo's named Claude roles list only `Read`, `Glob`, `Grep`,
 and `Bash` (plus `Edit` and `Write` for the implementer)—no web tools—and run under Claude Code's
 permission rules without prompting: a call those rules do not allow is denied and reported with the
-job's result. An inline `claude:session` role uses this session's own tool grants.
+job's result. An inline `claude:session` role uses this session's own tool grants. An Antigravity
+role's URL fetches and MCP calls are refused, but the CLI's built-in web search asks no permission
+and stays available.
 
 ### Deliberate boundaries
 
@@ -1291,23 +1340,18 @@ There are two deliberate boundaries. `/stereo:rescue` and `/stereo:transfer` rem
 implementer role—a headless session confined to the working tree, whose shell is scoped to
 building and testing its own changes.
 
-| Surface                                                                | Codex route                                          | Claude route                                                  | Why                                                                                     |
-| ---------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Pair role flags (`/stereo:plan`, `/stereo:implement`, `/stereo:quick`) | All four roles                                       | All four; the implementer excludes `claude:session`           | Claude writes stay in the contained implementer role                                    |
-| `/stereo:tournament` contestants                                       | Two or three contestants                             | Named selections only; no `claude:session`                    | Every contestant writes in an isolated worktree                                         |
-| Tournament/implement implementation reviewer                           | Yes                                                  | Yes, including `claude:session`                               | Review routing stays independent of implementation routing                              |
-| `/stereo:config` role defaults                                         | All four roles                                       | All four, with the same implementer containment               | Durable workspace intent is available for either route                                  |
-| `/stereo:review` and `/stereo:adversarial-review --model`              | Structured review job; `--native` for `review/start` | Structured review job; `claude:session` inline only           | The same brief on both runtimes; Codex's built-in reviewer is the opt-in                |
-| `/stereo:rescue --model`                                               | Companion `task` runtime                             | Rejected; use Quick, Implement, review, or adversarial review | Rescue is a thin Codex bridge                                                           |
-| `/stereo:transfer`                                                     | Fixed destination                                    | Source session only; no Claude destination                    | Transfer is deliberately Claude → Codex                                                 |
-| `--*-effort` role flags and the single-role `--effort`                 | Runtime controls (`none`…`ultra`)                    | Runtime controls (`low`…`max`); none for `claude:session`     | Effort is per role; a role without a flag runs at its default's effort or its version's |
-| `--background` and `/stereo:status`                                    | Durable jobs and status                              | Durable jobs and status; `claude:session` has no job          | One job protocol for both runtimes; only the inline route lives in this conversation    |
-
-The Antigravity route follows the Claude one, with these differences: `agy:` selections take
-every pair role flag and tournament seat but have no inline form like `claude:session`; the two
-reviews run as structured review jobs with no `--native`; `/stereo:rescue` rejects them and
-`/stereo:transfer` has no Antigravity side; efforts are `low`…`max`, limited to the tiers the
-model lists; and no cost is reported.
+| Surface                                                                | Codex route                                          | Claude route                                                  | Antigravity route                                  | Why                                                                                     |
+| ---------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Pair role flags (`/stereo:plan`, `/stereo:implement`, `/stereo:quick`) | All four roles                                       | All four; the implementer excludes `claude:session`           | All four roles; no inline form                     | Claude writes stay in the contained implementer role                                    |
+| `/stereo:tournament` contestants                                       | Two or three contestants                             | Named selections only; no `claude:session`                    | Two or three contestants                           | Every contestant writes in an isolated worktree                                         |
+| Tournament/implement implementation reviewer                           | Yes                                                  | Yes, including `claude:session`                               | Yes                                                | Review routing stays independent of implementation routing                              |
+| `/stereo:config` role defaults                                         | All four roles                                       | All four, with the same implementer containment               | All four roles                                     | Durable workspace intent is available for every route                                   |
+| `/stereo:review` and `/stereo:adversarial-review --model`              | Structured review job; `--native` for `review/start` | Structured review job; `claude:session` inline only           | Structured review job; no `--native`               | The same brief on every runtime; Codex's built-in reviewer is the opt-in                |
+| `/stereo:rescue --model`                                               | Companion `task` runtime                             | Rejected; use Quick, Implement, review, or adversarial review | Rejected, like a Claude selection                  | Rescue is a thin Codex bridge                                                           |
+| `/stereo:transfer`                                                     | Fixed destination                                    | Source session only; no Claude destination                    | No Antigravity side                                | Transfer is deliberately Claude → Codex                                                 |
+| `--*-effort` role flags and the single-role `--effort`                 | Runtime controls (`none`…`ultra`)                    | Runtime controls (`low`…`max`); none for `claude:session`     | Runtime controls (`low`…`max`, the tiers it lists) | Effort is per role; a role without a flag runs at its default's effort or its version's |
+| `--background` and `/stereo:status`                                    | Durable jobs and status                              | Durable jobs and status; `claude:session` has no job          | Durable jobs and status                            | One job protocol for every runtime; only the inline route lives in this conversation    |
+| Cost and CLI resume in a job's result                                  | Usage and `codex resume`                             | Usage, `Cost:`, and `claude --resume`                         | Usage only: no cost, and resume through the plugin | What each CLI reports and can continue by itself                                        |
 
 Implementation review defaults to `codex:astra-6`, independent of both the orchestrating session
 and the Claude-routed default implementer that produced the work: under the defaults every
@@ -1414,11 +1458,12 @@ This way you can review the Codex work or continue the work there.
 ## Troubleshooting
 
 Run `/stereo:setup` first: its report covers Codex availability and authentication, the Claude
-Code CLI version and login, the effective write sandbox, provider environment keys, stranded
+Code CLI version and login, the Antigravity CLI's version and login where it is installed, the
+effective write sandbox, provider environment keys, stranded
 thread reservations, and review-gate state.
 
-**Thread reservation errors.** Every persisted Codex thread and every Claude session is reserved
-for one run at a time. These are the reservation errors you may encounter:
+**Thread reservation errors.** Every persisted Codex thread and every Claude or Antigravity
+session is reserved for one run at a time. These are the reservation errors you may encounter:
 
 - "Thread or session ... is already being used by another companion run (job ...). Wait for it or
   cancel it first." means the owner is still live. Wait for it, or cancel that job. Reservations
@@ -1464,6 +1509,20 @@ stay usable. Until then, select `--planner claude:session`, a Codex implementer,
 or `claude:session` for the reviewers. Stereo surfaces the original error and never silently
 substitutes a model.
 
+**Antigravity roles are unavailable.** `agy:` selections need Google's Antigravity CLI 1.5.22 or
+newer on `PATH`, signed in. A missing or older CLI is refused at launch with the reason
+(`agy update` updates it), and one that is not signed in with
+``Antigravity is not signed in: run `agy` once and sign in.``: run `agy` in a terminal, sign in,
+and retry. Claude and Codex roles are unaffected, so move the role back with its flag meanwhile.
+
+**An Antigravity role was refused a call or failed without an answer.** A read-only Antigravity
+role runs only read-only git and the commands granted for that run; anything else is refused, the
+role is told so and finishes, and the result lists the refused calls. A job that fails with
+`kept asking for calls it was refused (…)` kept trying the same call;
+`stopped before finishing (…)` means the CLI cut the turn short (a token or request limit); and
+`answer did not match the required JSON Schema` means a review never took the required shape after
+two corrections. Rerun it, or route that role to another model.
+
 **A model selection is rejected.** A Claude pin must name a version the plugin knows
 (`claude:opus-6` is refused, naming the versions it has); select the family alone for the newest.
 A Codex family or version pin must be one the account's catalog lists; run `/stereo:setup` to see
@@ -1473,7 +1532,10 @@ the failure) or pass a raw model id. When the account's catalog lacks GPT-6 Astr
 review gates cannot run, and a model-less plan review, `/stereo:review`, or
 `/stereo:adversarial-review` fails before any job record naming that default. Store gates the
 catalog lists, for example
-`/stereo:config --plan-reviewer codex:sol --implementation-reviewer codex:sol`.
+`/stereo:config --plan-reviewer codex:sol --implementation-reviewer codex:sol`. An Antigravity
+family or version must be one your account's model list holds (`/stereo:setup` prints it), every
+`agy:` selection is refused before the first fetch of that list, and an effort must be a tier the
+model lists.
 
 **`/stereo:transfer` fails on an older Codex.** The transfer needs Codex's external-agent session
 importer; upgrade Codex first ([`/stereo:transfer`](#stereotransfer)).
@@ -1516,6 +1578,13 @@ Yes. Because the plugin uses your local Codex CLI, it picks up the same
 setup still apply. If you need to point the built-in OpenAI provider at a different endpoint, set
 `openai_base_url` in your
 [Codex config](https://developers.openai.com/codex/config-advanced/#config-and-state-locations).
+
+### Can Gemini models take a role?
+
+Yes, optionally. With Google's Antigravity CLI (`agy`) installed and signed in, an
+`agy:<family>` selection runs any pair role, either review, or a tournament seat on a Gemini model
+from your Antigravity account, and counts against that account's quota. Nothing else in the plugin
+needs it. See [Antigravity models](#antigravity-models).
 
 ## Changelog and contributing
 

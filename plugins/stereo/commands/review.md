@@ -1,5 +1,5 @@
 ---
-description: Run a code review against local git state on Codex or Claude
+description: Run a code review against local git state on Codex, Claude, or Antigravity
 argument-hint: '[--wait|--background] [--native] [--base <ref>] [--pr <n>] [--scope auto|working-tree|branch] [--model <model-or-alias>] [--effort <effort>] [focus ...]'
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, Write, Bash(node:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git rev-parse:*), Bash(git check-ref-format:*), Bash(git show-ref:*), Bash(git symbolic-ref refs/remotes/origin/HEAD), Bash(gh pr view:*), AskUserQuestion

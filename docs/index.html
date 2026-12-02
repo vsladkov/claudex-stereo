@@ -17,7 +17,7 @@
     <title>Claudex Stereo — Code in stereo. Ship with confidence.</title>
     <meta
       name="description"
-      content="Claudex Stereo is a Claude Code plugin pairing Claude and the OpenAI Codex CLI: adversarially reviewed planning, gated implementation, and a model choice for every role."
+      content="Claudex Stereo is a Claude Code plugin pairing Claude and the OpenAI Codex CLI: adversarially reviewed planning, gated implementation, and a model choice for every role, with Gemini through Google's Antigravity as an optional third runtime."
     />
     <link rel="canonical" href="https://claudex-stereo.com/" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f4ee" />
@@ -55,7 +55,7 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "Claudex Stereo",
-        "description": "A Claude Code plugin that pairs Claude and the OpenAI Codex CLI: adversarially reviewed planning, gated implementation, and an independent model choice for every role.",
+        "description": "A Claude Code plugin that pairs Claude and the OpenAI Codex CLI: adversarially reviewed planning, gated implementation, and an independent model choice for every role, with Gemini through Google's Antigravity as an optional third runtime.",
         "applicationCategory": "DeveloperApplication",
         "url": "https://claudex-stereo.com/",
         "sameAs": ["https://github.com/vsladkov/claudex-stereo"],
@@ -80,6 +80,9 @@
         --codex: #3aa8bd;
         --codex-deep: #0e7490;
         --codex-soft: rgba(58, 168, 189, 0.12);
+        --agy: #8b6fd6;
+        --agy-deep: #6243b8;
+        --agy-soft: rgba(139, 111, 214, 0.12);
         --btn-bg: #211d16;
         --btn-ink: #f7f4ee;
         --term-bg: #16130d;
@@ -105,6 +108,9 @@
           --codex: #3fc1d4;
           --codex-deep: #3fc1d4;
           --codex-soft: rgba(63, 193, 212, 0.1);
+          --agy: #a995ee;
+          --agy-deep: #a995ee;
+          --agy-soft: rgba(169, 149, 238, 0.12);
           --btn-bg: #ede8dd;
           --btn-ink: #16130d;
           --term-bg: #0d0b07;
@@ -855,6 +861,12 @@
         color: var(--codex-deep);
         font-weight: 650;
       }
+      .console label.lg input:checked + span {
+        border-color: var(--agy);
+        background: var(--agy-soft);
+        color: var(--agy-deep);
+        font-weight: 650;
+      }
       .console input:focus-visible + span {
         outline: 2px solid var(--codex-deep);
         outline-offset: 2px;
@@ -1566,14 +1578,15 @@
           </div>
           <figcaption>
             Schematic session. Every role shown is a flag away from a different model — Claude,
-            Codex, or a third-party provider through your own Codex configuration.
+            Codex, Gemini through Antigravity, or a third-party provider through your own Codex
+            configuration.
           </figcaption>
         </figure>
         <ul class="flows" aria-label="Typical flows">
           <li>
             <code>/stereo:review</code>
             <p>
-              Review your tree or branch with the structured reviewer on either runtime, or
+              Review your tree or branch with the structured reviewer on any runtime, or
               Codex&rsquo;s built-in one.
             </p>
           </li>
@@ -1588,7 +1601,7 @@
           <li>
             <code>--background</code>
             <p>
-              Long work as durable jobs on either runtime — check in with
+              Long work as durable jobs on any runtime — check in with
               <code>/stereo:status</code>; only <code>claude:session</code> stays inline.
             </p>
           </li>
@@ -1619,7 +1632,8 @@
             </svg>
             <h3>Per-role model routing</h3>
             <p>
-              Every role has its own configurable model — Claude, Codex, or a third-party provider.
+              Every role has its own configurable model — Claude, Codex, Gemini through
+              Google&rsquo;s Antigravity, or a third-party provider.
             </p>
           </li>
           <li>
@@ -1659,7 +1673,7 @@
             </svg>
             <h3>Durable background jobs</h3>
             <p>
-              Long runs on either runtime survive turn boundaries, with logs and
+              Long runs on any runtime survive turn boundaries, with logs and
               <code>codex resume</code> or <code>claude --resume</code>.
             </p>
           </li>
@@ -1786,8 +1800,8 @@
               >/stereo:review</a
             >
             <span
-              >structured review of your working tree or branch on Claude or Codex; Codex&rsquo;s
-              built-in with <code>--native</code></span
+              >structured review of your working tree or branch on Claude, Codex, or Antigravity;
+              Codex&rsquo;s built-in with <code>--native</code></span
             >
           </li>
           <li>
@@ -1797,7 +1811,7 @@
               rel="noopener"
               >/stereo:adversarial-review</a
             >
-            <span>steerable challenge review, Claude- or Codex-routed</span>
+            <span>steerable challenge review, routed to Claude, Codex, or Antigravity</span>
           </li>
           <li>
             <a
@@ -1868,15 +1882,16 @@
       <section class="shell" id="routing">
         <h2>Every role is a flag.</h2>
         <p class="lede">
-          One addressing convention on both sides. <code>claude:&lt;family&gt;</code> runs the
+          One addressing convention on every runtime. <code>claude:&lt;family&gt;</code> runs the
           newest Claude version the plugin knows as a headless Claude Code session, and
           <code>claude:opus-4.8</code> pins one; <code>claude:session</code> keeps a planner or
           reviewer inline. Everything else runs on the Codex runtime: a family from your Codex
           catalog (<code>codex:sol</code>, or <code>codex:sol-5.6</code> for one version), a raw
           model id, or a third-party alias. An optional third runtime,
-          <code>agy:&lt;family&gt;</code>, runs a role on a Gemini model through Google&rsquo;s
-          Antigravity CLI. The defaults run at high, and <code>/stereo:config</code> changes any
-          role&rsquo;s model or effort per workspace.
+          <code>agy:&lt;family&gt;</code>, runs any role on a Gemini model from your Antigravity
+          account, in Google&rsquo;s own Antigravity CLI (<code>agy:hydrogen</code>, or
+          <code>agy:hydrogen-4</code> for one version). The defaults run at high, and
+          <code>/stereo:config</code> changes any role&rsquo;s model or effort per workspace.
         </p>
         <form class="console" id="rc" aria-label="Compose a pair-workflow command">
           <fieldset>
@@ -1896,6 +1911,10 @@
             <label class="lx">
               <input type="radio" name="planner" value="codex:sol" />
               <span>codex:sol</span>
+            </label>
+            <label class="lg">
+              <input type="radio" name="planner" value="agy:hydrogen" />
+              <span>agy:hydrogen</span>
             </label>
           </fieldset>
           <fieldset>
@@ -1920,6 +1939,10 @@
               <input type="radio" name="plan-reviewer" value="codex:glm" />
               <span>codex:glm</span>
             </label>
+            <label class="lg">
+              <input type="radio" name="plan-reviewer" value="agy:hydrogen" />
+              <span>agy:hydrogen</span>
+            </label>
           </fieldset>
           <fieldset>
             <legend>Implementer</legend>
@@ -1942,6 +1965,10 @@
             <label class="lx">
               <input type="radio" name="implementer" value="codex:kimi" />
               <span>codex:kimi</span>
+            </label>
+            <label class="lg">
+              <input type="radio" name="implementer" value="agy:hydrogen" />
+              <span>agy:hydrogen</span>
             </label>
           </fieldset>
           <fieldset>
@@ -1966,6 +1993,10 @@
               <input type="radio" name="implementation-reviewer" value="claude:opus" />
               <span>claude:opus</span>
             </label>
+            <label class="lg">
+              <input type="radio" name="implementation-reviewer" value="agy:hydrogen" />
+              <span>agy:hydrogen</span>
+            </label>
           </fieldset>
         </form>
         <div class="console-out" aria-live="polite">
@@ -1987,15 +2018,15 @@
           </div>
         </div>
         <p class="console-note">
-          Amber chips route to Claude, cyan to the Codex runtime. The <code>codex:</code> prefix is
-          optional in commands, and tool output prints the exact ids launches pass (<code
-            >codex:astra-6</code
-          >
-          runs <code>gpt-6-astra</code>, <code>claude:opus</code> runs
-          <code>claude-opus-5-5</code>). Flags matching the defaults are omitted, so the default
+          Amber chips route to Claude, cyan to the Codex runtime, and violet to Antigravity, which
+          needs Google&rsquo;s <code>agy</code> CLI installed and signed in. The
+          <code>codex:</code> prefix is optional in commands, and tool output prints the exact ids
+          launches pass (<code>codex:astra-6</code> runs <code>gpt-6-astra</code>,
+          <code>claude:opus</code> runs <code>claude-opus-5-5</code>, <code>agy:hydrogen</code> runs
+          <code>gemini-4-hydrogen</code>). Flags matching the defaults are omitted, so the default
           selection is just the two bare commands. The implementer defaults to a contained
           <code>claude:opus-5.5</code> session, which builds and tests its own changes inside the
-          working tree; on either runtime the implementer starts fresh and never resumes the plan
+          working tree; on any runtime the implementer starts fresh and never resumes the plan
           reviewer's thread or session. <code>claude:session</code> is not offered for the
           implementer — Claude writes always run in a contained session. Trust a third-party
           provider with implementation work only after a small
@@ -2060,6 +2091,12 @@
             target="_blank"
             rel="noopener"
             >routing reference</a
+          >; Gemini models under
+          <a
+            href="https://github.com/vsladkov/claudex-stereo#antigravity-models"
+            target="_blank"
+            rel="noopener"
+            >Antigravity models</a
           >; third-party providers under
           <a
             href="https://github.com/vsladkov/claudex-stereo#other-model-providers"
@@ -2095,6 +2132,21 @@
               directly: same install, same authentication, same repository checkout.
               <a
                 href="https://github.com/vsladkov/claudex-stereo#does-the-plugin-use-a-separate-codex-runtime"
+                target="_blank"
+                rel="noopener"
+                >More →</a
+              >
+            </p>
+          </details>
+          <details>
+            <summary>Can Gemini models take a role?</summary>
+            <p>
+              Yes, optionally — with Google&rsquo;s Antigravity CLI (<code>agy</code>) installed and
+              signed in, <code>agy:&lt;family&gt;</code> runs any pair role, either review, or a
+              tournament seat on a Gemini model from your Antigravity account. Nothing else in the
+              plugin needs it.
+              <a
+                href="https://github.com/vsladkov/claudex-stereo#antigravity-models"
                 target="_blank"
                 rel="noopener"
                 >More →</a
@@ -2169,8 +2221,9 @@
             or a configured custom provider — <code>/stereo:setup</code> checks runtime readiness,
             authentication, provider configuration, sandbox state, and the review gate. The default
             pipeline also needs Claude Code 2.1.321 or newer, logged in, because Claude roles run as
-            headless <code>claude -p</code> sessions. Anything OpenAI-backed counts against your
-            Codex usage limits. Details under
+            headless <code>claude -p</code> sessions. Gemini roles are optional and need
+            Google&rsquo;s Antigravity CLI (<code>agy</code>) 1.5.22 or newer, signed in. Anything
+            OpenAI-backed counts against your Codex usage limits. Details under
             <a
               href="https://github.com/vsladkov/claudex-stereo#requirements"
               target="_blank"
