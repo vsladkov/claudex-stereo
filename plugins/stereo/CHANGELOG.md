@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.60.0
+
+### Antigravity roles over the Agent Client Protocol
+
+- Every Antigravity role now runs as one `agy acp` session instead of a one-shot headless run.
+  The model works in Antigravity's own harness, with its tools and built-in instructions: the
+  role definition is appended to the CLI's system prompt, never put in its place, and a run goes
+  on only at the model and effort the CLI confirms
+- The read-only roles (planner, both reviewers, and the two reviews) can inspect with git: the CLI
+  asks the plugin before each command and each write, and the plugin allows read-only git
+  (`git status`, `diff`, `log`, `show`, `blame`, and the like, as one plain command with ordinary
+  inspection options) and the verification commands granted with `--allow`, as for a Claude
+  reviewer. The evidence files these roles used to be handed are gone
+- A refused call no longer ends the run: the role is told what stays refused and finishes, and the
+  result lists the refused calls. A role that keeps asking, a turn the CLI cuts short, and a turn
+  that leaves no answer after being asked for it fail the job with the reason
+- The implementer's writes are checked where they land once symbolic links are followed: inside
+  its working directory or the temp directory, and nowhere else
+- Role sessions live in the plugin's own Antigravity directory
+  (`$CODEX_HOME/companion-state/agy-home`), apart from your `~/.gemini`. They are not in your own
+  conversation list, `agy` cannot continue one, and resume goes through `--thread`. A session
+  nothing has used for 30 days is removed
+- The CLI enforces no output schema in this mode, so the plugin checks a structured answer itself,
+  asks again up to twice, and then fails the job. A `task --output-schema` file with a constraint
+  that check does not cover is refused before any job
+
+### Login check and platforms
+
+- A CLI that is not signed in is now named: `/stereo:setup` reports "not signed in", a launch that
+  refreshes the model list is refused before any job, and inside the list's ten minutes a run
+  fails in its first second, before any model call. A quota that cannot be read for another
+  reason is reported with that reason
+- On Windows, which shell the CLI runs a command in is not known, so a read-only role's git
+  command must read the same in cmd, PowerShell, and a POSIX shell: double quotes only, forward
+  slashes, and no `%`, `^`, or `!`
+- The Antigravity tests now run on Linux, Windows, and macOS in CI, against a stand-in for the
+  CLI. The real CLI has only been run on Linux
+- Limits that remain: the implementer's shell has no network and is not confined in what it
+  writes; the CLI's built-in web search cannot be turned off; no cost is reported; and Antigravity
+  roles have not yet been run through a full `/stereo:plan` or `/stereo:implement` session
+
 ## 1.59.0
 
 ### Antigravity as a third runtime
