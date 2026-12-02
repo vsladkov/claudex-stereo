@@ -493,7 +493,7 @@ test('Claude selections are validated before any launch or job record', async ()
   for (const [args, pattern] of [
     [
       ['task', '--model', 'gpt-5.5', '--allow', 'Bash(x)', 'x'],
-      /--allow grants permission rules to a Claude role/,
+      /--allow grants permission rules to a Claude or an Antigravity role; Codex runs/,
     ],
     [
       ['task', '--model', 'claude:opus', '--role', 'implementer', 'x'],

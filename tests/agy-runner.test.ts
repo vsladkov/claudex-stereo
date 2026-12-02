@@ -5,7 +5,6 @@ import process from 'node:process';
 import test from 'node:test';
 
 import { loadAgyCatalog } from '../plugins/stereo/src/models/agy-models.ts';
-import { describeWorkingTree } from '../plugins/stereo/src/platform/git.ts';
 import {
   AGY_MIN_VERSION,
   getAgyAvailability,
@@ -13,37 +12,44 @@ import {
   resetAgyAvailabilityCache,
 } from '../plugins/stereo/src/runtime/agy-availability.ts';
 import {
-  AGY_IMPLEMENTER_SETTINGS,
   AGY_TEMP_DIR_PREFIX,
+  agySchemaInstruction,
   agyToolRules,
-  buildAgyArgs,
-  buildAgyPrompt,
+  resolveAgyStateDir,
   runAgyTurn,
 } from '../plugins/stereo/src/runtime/agy-runner.ts';
 import type { AgyTurnOptions } from '../plugins/stereo/src/runtime/agy-runner.ts';
 import { loadRoleAgentDefinition } from '../plugins/stereo/src/runtime/role-agents.ts';
+import { TURN_INACTIVITY_TIMEOUT_ENV } from '../plugins/stereo/src/runtime/turn-capture.ts';
 import {
   readReservationRecord,
   threadReservationPath,
 } from '../plugins/stereo/src/workspace/thread-lock-io.ts';
-import { FAKE_AGY_VERSION, agyFixture, readFakeAgyState } from './fake-agy-fixture.ts';
+import {
+  FAKE_AGY_PROMPT_USAGE,
+  FAKE_AGY_VERSION,
+  agyFixture,
+  readFakeAgyState,
+} from './fake-agy-fixture.ts';
 import { makeTempDir, waitFor } from './helpers.ts';
 import { withCodexHome } from './runtime-helpers.ts';
 
-// The Antigravity runner on the fake `agy`: the flags and files a run passes,
-// the role preamble, the read-only settings, and how each way a run can end
-// maps onto a turn result. No command here starts a broker.
+// The Antigravity runner on the fake `agy acp` server: how a session is
+// opened and configured, what each role may do, how a refusal and an invalid
+// answer are followed up, and how each way a run can end maps onto a turn
+// result. No command here starts a broker.
 
-// Every action but reading files: a deny outranks whatever the user allowed.
-const READ_ONLY_DENY = [
-  'write_file(*)',
-  'command(*)',
-  'unsandboxed(*)',
-  'mcp(*)',
-  'read_url(*)',
-  'execute_url(*)',
-  'download_url(*)',
-];
+const REVIEW_SCHEMA = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  additionalProperties: false,
+  required: ['acceptable', 'summary', 'fixes'],
+  properties: {
+    acceptable: { type: 'boolean' },
+    summary: { type: 'string', minLength: 1 },
+    fixes: { type: 'array', items: { type: 'string' } },
+  },
+};
 
 function turn(
   fixture: ReturnType<typeof agyFixture>,
@@ -60,107 +66,43 @@ function turn(
   });
 }
 
-test('buildAgyArgs passes the model and its effort apart, and the run files by path', () => {
-  assert.deepEqual(
-    buildAgyArgs({
-      model: 'gemini-4-hydrogen',
-      effort: 'high',
-      settingsFile: '/t/settings.json',
-      logFile: '/t/agy.log',
-      schemaFile: '/t/schema.json',
-      resumeConversationId: 'conv-1',
-    }),
-    [
-      '--model',
-      'gemini-4-hydrogen',
-      '--effort',
-      'high',
-      '--settings',
-      '/t/settings.json',
-      '--log-file',
-      '/t/agy.log',
-      '--json-schema',
-      '/t/schema.json',
-      '--conversation',
-      'conv-1',
-    ],
-  );
-  assert.deepEqual(
-    buildAgyArgs({
-      model: 'gemini-pro-orchestrator',
-      effort: null,
-      settingsFile: 's',
-      logFile: 'l',
-      schemaFile: null,
-    }),
-    ['--model', 'gemini-pro-orchestrator', '--settings', 's', '--log-file', 'l'],
-  );
-});
-
-test('the tool rules name this runtime, and the prompt opens with the role or resumes with the files', () => {
-  const note = 'The tree is in /t/working-tree.md.';
-  const rules = agyToolRules('planner', [note]);
-  assert.match(
-    rules,
-    /^- Work read-only\. In this run file writes, shell commands \(git included\), MCP tools, and URL fetches are refused: do not attempt them\.\n/,
-  );
-  assert.match(
-    rules,
-    /\n- You cannot run git\. The tree is in \/t\/working-tree\.md\. Read that file instead\. /,
-  );
-  assert.doesNotMatch(rules, /granted_commands/);
-  // Two files are "those files"; none says nothing was collected.
-  assert.match(
-    agyToolRules('reviewer', [note, 'The diff is in /t/d.']),
-    / Read those files instead\. /,
-  );
-  assert.match(
-    agyToolRules('planner', []),
-    /\n- You cannot run git\. No git state was collected for this run\. /,
-  );
-  // The implementation reviewer is told how to read its brief without commands.
-  const reviewerRules = agyToolRules('implementation-reviewer', [note]);
-  assert.match(reviewerRules, /\n- Never edit files, commit, or push\.\n/);
-  assert.match(reviewerRules, /`granted_commands` block is `none` for you/);
-
-  const input = { rolePrompt: 'ROLE', toolRules: 'RULES', fileNotes: [note], prompt: 'BRIEF' };
-  assert.equal(buildAgyPrompt({ ...input, resuming: false }), 'ROLE\n\n---\n\nBRIEF');
-  // Without a role the rules open the conversation themselves.
-  assert.equal(
-    buildAgyPrompt({ ...input, rolePrompt: null, resuming: false }),
-    'RULES\n\n---\n\nBRIEF',
-  );
-  // A resume holds the role already: this turn's files, then the brief.
-  assert.equal(buildAgyPrompt({ ...input, resuming: true }), `${note}\n\n---\n\nBRIEF`);
-  assert.equal(buildAgyPrompt({ ...input, fileNotes: [], resuming: true }), 'BRIEF');
-});
-
-test("every read-only role is told this runtime's tools in place of Claude Code's", () => {
+test("every role is told this runtime's tools in place of Claude Code's", () => {
   for (const role of [
     'planner',
     'plan-reviewer',
     'implementation-reviewer',
     'reviewer',
     'adversarial-reviewer',
+    'implementer',
   ] as const) {
     // The role as Claude Code gets it: its own tool rules, no marker left.
     const own = loadRoleAgentDefinition(role).prompt;
     assert.doesNotMatch(own, /runtime-tools/, role);
     assert.match(own, /\b(Bash|Read, Glob)/, role);
-    // The same role for Antigravity: none of those tool names, its rules instead.
-    const forAgy = loadRoleAgentDefinition(role, { runtimeTools: agyToolRules(role, []) }).prompt;
-    assert.doesNotMatch(forAgy, /runtime-tools|\bBash\b|\bGlob\b|\bGrep\b/, role);
-    assert.match(forAgy, /Operating rules:\n\n- Work read-only\. In this run file writes/, role);
+    // The same role for Antigravity: none of those tool rules, its own instead.
+    const forAgy = loadRoleAgentDefinition(role, { runtimeTools: agyToolRules(role) }).prompt;
+    assert.doesNotMatch(forAgy, /runtime-tools|Use Read, Glob|Use Bash only/, role);
+    assert.ok(forAgy.includes(`Operating rules:\n\n${agyToolRules(role)}\n`), role);
     // Everything outside the tool rules is the same text.
     assert.equal(forAgy.split('Operating rules:')[0], own.split('Operating rules:')[0], role);
   }
+  assert.match(
+    agyToolRules('reviewer'),
+    /^- Work read-only\. File writes, MCP tools, and URL fetches are refused/,
+  );
+  assert.match(agyToolRules('reviewer'), /a refusal ends your turn/);
+  assert.match(agyToolRules('implementation-reviewer'), /\n- Never edit files, commit, or push\./);
+  assert.match(agyToolRules('implementer'), /^- Implement only the supplied plan and fix list\./);
+  assert.match(agyToolRules('implementer'), /Your shell has no network in this run/);
+  // The schema travels without its draft marker.
+  assert.equal(
+    agySchemaInstruction({ $schema: 'x', $id: 'y', type: 'object' }),
+    'Return your final answer as exactly one JSON object that matches this JSON Schema, with no prose and no code fence around it:\n{"type":"object"}',
+  );
 });
 
-test('a run sends the prompt on stdin, contains the role read-only, and reports the turn', async () => {
+test('a run opens an isolated session with the role appended, configures it, and reports the turn', async () => {
   const fixture = agyFixture();
-  // Uncommitted work the role cannot ask git about.
-  fs.writeFileSync(path.join(fixture.repo, 'README.md'), 'changed line\n');
-  fs.writeFileSync(path.join(fixture.repo, 'notes.txt'), 'an untracked note\n');
   const progress: unknown[] = [];
   const result = await turn(fixture, { onProgress: (update) => progress.push(update) });
 
@@ -169,6 +111,10 @@ test('a run sends the prompt on stdin, contains the role read-only, and reports 
   assert.equal(result.finalMessage, 'Handled the requested task.');
   assert.equal(result.servedModel, 'gemini-4-hydrogen');
   assert.deepEqual(result.agy, { numTurns: 1, deniedActions: [] });
+  assert.deepEqual(
+    [result.touchedFiles, result.commandExecutions, result.lastEditOrder],
+    [[], [], null],
+  );
   // Cache reads count as input, as on the other runtimes.
   const usage = {
     totalTokens: 160,
@@ -178,224 +124,249 @@ test('a run sends the prompt on stdin, contains the role read-only, and reports 
     outputTokens: 20,
     reasoningOutputTokens: 5,
   };
+  assert.equal(FAKE_AGY_PROMPT_USAGE.inputTokens + FAKE_AGY_PROMPT_USAGE.cachedReadTokens, 140);
   assert.deepEqual(result.tokenUsage, { job: usage, thread: usage, modelContextWindow: null });
 
   const [run] = readFakeAgyState(fixture.binDir).runs;
   assert.ok(run);
-  assert.equal(result.threadId, Object.keys(readFakeAgyState(fixture.binDir).conversations)[0]);
+  assert.equal(result.threadId, run.session);
   assert.equal(run.cwd, fixture.repo);
-  assert.equal(run.flags['input-format'], 'stream-json');
-  assert.equal(run.flags['output-format'], 'stream-json');
-  assert.equal(run.model, 'gemini-4-hydrogen');
-  assert.equal(run.effort, 'high');
-  assert.equal(run.conversation, null);
-  assert.equal(run.jsonSchema, null);
-  assert.deepEqual(run.settings, { permissions: { deny: READ_ONLY_DENY } });
-  // The prompt never rides the command line: it is the one stdin event.
-  assert.ok(!run.args.some((arg) => arg.includes('Plan the change.')));
-  assert.equal(JSON.parse(run.stdin).event, 'user');
-  assert.match(run.prompt, /planner/);
-  assert.match(run.prompt, /- Work read-only\. In this run file writes/);
-  assert.doesNotMatch(run.prompt, /\bBash\b|\bGlob\b/);
-  assert.ok(run.prompt.endsWith('\n\n---\n\nPlan the change.'));
-  // The run's files sit in a marked temp directory, gone once it ends, and
-  // the conversation's reservation is released.
-  const runDir = path.dirname(String(run.flags.settings));
+  assert.equal(run.args[0], 'acp');
+  // Antigravity's state for Stereo roles is the plugin's own, not ~/.gemini.
+  assert.equal(run.flags['gemini-dir'], resolveAgyStateDir());
+  assert.equal(run.flags.sandbox, undefined);
+  assert.deepEqual(run.config, {
+    model: 'gemini-4-hydrogen',
+    thought_level: 'high',
+    mode: 'default',
+  });
+  // The role is appended to the harness's system prompt; the brief is the prompt.
+  assert.match(run.systemPrompt ?? '', /^You are the planner for/);
+  assert.ok(run.systemPrompt?.includes(agyToolRules('planner')));
+  assert.deepEqual(run.prompts, ['Plan the change.']);
+  // The run's log sits in a marked temp directory, gone once it ends, and the
+  // session's reservation is released.
+  const runDir = path.dirname(String(run.flags['log-file']));
   assert.ok(path.basename(runDir).startsWith(AGY_TEMP_DIR_PREFIX));
-  assert.equal(path.dirname(String(run.flags['log-file'])), runDir);
-  // The role is handed the tree's uncommitted state as a file beside them.
-  assert.ok(
-    run.prompt.includes(
-      `and the recent commits) is in ${path.join(runDir, 'working-tree.md')}. Read that file instead.`,
-    ),
-  );
-  assert.match(run.workingTree ?? '', /## Recent Commits\n\n[0-9a-f]{7,} \d{4}-\d\d-\d\d /);
-  assert.match(run.workingTree ?? '', /\+changed line\n/);
-  assert.match(run.workingTree ?? '', /notes\.txt/);
-  assert.match(run.workingTree ?? '', /an untracked note/);
   assert.equal(fs.existsSync(runDir), false);
   assert.equal(readReservationRecord(threadReservationPath(result.threadId as string)), null);
+
+  // The answer is the text after the last tool call. A turn that ends on a
+  // tool call, or with text only before one, has given none: the run asks
+  // for it once.
+  for (const behavior of ['trailing-call', 'narration-only']) {
+    const asked = agyFixture(behavior);
+    const completed = await turn(asked);
+    assert.equal(completed.status, 0, behavior);
+    assert.equal(completed.finalMessage, 'Handled the requested task.', behavior);
+    assert.deepEqual(
+      readFakeAgyState(asked.binDir).runs[0]?.prompts,
+      [
+        'Plan the change.',
+        'Your turn ended without a final answer. Give your complete final answer now, without calling a tool after it.',
+      ],
+      behavior,
+    );
+  }
 
   const messages = progress.map((update) =>
     typeof update === 'string' ? update : (update as { message: string }).message,
   );
   assert.equal(messages[0], 'Starting Antigravity planner on gemini-4-hydrogen (effort high).');
-  assert.ok(messages.includes('Using read_file README.md.'));
-  assert.equal(messages.at(-1), 'Antigravity run finished (SUCCESS).');
+  assert.ok(messages.includes(`Using read_file ${path.join(fixture.repo, 'README.md')}.`));
+  assert.equal(messages.at(-1), 'Antigravity run finished (answered).');
   const started = progress.find(
     (update) => typeof update === 'object' && update !== null && 'childPid' in update,
   ) as { childPid: number };
   assert.equal(started.childPid, run.pid);
 });
 
-test('a schema is passed as a file and the structured answer is the final message', async () => {
-  const fixture = agyFixture();
-  const schema = {
-    $schema: 'https://json-schema.org/draft/2020-12/schema',
-    type: 'object',
-    properties: { acceptable: { type: 'boolean' } },
-  };
-  const result = await turn(fixture, { role: 'implementation-reviewer', outputSchema: schema });
-  assert.equal(result.status, 0, result.error?.message);
-  assert.deepEqual(JSON.parse(result.finalMessage), {
+test('the companion checks a structured answer against the schema and asks again', async () => {
+  // A valid object at once: one prompt, the brief with the schema after it.
+  const direct = agyFixture();
+  const valid = await turn(direct, {
+    role: 'implementation-reviewer',
+    outputSchema: REVIEW_SCHEMA,
+  });
+  assert.equal(valid.status, 0, valid.error?.message);
+  assert.deepEqual(JSON.parse(valid.finalMessage), {
     acceptable: true,
     summary: 'Implementation matches the plan.',
     fixes: [],
   });
-  assert.deepEqual(readFakeAgyState(fixture.binDir).runs[0]?.jsonSchema, schema);
-});
-
-test('a resume names the conversation, sends the brief alone, and ignores a stale structured answer', async () => {
-  const fixture = agyFixture();
-  const first = await turn(fixture);
-  const second = await turn(fixture, {
-    prompt: 'Continue.',
-    resumeConversationId: first.threadId,
-  });
-  assert.equal(second.status, 0, second.error?.message);
-  assert.equal(second.threadId, first.threadId);
-  // The fake repeats an earlier structured output, as the CLI does: a run
-  // that named no schema answers with its text.
-  assert.equal(second.finalMessage, 'Resumed the prior conversation.');
-  assert.deepEqual(second.agy, { numTurns: 2, deniedActions: [] });
-  // The job counts this run; the thread counts the conversation.
-  assert.equal(second.tokenUsage?.job.totalTokens, 160);
-  assert.equal(second.tokenUsage?.thread.totalTokens, 320);
-  const resumed = readFakeAgyState(fixture.binDir).runs[1];
-  assert.equal(resumed?.conversation, first.threadId);
-  // No role and no tool rules again: this turn's working-tree file, then the brief.
-  const resumedDir = path.dirname(String(resumed?.flags.settings));
-  assert.equal(
-    resumed?.prompt,
-    `The working tree's state as of this turn (git status, the staged and unstaged diffs, the untracked files, and the recent commits) is in ${path.join(resumedDir, 'working-tree.md')}.\n\n---\n\nContinue.`,
-  );
-  // A caller that supplies its own evidence asks for no working-tree file,
-  // and the files it hands over are written beside the settings and named.
-  const bare = await turn(fixture, {
-    workingTree: false,
-    files: [{ name: 'review-target.diff', content: 'THE DIFF', note: 'The complete diff' }],
-  });
-  assert.equal(bare.status, 0, bare.error?.message);
-  const bareRun = readFakeAgyState(fixture.binDir).runs[2];
-  assert.equal(bareRun?.workingTree, null);
-  assert.doesNotMatch(bareRun?.prompt ?? '', /working-tree\.md/);
-  const bareDir = path.dirname(String(bareRun?.flags.settings));
+  const [prompt] = readFakeAgyState(direct.binDir).runs[0]?.prompts ?? [];
   assert.ok(
-    bareRun?.prompt.includes(
-      `The complete diff is in ${path.join(bareDir, 'review-target.diff')}. Read that file instead.`,
+    prompt?.startsWith(
+      'Plan the change.\n\n---\n\nReturn your final answer as exactly one JSON object',
     ),
   );
-  assert.equal(bareRun?.files['review-target.diff'], 'THE DIFF');
-});
+  assert.doesNotMatch(prompt ?? '', /\$schema/);
 
-test('a fresh conversation is reserved with its child while it runs, like a resumed one', async () => {
-  for (const resume of [false, true]) {
-    const fixture = agyFixture('interruptible');
-    const running = turn(fixture, resume ? { resumeConversationId: 'conv-held' } : {});
-    await waitFor(() => readFakeAgyState(fixture.binDir).runs.length === 1);
-    const [run] = readFakeAgyState(fixture.binDir).runs;
-    const conversation = Object.keys(readFakeAgyState(fixture.binDir).conversations)[0] as string;
-    // The lock names the child: a later run that finds this owner dead still
-    // refuses the conversation while the child may be driving it.
-    await waitFor(
-      () => readReservationRecord(threadReservationPath(conversation))?.childPid === run?.pid,
-    );
-    assert.equal(
-      typeof readReservationRecord(threadReservationPath(conversation))?.childPidStart,
-      'string',
-      String(resume),
-    );
-    process.kill(run?.pid as number, 'SIGTERM');
-    const result = await running;
-    assert.equal(result.status, 1, String(resume));
-    assert.equal(readReservationRecord(threadReservationPath(conversation)), null, String(resume));
-  }
-});
-
-test('a run starts without its working-tree file only outside a repository; a git failure stops it', async () => {
-  // No repository: there is no uncommitted state to hand over.
-  const plain = agyFixture();
-  const outside = await turn({ ...plain, repo: makeTempDir() });
-  assert.equal(outside.status, 0, outside.error?.message);
-  const [outsideRun] = readFakeAgyState(plain.binDir).runs;
-  assert.equal(outsideRun?.workingTree, null);
-  assert.doesNotMatch(outsideRun?.prompt ?? '', /working-tree\.md/);
-
-  // A repository git cannot read: the role would judge changes it never saw.
-  const broken = agyFixture();
-  fs.writeFileSync(path.join(broken.repo, '.git', 'index'), 'not an index');
-  await assert.rejects(
-    turn(broken, { resumeConversationId: 'conv-broken' }),
-    /^Error: Could not collect the working tree's changes for the Antigravity role: /,
-  );
-  assert.deepEqual(readFakeAgyState(broken.binDir).runs, [], 'the CLI never started');
-  assert.equal(readReservationRecord(threadReservationPath('conv-broken')), null);
-  // A caller that supplies the evidence itself is not stopped by it.
-  const supplied = await turn(broken, { workingTree: false });
-  assert.equal(supplied.status, 0, supplied.error?.message);
-});
-
-test('a working tree too large to describe in full keeps its summary and says the diffs were left out', () => {
-  const { repo } = agyFixture();
-  fs.writeFileSync(path.join(repo, 'README.md'), 'a changed line\n');
-  const full = describeWorkingTree(repo) ?? '';
-  assert.match(full, /## Unstaged Diff\n\n[\s\S]*\+a changed line/);
-  assert.doesNotMatch(full, /Diffs Omitted/);
-  const capped = describeWorkingTree(repo, { maxDiffBytes: 10 }) ?? '';
-  assert.doesNotMatch(capped, /\+a changed line/);
-  assert.match(capped, /## Changed Files\n\nREADME\.md\n/);
+  // Prose first: the run names what is wrong and gets the object.
+  const retried = agyFixture('invalid-then-valid');
+  const second = await turn(retried, {
+    role: 'implementation-reviewer',
+    outputSchema: REVIEW_SCHEMA,
+  });
+  assert.equal(second.status, 0, second.error?.message);
+  assert.equal(JSON.parse(second.finalMessage).acceptable, true);
+  assert.equal(second.agy.numTurns, 2);
+  const followUp = readFakeAgyState(retried.binDir).runs[0]?.prompts[1] ?? '';
   assert.match(
-    capped,
-    /## Diffs Omitted\n\nThe staged and unstaged diffs are over 10 bytes and were left out/,
+    followUp,
+    /^Your answer does not match the required JSON Schema:\n- the answer is not a JSON object\n/,
   );
-  assert.match(capped, /## Recent Commits\n/);
+  // Both prompts count toward the job's usage.
+  assert.equal(second.tokenUsage?.job.totalTokens, 320);
+
+  // An answer that never matches fails the job after two corrections, and
+  // says what is still wrong. That holds for prose and for an object that
+  // parses but lacks the required fields. The answer stays in the result.
+  const never = agyFixture('always-invalid');
+  const third = await turn(never, { role: 'implementation-reviewer', outputSchema: REVIEW_SCHEMA });
+  assert.equal(third.status, 1);
+  assert.equal(
+    third.error?.message,
+    'Antigravity answer did not match the required JSON Schema after 2 corrections: the answer is not a JSON object.',
+  );
+  assert.equal(third.finalMessage, 'Here is my review: it looks fine to me.');
+  assert.equal(third.agy.numTurns, 3);
+  const shapeless = await turn(agyFixture('wrong-shape'), {
+    role: 'implementation-reviewer',
+    outputSchema: REVIEW_SCHEMA,
+  });
+  assert.equal(shapeless.status, 1);
+  assert.equal(
+    shapeless.error?.message,
+    'Antigravity answer did not match the required JSON Schema after 2 corrections: $.acceptable is required; $.summary is required; $.fixes is required.',
+  );
+  assert.equal(shapeless.finalMessage, '{}');
+
+  // A schema the companion cannot check in full never reaches the server.
+  const unchecked = agyFixture();
+  await assert.rejects(
+    turn(unchecked, { outputSchema: { type: 'object', oneOf: [{ required: ['a'] }] } }),
+    /^Error: An Antigravity run cannot check this output schema: oneOf at \$\. /,
+  );
+  await assert.rejects(
+    turn(unchecked, { outputSchema: { type: 'array', items: { type: 'string' } } }),
+    /^Error: An Antigravity run cannot check this output schema: its root must be `"type": "object"`\.$/,
+  );
+  assert.deepEqual(readFakeAgyState(unchecked.binDir).runs, []);
+
+  // A call refused while the answer is being corrected is followed up like
+  // any other refusal: each kind of follow-up has its own count.
+  const corrected = agyFixture('refusal-in-correction');
+  const fourth = await turn(corrected, {
+    role: 'implementation-reviewer',
+    outputSchema: REVIEW_SCHEMA,
+  });
+  assert.equal(fourth.status, 0, fourth.error?.message);
+  assert.equal(JSON.parse(fourth.finalMessage).acceptable, true);
+  assert.deepEqual(fourth.agy, { numTurns: 3, deniedActions: ['ls -la'] });
+  assert.deepEqual(
+    readFakeAgyState(corrected.binDir).runs[0]?.prompts.map((prompt) => prompt.slice(0, 26)),
+    ['Plan the change.\n\n---\n\nRet', 'Your answer does not match', 'These calls were refused a'],
+  );
 });
 
-test('every way a run fails is a failed turn that says why', async () => {
-  const cases: Array<[string, RegExp, string[]]> = [
-    [
-      'denied',
-      /^Antigravity refused a tool call it could not ask about \(command\) and reported no answer\.$/,
-      ['command'],
-    ],
-    ['error-result', /^Antigravity run ended with ERROR: quota exhausted for this account$/, []],
-    ['empty-response', /^Antigravity run reported no answer\.$/, []],
-    [
-      'die-mid-run',
-      /^Antigravity exited with code 1 before reporting a result; stderr: fatal: the run crashed$/,
-      [],
-    ],
-  ];
-  for (const [behavior, message, denied] of cases) {
-    const fixture = agyFixture(behavior);
-    const result = await turn(fixture);
-    assert.equal(result.status, 1, behavior);
-    assert.equal(result.finalMessage, '', behavior);
-    assert.match(result.error?.message ?? '', message, behavior);
-    assert.deepEqual(result.agy.deniedActions, denied, behavior);
-    const run = readFakeAgyState(fixture.binDir).runs[0];
-    assert.equal(fs.existsSync(path.dirname(String(run?.flags.settings))), false, behavior);
-  }
+test('a resume reopens the session by id, sends the brief alone, and an unknown session fails', async () => {
+  const fixture = agyFixture();
+  const first = await turn(fixture);
+  const second = await turn(fixture, { prompt: 'Continue.', resumeConversationId: first.threadId });
+  assert.equal(second.status, 0, second.error?.message);
+  assert.equal(second.threadId, first.threadId);
+  assert.equal(second.finalMessage, 'Resumed the prior session.');
+  const resumed = readFakeAgyState(fixture.binDir).runs[1];
+  assert.equal(resumed?.resumed, true);
+  assert.equal(resumed?.session, first.threadId);
+  // The session already holds the role: nothing is appended again.
+  assert.equal(resumed?.systemPrompt, null);
+  assert.deepEqual(resumed?.prompts, ['Continue.']);
+  assert.equal(resumed?.config.mode, 'default');
+
+  const unknown = await turn(fixture, { resumeConversationId: 'no-such-session' });
+  assert.equal(unknown.status, 1);
+  assert.equal(unknown.error?.message, 'Antigravity Session not found: no-such-session');
+  assert.equal(unknown.threadId, 'no-such-session');
+  assert.equal(readReservationRecord(threadReservationPath('no-such-session')), null);
 });
 
-test('the implementer runs under the sandbox with every command allowed, and its edits and commands are recorded', async () => {
+test('a read-only role runs read-only git and granted commands; anything else is refused and followed up', async () => {
+  const git = agyFixture('git-diff');
+  const inspected = await turn(git, { role: 'reviewer' });
+  assert.equal(inspected.status, 0, inspected.error?.message);
+  assert.deepEqual(readFakeAgyState(git.binDir).runs[0]?.permissions, [
+    { call: 'git diff', allowed: true },
+  ]);
+  assert.deepEqual(inspected.agy, { numTurns: 1, deniedActions: [] });
+  assert.deepEqual(
+    inspected.commandExecutions.map(({ durationMs: _durationMs, ...execution }) => execution),
+    [{ command: 'git diff', cwd: git.repo, status: 'completed', exitCode: 0, order: 1 }],
+  );
+
+  // A command nobody granted is refused; the refusal ends the model's turn,
+  // so the run says what stays refused and the role finishes.
+  const ungranted = agyFixture('ungranted-command');
+  const refused = await turn(ungranted, { role: 'reviewer' });
+  assert.equal(refused.status, 0, refused.error?.message);
+  assert.equal(refused.finalMessage, 'Continued without the refused call.');
+  assert.deepEqual(refused.agy, { numTurns: 2, deniedActions: ['ls -la'] });
+  assert.equal(refused.commandExecutions[0]?.status, 'denied');
+  assert.equal(refused.commandExecutions[0]?.exitCode, null);
+  assert.equal(
+    readFakeAgyState(ungranted.binDir).runs[0]?.prompts[1],
+    'These calls were refused and stay refused:\n- ls -la (this role runs only read-only git inspection as one plain command, and the commands it was granted)\nDo not try them again or work around them. Continue the task without them and give your complete answer.',
+  );
+
+  // The same command, granted for this run, runs; a different one does not.
+  const granted = agyFixture('granted-command');
+  const ran = await turn(granted, {
+    role: 'implementation-reviewer',
+    allowedCommands: ['npm test'],
+  });
+  assert.equal(ran.status, 0, ran.error?.message);
+  assert.deepEqual(ran.agy, { numTurns: 1, deniedActions: [] });
+  assert.equal(ran.commandExecutions[0]?.exitCode, 0);
+  const narrower = await turn(granted, {
+    role: 'implementation-reviewer',
+    allowedCommands: ['npm run lint'],
+  });
+  assert.deepEqual(narrower.agy.deniedActions, ['npm test']);
+
+  // A turn a refusal cut short left no answer, whatever text came before the
+  // call: a role that never stops asking fails the job.
+  const asking = agyFixture('keeps-asking');
+  const unfinished = await turn(asking, { role: 'reviewer' });
+  assert.equal(unfinished.status, 1);
+  assert.equal(unfinished.finalMessage, '');
+  assert.equal(
+    unfinished.error?.message,
+    'Antigravity kept asking for calls it was refused (ls -la) and did not finish.',
+  );
+  assert.equal(unfinished.agy.numTurns, 4);
+
+  // A read-only role never writes.
+  const writer = agyFixture('reviewer-write');
+  const kept = await turn(writer, { role: 'reviewer' });
+  assert.equal(kept.status, 0, kept.error?.message);
+  assert.deepEqual(kept.agy.deniedActions, [path.join(writer.repo, 'review-notes.txt')]);
+  assert.deepEqual(kept.touchedFiles, []);
+});
+
+test('the implementer edits inside its directory under the sandbox, and its edits and commands are recorded', async () => {
   const fixture = agyFixture('failing-command');
   const result = await turn(fixture, { role: 'implementer', prompt: 'Implement the plan.' });
   assert.equal(result.status, 0, result.error?.message);
   const [run] = readFakeAgyState(fixture.binDir).runs;
-  // No narrower grant would confine anything, and the shell has no network.
+  // Its commands run in the CLI's sandbox, and its edits need no question.
   assert.equal(run?.flags.sandbox, true);
-  assert.deepEqual(run?.settings, AGY_IMPLEMENTER_SETTINGS);
-  assert.deepEqual(run?.settings?.permissions?.allow, ['command(*)']);
-  assert.ok(!run?.settings?.permissions?.deny?.includes('write_file(*)'));
-  // It has a shell, so it reads git itself: no working-tree file.
-  assert.equal(run?.workingTree, null);
-  assert.match(
-    run?.prompt ?? '',
-    /Operating rules:\n\n- Implement only the supplied plan and fix list\./,
-  );
-  assert.match(run?.prompt ?? '', /Your shell has no network in this run/);
-  assert.doesNotMatch(run?.prompt ?? '', /Use Read, Glob, and Grep|runtime-tools/);
+  assert.equal(run?.config.mode, 'accept-edits');
+  assert.ok(run?.systemPrompt?.includes(agyToolRules('implementer')));
+  assert.deepEqual(run?.permissions, [
+    { call: 'npm test', allowed: true },
+    { call: 'npm run lint', allowed: true },
+  ]);
 
   // Edits and commands are numbered together in call order; a planning call
   // (`update_steps`) is neither.
@@ -414,8 +385,7 @@ test('the implementer runs under the sandbox with every command allowed, and its
         status: 'completed',
         exitCode: 2,
         order: 4,
-        output:
-          'Created At: 2026-12-02T00:00:00Z\nCompleted At: 2026-12-02T00:00:01Z\nCommand exited with code 2.\n\nCommand output:\nlint failed: unused variable',
+        output: 'lint failed: unused variable',
       },
     ],
   );
@@ -439,36 +409,132 @@ test('the implementer runs under the sandbox with every command allowed, and its
     ],
   );
   assert.equal(overlapped.lastEditOrder, 7);
-  assert.ok(
-    overlapped.commandExecutions.every(
-      (execution) => execution.order <= (overlapped.lastEditOrder as number),
-    ),
-    'no command counts as run after the last edit',
-  );
   assert.ok(overlapped.touchedFiles.includes(path.join(overlapping.repo, 'late.txt')));
 
-  // A write the CLI would have to ask about ends the run: the job fails and
-  // keeps what was recorded before it.
-  const denied = agyFixture('denied-write');
-  const refused = await turn(denied, { role: 'implementer' });
-  assert.equal(refused.status, 1);
-  assert.equal(
-    refused.error?.message,
-    'Antigravity was refused a write outside its working directory and reported no answer; the working tree may be incomplete.',
-  );
-  assert.deepEqual(refused.touchedFiles, [path.join(denied.repo, 'README.md')]);
+  // A write outside the working directory is refused and followed up.
+  const outside = agyFixture('outside-write');
+  const followed = await turn(outside, { role: 'implementer' });
+  assert.equal(followed.status, 0, followed.error?.message);
+  assert.equal(followed.finalMessage, 'Finished without the refused write.');
+  assert.deepEqual(followed.agy, { numTurns: 2, deniedActions: ['/etc/stereo-outside.txt'] });
+  assert.ok(!followed.touchedFiles.includes('/etc/stereo-outside.txt'));
 
-  // A read-only role is recorded too, and has nothing to record.
-  const reader = await turn(fixture);
-  assert.deepEqual(
-    [reader.touchedFiles, reader.commandExecutions, reader.lastEditOrder],
-    [[], [], null],
+  // A role that keeps asking gives no answer: the job fails and says why.
+  const stubborn = agyFixture('keeps-refusing');
+  const failed = await turn(stubborn, { role: 'implementer' });
+  assert.equal(failed.status, 1);
+  assert.equal(
+    failed.error?.message,
+    'Antigravity kept asking for calls it was refused (/etc/stereo-outside.txt) and did not finish; the working tree may be incomplete.',
   );
+  assert.equal(failed.agy.numTurns, 4);
+  assert.deepEqual(failed.touchedFiles, [
+    path.join(stubborn.repo, 'README.md'),
+    path.join(stubborn.repo, 'notes.txt'),
+  ]);
 });
 
-test('a missing binary is a failed turn', async () => {
-  const fixture = agyFixture();
-  const missing = await turn(fixture, { binary: path.join(fixture.binDir, 'no-such-agy') });
+test('a session is reserved with its child while it runs, fresh or resumed', async () => {
+  for (const resume of [false, true]) {
+    const fixture = agyFixture('interruptible');
+    let session = 'held-session';
+    if (resume) {
+      // The fake resumes only a session it has seen.
+      fs.writeFileSync(
+        path.join(fixture.binDir, 'fake-agy-state.json'),
+        JSON.stringify({ runs: [], sessions: { [session]: 1 }, modelFetches: 0 }),
+      );
+    }
+    const running = turn(fixture, resume ? { resumeConversationId: session } : {});
+    await waitFor(() => (readFakeAgyState(fixture.binDir).runs[0]?.prompts.length ?? 0) === 1);
+    const [run] = readFakeAgyState(fixture.binDir).runs;
+    session = run?.session as string;
+    // The lock names the child: a later run that finds this owner dead still
+    // refuses the session while the child may be driving it.
+    await waitFor(
+      () => readReservationRecord(threadReservationPath(session))?.childPid === run?.pid,
+    );
+    assert.equal(
+      typeof readReservationRecord(threadReservationPath(session))?.childPidStart,
+      'string',
+      String(resume),
+    );
+    process.kill(run?.pid as number, 'SIGTERM');
+    const result = await running;
+    assert.equal(result.status, 1, String(resume));
+    assert.match(result.error?.message ?? '', /^Antigravity exited with /, String(resume));
+    assert.equal(readReservationRecord(threadReservationPath(session)), null, String(resume));
+  }
+});
+
+test('every way a run fails is a failed turn that says why', async () => {
+  const cases: Array<[string, RegExp]> = [
+    ['error-result', /^Antigravity quota exhausted for this account$/],
+    ['empty-response', /^Antigravity run reported no answer\.$/],
+    [
+      'die-mid-run',
+      /^Antigravity exited with code 1 before answering; stderr: fatal: the run crashed$/,
+    ],
+  ];
+  for (const [behavior, message] of cases) {
+    const fixture = agyFixture(behavior);
+    const result = await turn(fixture);
+    assert.equal(result.status, 1, behavior);
+    assert.equal(result.finalMessage, '', behavior);
+    assert.match(result.error?.message ?? '', message, behavior);
+    const run = readFakeAgyState(fixture.binDir).runs[0];
+    assert.equal(fs.existsSync(path.dirname(String(run?.flags['log-file']))), false, behavior);
+    assert.equal(
+      readReservationRecord(threadReservationPath(String(run?.session))),
+      null,
+      behavior,
+    );
+  }
+
+  // A server that reports another effort than the one asked for never gets
+  // the brief: the run does not go on at a tier nobody chose.
+  const ignored = agyFixture('config-ignored');
+  const wrongTier = await turn(ignored);
+  assert.equal(wrongTier.status, 1);
+  assert.equal(
+    wrongTier.error?.message,
+    'Antigravity did not confirm thought_level high (it reports medium)',
+  );
+  const quiet = agyFixture('config-silent');
+  const unconfirmed = await turn(quiet);
+  assert.equal(
+    unconfirmed.error?.message,
+    'Antigravity did not confirm model gemini-4-hydrogen (it reports nothing)',
+  );
+  assert.deepEqual(readFakeAgyState(quiet.binDir).runs[0]?.prompts, []);
+  assert.deepEqual(readFakeAgyState(ignored.binDir).runs[0]?.prompts, []);
+  const unlisted = await turn(agyFixture(), { effort: 'max' });
+  assert.equal(
+    unlisted.error?.message,
+    'Antigravity Thinking level "max" is not offered for model "Gemini 4 Hydrogen"',
+  );
+
+  // A turn the server cut short is no answer, whatever text it left.
+  const cut = await turn(agyFixture('max-tokens'));
+  assert.equal(cut.status, 1);
+  assert.equal(cut.error?.message, 'Antigravity stopped before finishing (max_tokens).');
+  assert.equal(cut.finalMessage, 'Handled the requested task.');
+  assert.equal(cut.agy.numTurns, 1);
+  const cutWrite = await turn(agyFixture('max-tokens'), { role: 'implementer' });
+  assert.equal(
+    cutWrite.error?.message,
+    'Antigravity stopped before finishing (max_tokens); the working tree may be incomplete.',
+  );
+
+  // A server that goes silent is stopped, and the failure says for how long.
+  const silent = agyFixture('interruptible');
+  const stalled = await turn(silent, {
+    env: { ...silent.env, [TURN_INACTIVITY_TIMEOUT_ENV]: '400' },
+  });
+  assert.equal(stalled.status, 1);
+  assert.equal(stalled.error?.message, 'Antigravity produced no output for 400 ms and was stopped');
+
+  const missing = await turn(agyFixture(), { binary: path.join(makeTempDir(), 'no-such-agy') });
   assert.equal(missing.status, 1);
   assert.match(missing.error?.message ?? '', /^Antigravity could not start /);
 });

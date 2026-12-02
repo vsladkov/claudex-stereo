@@ -2,8 +2,7 @@
 
 Claude Code plugin pairing Claude with the OpenAI Codex CLI: Claude plans and
 builds, Codex challenges the plan and gates the diff (`/stereo:*` commands).
-Google's Antigravity CLI (`agy`) is an optional third runtime for the read-only
-roles.
+Google's Antigravity CLI (`agy`) is an optional third runtime for every role.
 Published at
 github.com/vsladkov/claudex-stereo with the site at claudex-stereo.com;
 development is dogfooded — the plugin under development is also the tool in use.
@@ -30,10 +29,14 @@ models → runtime → jobs → render/workflows → cli/hooks` (models, runtime
     point whose transport client is injected by `scripts/app-server-broker.ts`,
     so `broker/` never imports upward. `transport/headless-cli.ts` runs one
     headless CLI child per turn (stdin text, one JSON event per stdout line,
-    the timers, the group kill); `transport/claude-cli.ts` (`claude -p`) and
-    `transport/agy-cli.ts` (`agy`, stream-json in and out) are thin wrappers
-    over it. `runtime/claude-runner.ts` and `runtime/agy-runner.ts` turn a role
-    request into flags, files, and a turn result.
+    the timers, the group kill), and `transport/claude-cli.ts` (`claude -p`)
+    is a thin wrapper over it. `transport/agy-acp.ts` is the Antigravity
+    transport: `agy acp`, one Agent Client Protocol server per turn (JSON-RPC
+    over stdio, requests in both directions), whose child shares the headless
+    transport's group kill and signal-path stop. `runtime/claude-runner.ts`
+    and `runtime/agy-runner.ts` turn a role request into a turn result;
+    `runtime/agy-permissions.ts` decides each call an Antigravity run asks
+    about, and `shared/json-schema.ts` checks its structured answer.
   - Models: `models/model-table.ts` is the one table of model versions for
     every runtime (one row per version, with its default effort and, where it
     lacks a tier, the efforts it takes); its Claude rows are the models Claude
@@ -183,15 +186,16 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
 - Set `STEREO_KEEP_TEST_TMP=1` to retain test temp directories for debugging;
   otherwise each test process removes the directories it created at exit.
 - A Claude run keeps its agents file in a `stereo-claude-*` directory under the
-  system temp directory, an Antigravity run its settings, schema, and log in a
+  system temp directory, an Antigravity run its log in a
   `stereo-agy-*` one, and each removes it when it ends; nothing sweeps one a
   killed run left. A test that kills a worker outright (SIGKILL) removes it
   with `removeFakeClaudeRunDirs` (`tests/fake-claude-fixture.ts`) or
   `removeFakeAgyRunDirs` (`tests/fake-agy-fixture.ts`), so a full run leaves
   no `stereo-*` directory behind.
 - The fake `agy` has not been run on Windows: `agy-runner.test.ts` and
-  `runtime-agy.test.ts` are out of the Windows lane, and the Antigravity
-  runtime is untested there.
+  `runtime-agy.test.ts` are out of the Windows lane, the transport tests in
+  `agy-acp.test.ts` skip there, and the Antigravity runtime is untested
+  there.
 
 ## Plugin surface authoring
 
@@ -219,40 +223,54 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
   other key is refused) the task dry run prints as `launchArgs`; `cli/usage.ts`
   documents both. Where a run works is no part of it: an isolated launch passes
   `--cwd` and `--workspace` on the command line beside the file.
-- An Antigravity role (`agy:` selection) is a companion job too: one headless
-  `agy` run with the prompt as a stream-json `user` event on stdin, and the
-  role definition from `roles/<role>.md` opening a fresh conversation (the CLI
-  has no system-prompt flag; a resume sends the brief alone). The rules of a
-  role file that name tools sit between `<!-- runtime-tools -->` markers, first
-  in its rule list: Claude gets them as written, and Antigravity gets
-  `agyToolRules` (`runtime/agy-runner.ts`) in their place. `--allow` and
-  `--sandbox` are refused before any job. The implementer runs with
-  `AGY_IMPLEMENTER_SETTINGS` and the CLI's `--sandbox`: its file tools write
-  only inside the working directory and temp, every command is allowed (a
-  command rule matches a prefix, so `command(npm)` also runs
-  `npm test && anything`: a narrower grant confines nothing), and the sandbox
-  cuts the shell's network but not what a command writes. Its edits
-  (`write_file`, `edit_file`) and commands (`run_command`, the exit code read
-  from the tool's output) are recorded like a Claude implementer's. A
-  read-only role's containment is the run's own `--settings` file,
-  which denies every permission action but reading files (`AGY_READ_ONLY_DENY`:
-  writes, commands, MCP tools, URL access), so the user's own allow rules never
-  apply inside a role (the CLI's built-in web search has no permission action
-  and stays available): an explicit deny is reported
-  to the model and the run goes on, while a call the CLI would have to ask
-  about ends a headless run with no answer (`denied_actions`), which the
-  runner fails. Since the role cannot run git, the companion supplies the
-  evidence: a review gets its whole target diff, inline up to
-  `DEFAULT_INLINE_DIFF_MAX_BYTES` and above that as `review-target.diff`
-  beside the run's settings (`collectAgyReviewInput`, `workflows/review.ts`),
-  and every other run is handed `working-tree.md` there (`describeWorkingTree`,
-  `platform/git.ts`: status, diffs, untracked files, recent commits), a fresh
-  one on each resume; it is absent only outside a
-  repository, and a git failure inside one stops the run before it starts. `--mode plan` is not containment (it neither blocks writes nor
-  leaves the role's behaviour alone). The CLI has no login check (setup reads the quota with
-  `agy usage`, and a failure there is the nearest signal) and no way to
-  turn off the user's own plugins, hooks, rules, or MCP servers (they load;
-  the deny list is what keeps their tools from running).
+- An Antigravity role (`agy:` selection) is a companion job too: one `agy acp`
+  session (`runtime/agy-runner.ts`). Model quality is the constraint on every
+  change there: the run is the unmodified Antigravity harness, with the role
+  definition from `roles/<role>.md` passed as
+  `_meta.antigravity.systemPrompt.append` on `session/new` (never the
+  override field the CLI also has; a resume opens the session with
+  `session/resume` and sends the brief alone), default customizations left
+  on, and the model, effort (`thought_level`), and mode set through
+  `session/set_config_option`, whose answer the runner checks: a run never
+  goes on at another model or tier than asked. The rules of a role file that
+  name tools sit between `<!-- runtime-tools -->` markers, first in its rule
+  list: Claude gets them as written, and Antigravity gets `agyToolRules` in
+  their place. Antigravity's own state for roles is
+  `$CODEX_HOME/companion-state/agy-home` (`--gemini-dir`), apart from the
+  user's `~/.gemini`; the login still applies. The server asks before each
+  command and each write it may not make by itself
+  (`session/request_permission`), and `decideAgyPermission`
+  (`runtime/agy-permissions.ts`) answers: a read-only role gets read-only git
+  (`readOnlyGitRefusal`: the command is split into the words a shell would
+  run, `splitPlainCommand`, and each option must be on its subcommand's
+  list, so nothing that writes a file or runs a program gets through by a
+  quote, an abbreviation, or an expansion; add an option there, never a
+  pattern over the raw text) plus its `--allow` commands, matched exactly,
+  and no write; the implementer (mode `accept-edits`, the
+  CLI's `--sandbox`) gets any command and writes that land, links followed, inside its working
+  directory or temp; any other kind of call is refused. This is a decision, not
+  containment: the server runs commands and writes itself even when a client
+  offers `fs` and `terminal` handling, the sandbox cuts the shell's network
+  but not what a command writes, and the built-in web search asks nothing.
+  A refusal ends the model's turn with no answer, so the runner sends a
+  follow-up prompt naming what stays refused (`MAX_REFUSAL_FOLLOW_UPS`), and
+  fails the job only when the role keeps asking after those. The answer is
+  the text after the last tool call (the server streams what the model
+  writes between calls in the same events); a turn that leaves none is asked
+  for it once (`MAX_ANSWER_FOLLOW_UPS`). The protocol has no output schema:
+  the brief carries it (`agySchemaInstruction`), and the runner validates
+  the answer and asks again (`MAX_SCHEMA_FOLLOW_UPS`), then fails the turn;
+  a schema with a constraint `shared/json-schema.ts` does not enforce is
+  refused before any job (`assertAgySchemaCheckable`), and
+  `tests/agy-permissions.test.ts` holds the files under `schemas/` to that
+  subset. The three follow-ups
+  share one loop and count apart, and a prompt that stops for any reason
+  but `end_turn` fails the turn. Edits
+  (`write_file`, `edit_file`) and commands (`run_command`, `exit_code` from
+  the tool's output) are recorded like a Claude implementer's. `--allow` is
+  refused for the Antigravity implementer and `--sandbox` for every
+  Antigravity role, before any job. The CLI has no login check (setup reads
+  the quota with `agy usage`, and a failure there is the nearest signal).
 - Never `cd` before a companion invocation: the CLI resolves its workspace
   from the process cwd, so a stray `cd` runs the job against the wrong
   workspace and strands a broker there.
@@ -347,7 +365,7 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
   from an unrelated process by `HEADLESS_CHILD_MARKERS` (`platform/process.ts`):
   the `--permission-prompts` flag of a Claude role, or the `stereo-agy-` temp
   directory an Antigravity run names in `--log-file`.
-- Claude sessions, Antigravity conversations, and Codex threads share one
+- Claude sessions, Antigravity sessions, and Codex threads share one
   reservation lock
   (`acquireThreadReservation`, `runtime/reservations.ts`), so one run drives a
   thread or session at a time. Only companion CLI processes hold locks and

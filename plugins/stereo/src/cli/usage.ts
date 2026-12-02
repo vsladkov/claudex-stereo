@@ -22,7 +22,7 @@ export function printUsage(): void {
       '  node scripts/codex-companion.ts worktree remove --main <mainRoot> --path <worktreePath> [--json]',
       'Efforts: Codex none|minimal|low|medium|high|xhigh|max|ultra; Claude and Antigravity low|medium|high|xhigh|max.',
       'Common flags: --cwd <dir> (job working directory), --workspace <dir> (durable-state key), --json; -m is short for --model.',
-      'Roles: --role implementer needs --write, which no other role takes; a claude: or agy: model needs --role, and a role without --model runs its default; --allow and --sandbox apply to Claude runs only (an agy: implementer runs any command under the Antigravity sandbox).',
+      'Roles: --role implementer needs --write, which no other role takes; a claude: or agy: model needs --role, and a role without --model runs its default; --allow grants a command to a Claude role or a read-only agy: role, and --sandbox applies to Claude runs only (an agy: implementer runs any command under the Antigravity sandbox).',
       "Resume: --thread <id> runs the --model and --role given (task without --model: Codex's own model; plan-review: its role default); the thread's job must have run that role on that runtime. --resume-last continues the last rescue run (Codex, no --role).",
       'Dry runs: task and plan-review --dry-run run the launch checks and print { ok, runtime, selection, model, effort, role } (task adds sandbox and launchArgs) without a job or a spawn.',
       'task --launch-args-file <path>: a recorded launch as JSON (selection, effort, role, allowRules, sandbox); flags on the command line win, and --cwd and --workspace are passed beside it.',

@@ -116,6 +116,29 @@ function installExitHook(): void {
   });
 }
 
+// A long-lived child of another transport (the Antigravity protocol server)
+// joins the same set, so the exit hook and the signal path stop it too.
+export function trackHeadlessChild(child: ChildProcess): void {
+  installExitHook();
+  liveChildren.add(child);
+}
+
+export function untrackHeadlessChild(child: ChildProcess): void {
+  liveChildren.delete(child);
+}
+
+// Stops a running child and its process group at once.
+export function killHeadlessChild(child: ChildProcess): void {
+  killChild(child, 'SIGKILL');
+}
+
+// Whatever an exited child left running in its group dies with it. Call it
+// once, from the child's `exit` event: later the reaped leader's pid (and so
+// its group id) may already name another process group.
+export function killLeftoverHeadlessGroup(pid: number): void {
+  signalProcessGroup({ pid, isRunning: () => false }, 'SIGKILL');
+}
+
 // Called from signal handlers, which re-raise the signal as soon as they
 // return: a deferred SIGKILL would never run, so the grace is waited out
 // synchronously and the kill is unconditional (on POSIX it still reaches the

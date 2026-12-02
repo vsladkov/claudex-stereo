@@ -23,7 +23,7 @@ reads.
 | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `claude:session`              | Inline in the current Claude session (planner and reviewer roles only): no job, effort, thread, or pin  |
 | `claude:<family>[-<version>]` | A headless Claude Code session the companion runs as a job; families `opus`, `sonnet`, `haiku`, `fable` |
-| `agy:<family>[-<version>]`    | A headless Antigravity (`agy`) run the companion tracks as a job, for the read-only roles only          |
+| `agy:<family>[-<version>]`    | An Antigravity (`agy`) session the companion runs as a job; families from the account's model list      |
 | `codex:<family>[-<version>]`  | A Codex model family from the account's catalog (`codex:sol`), or one version of it (`codex:sol-6`)     |
 | `codex:<selection>` or bare   | Any other Codex-side model id or provider alias; the `codex:` prefix is optional                        |
 
@@ -48,30 +48,48 @@ account's `agy models` list holds (`/stereo:setup` prints them, for example `agy
 companion fetches that list at setup and at launch and refuses a selection it does not hold, or
 any `agy:` selection before the first fetch, as a launch error ("Launch errors").
 
-A read-only role (the planner, both reviewers, and the two reviews) runs read-only: file writes,
-shell commands (git included), MCP tools, and URL fetches are refused inside it, whatever the user's own Antigravity settings allow (only the CLI's built-in web
-search, which no rule governs, stays available), so the
-role reads with its own file tools and runs no verification command. The companion supplies what
-git would have: a review gets its whole target diff, in its brief or, over 256 KB, as a file the
-run is handed; every other role is handed a file with the working tree's state at that turn
-(status, staged and unstaged diffs, untracked files, recent commits), which is the delta an
-implementation reviewer judges. The role's own definition is the same `roles/<role>.md` text with
-its tool rules written for this runtime.
+The companion runs the role as one `agy acp` session, the CLI as an Agent Client Protocol
+server: the same harness, tools, and built-in instructions as the interactive CLI, on the model and
+effort the launch resolved, with the role's `roles/<role>.md` definition (its tool rules written
+for this runtime) appended to the CLI's own system prompt. The session's state lives in the
+plugin's own Antigravity directory, not the user's, and the user's login still applies.
+
+The CLI asks the companion before each shell command and each file write it may not make by
+itself, and the companion answers call by call. A read-only role (the planner, both reviewers, and
+the two reviews) is allowed read-only git inspection (`git status`, `diff`, `log`, `show`,
+`blame`, `ls-files`, `rev-parse`, `merge-base`, `describe`, and `branch` to list, each as one
+plain command with its ordinary inspection options and no pipe, redirect, chaining, or option
+that writes a file or runs a program) and the commands its `--allow` rules name, each matched
+exactly ("Verification grants"). Every
+other command, every file write, and every MCP tool or URL fetch the CLI asks about is refused;
+the CLI's built-in web search asks nothing and stays available. So an Antigravity reviewer
+inspects its target with git and runs its granted verification commands like a Claude reviewer.
+
+A refusal ends the model's turn where it stands. The companion then tells the role which calls
+stay refused and lets it finish, up to three times; the result lists them in
+`agy.deniedActions`, and a role that keeps asking after that fails the job naming the calls. A
+turn that ends without a final answer is asked for it once.
 
 The implementer (`--role implementer --write`, also as a tournament contestant) edits with the
-CLI's file tools, which write only inside its working directory and the temp directory, and has a
-shell under the CLI's own sandbox: its commands have no network, so a step that installs or
-downloads is one it cannot run ("Implementation preflight", implementer scan). Every command is
-allowed there, because the CLI's command rules match a prefix and would confine nothing; the
-sandbox does not confine what a command writes, so this implementer's shell is less contained
-than its file tools. Its job records its edits and every command with its exit code, as a Claude
-implementer's does ("Staged verification").
+CLI's file tools inside its working directory and the temp directory (a write anywhere else is
+refused) and runs any command under the CLI's own sandbox: its commands have no network, so a
+step that installs or downloads is one it cannot run ("Implementation preflight", implementer
+scan). The sandbox does not confine what a command writes, so this implementer's shell is less
+contained than its file tools. Its job records its edits and every command with its exit code, as
+a Claude implementer's does ("Staged verification").
 
-Pass an `agy:` role no `--allow` rule and no `--sandbox`: the companion refuses each before any
-job. A run in which the CLI refused a call it could not ask about reports no
-answer and fails the job naming the call. The result carries `agy.numTurns` and
-`agy.deniedActions` and no cost; the job's `threadId` is the conversation id, continued with
-`--thread <id>` like a Claude session, and the resume hint is `agy --conversation <id>`.
+Pass an Antigravity implementer no `--allow` rule and no `agy:` role `--sandbox`: the companion
+refuses each before any job. The CLI enforces no output schema in this mode, so the companion
+checks a structured answer (a review, a plan review, an implementation review) against the role's
+schema and asks again in the same session, up to twice, when it does not match; an answer that
+still does not match fails the job with what is wrong. A `task --output-schema` file that uses a
+constraint this check does not cover (anything beyond `type`, `enum`, `minLength`, `minimum`,
+`maximum`, `items`, `properties`, `required`, and a true or false `additionalProperties`) is
+refused as a launch error. The result
+carries `agy.numTurns` (the prompts the run sent: the brief plus any follow-up) and
+`agy.deniedActions` and no cost; the job's `threadId` is the session id, continued with
+`--thread <id>` like a Claude session. The session is not in the user's own Antigravity history,
+so no CLI command resumes it.
 
 Antigravity invocation note: wherever a command reports an Antigravity invocation — a round note
 or the final report — give the served model (`storedJob.model`) and the refused calls
@@ -83,12 +101,13 @@ A named Claude selection uses the same companion invocation as a Codex one, with
 `--model`. `task` takes
 `--role <planner|implementer|plan-reviewer|implementation-reviewer|reviewer|adversarial-reviewer>`
 on every runtime: with a Claude or an Antigravity selection it names the role definition the run
-is given (the session's system prompt on Claude, the opening of the conversation on Antigravity),
+is given (the session's system prompt on Claude, appended to the CLI's own on Antigravity),
 and with a Codex selection it marks a role run, which resolves the role's effort ("Effort") and
 labels the job by its role. `plan-review` implies its role. On every runtime
 `--role implementer` needs `--write` and every other role rejects it. `--allow 'Bash(<command>)'`
-(repeatable) grants one more command to a Claude role for that run ("Verification grants");
-`--allow` and `--sandbox` are refused with a Codex or an Antigravity selection.
+(repeatable) grants one more command to a Claude role or a read-only Antigravity role for that
+run ("Verification grants"); `--allow` is refused with a Codex selection or an Antigravity
+implementer, and `--sandbox` with any Codex or Antigravity selection.
 
 The companion runs a Claude role as one `claude -p` session in the job's working directory (the
 isolated worktree when `--cwd` names one). Every shell command the role runs starts at that
@@ -106,9 +125,9 @@ Claude invocation note: wherever a command reports a Claude invocation — a rou
 comparison row, or the final report — give the served model (`storedJob.model`), the cost
 (`storedJob.result.claude.costUsd`), and the denials (`storedJob.result.claude.permissionDenials`,
 each `{tool, target}`), each when present. A resume hint names `codex resume <id>` for a Codex
-thread and `claude --resume <id>` for a Claude session.
+thread and `claude --resume <id>` for a Claude session; an Antigravity session has none.
 
-The job's `threadId` is the Codex thread, the Claude session, or the Antigravity conversation id.
+The job's `threadId` is the Codex thread, the Claude session, or the Antigravity session id.
 Continuation is `--thread <id>` on every runtime (`task --thread <id>`, `plan-review --thread <id> --round <n>`): it resumes that
 thread or session with its context, so later rounds send the compact round message, never the
 full brief again. `--thread` only names the thread: a resume passes the role's pinned selection

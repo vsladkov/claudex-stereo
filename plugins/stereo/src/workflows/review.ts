@@ -2,14 +2,7 @@ import path from 'node:path';
 
 import { readOutputSchema, runAppServerReview } from '../runtime/index.ts';
 import type { ProgressReporter } from '../runtime/index.ts';
-import {
-  collectReviewContext,
-  collectReviewDiff,
-  DEFAULT_INLINE_DIFF_MAX_BYTES,
-  ensureGitRepository,
-  resolveReviewTarget,
-} from '../platform/git.ts';
-import type { AgyRunFile } from '../runtime/agy-runner.ts';
+import { collectReviewContext, ensureGitRepository, resolveReviewTarget } from '../platform/git.ts';
 import type { ReviewContext, ReviewTarget } from '../platform/git.ts';
 import type { ReviewTarget as NativeReviewTarget } from '../protocol/app-server.ts';
 import { loadPromptTemplate, interpolateTemplate } from '../shared/prompts.ts';
@@ -112,34 +105,6 @@ export interface ReviewRunRequest {
   onProgress?: ProgressReporter | null;
 }
 
-// An Antigravity reviewer cannot run git, so it is given the whole target
-// diff: in its brief when that fits, else as a file beside the run's settings,
-// with the brief's summary pointing at it. The measure stops at the limit, so
-// choosing is cheap whatever the diff's size.
-const AGY_REVIEW_TARGET_FILE = 'review-target.diff';
-const AGY_LARGE_TARGET_GUIDANCE =
-  'The repository context below is a lightweight summary. The complete target diff is in the review-target file your operating rules name: read all of it before finalizing findings.';
-
-function collectAgyReviewInput(
-  cwd: string,
-  target: ReviewTarget,
-): { context: ReviewContext; files: AgyRunFile[] } {
-  const summary = collectReviewContext(cwd, target, { includeDiff: false });
-  if (summary.diffBytes <= DEFAULT_INLINE_DIFF_MAX_BYTES) {
-    return { context: collectReviewContext(cwd, target, { includeDiff: true }), files: [] };
-  }
-  return {
-    context: { ...summary, collectionGuidance: AGY_LARGE_TARGET_GUIDANCE },
-    files: [
-      {
-        name: AGY_REVIEW_TARGET_FILE,
-        content: collectReviewDiff(cwd, target),
-        note: `The complete ${target.label} of this review`,
-      },
-    ],
-  };
-}
-
 export async function executeReviewRun(request: ReviewRunRequest): Promise<CompanionExecution> {
   // The CLI checked the runtime's availability before the job existed.
   const runtime = jobRuntime(request);
@@ -204,8 +169,7 @@ export async function executeReviewRun(request: ReviewRunRequest): Promise<Compa
     };
   }
 
-  const agyInput = runtime === 'agy' ? collectAgyReviewInput(request.cwd, target) : null;
-  const context = agyInput?.context ?? collectReviewContext(request.cwd, target);
+  const context = collectReviewContext(request.cwd, target);
   const prompt = buildReviewPrompt(
     context,
     focusText,
@@ -221,8 +185,6 @@ export async function executeReviewRun(request: ReviewRunRequest): Promise<Compa
     onProgress: request.onProgress,
     jobId: request.jobId,
     codex: { sandbox: 'read-only', brokerCwd: request.workspaceRoot ?? null },
-    // The review supplies its own target: in the brief, or as a file.
-    agy: { workingTree: false, files: agyInput?.files ?? [] },
   });
   const parsed = parseTurnOutput(result);
   const payload = {

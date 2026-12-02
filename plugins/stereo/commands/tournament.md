@@ -16,8 +16,8 @@ Run one stored plan through independent contestants (Claude, Codex, or Antigravi
 worktrees. Every contestant, whichever runtime it selects, runs as a concurrent detached companion
 job. Wherever this command says "a Claude contestant", an Antigravity (`agy:`) contestant is meant
 too: both run the implementer role definition on this host and return its four-label report. The
-two differences are that an Antigravity contestant takes no `--allow` rule ("Antigravity roles")
-and that its note is the Antigravity invocation note, not the Claude one. The main
+two differences are that an Antigravity contestant takes no `--allow` rule ("Antigravity roles":
+it runs any command) and that its note is the Antigravity invocation note, not the Claude one. The main
 Claude session owns preflight, containment, evidence collection, independent reviews, winner
 selection, hand-back, cleanup, and final verification.
 

@@ -1140,9 +1140,11 @@ implementer pin their versions and move only when a release changes them.
 
 An `agy:` selection runs a role on a Gemini model through Google's Antigravity CLI (`agy`), the
 third runtime beside Claude Code and Codex. It needs `agy` 1.5.22 or later on `PATH`, signed in
-once interactively (run `agy`); the plugin starts the unmodified CLI in its headless mode, one
-process per turn, which [Antigravity's terms](https://antigravity.google/terms) permit for other
-harnesses.
+once interactively (run `agy`). The plugin starts the unmodified CLI as an Agent Client Protocol
+server (`agy acp`), one process per turn, which
+[Antigravity's terms](https://antigravity.google/terms) permit for other harnesses: the model runs
+in Antigravity's own harness, with its tools and built-in instructions, and the role's definition
+is appended to the CLI's system prompt, never put in its place.
 
 ```bash
 /stereo:plan --plan-reviewer agy:hydrogen add rate limiting to the API
@@ -1159,34 +1161,40 @@ Gemini 4 Hydrogen and Gemini 4 Neon run at `high`, which is also Google's defaul
 top tier costs more than twice the output tokens for two or three benchmark points. Any other
 model runs at `xhigh`, or its highest tier below that.
 
-Antigravity runs every role. The implementer and a tournament contestant edit with the CLI's file
-tools, which write only inside the working directory and the temp directory, and build and test
-with a shell under the CLI's own sandbox. That sandbox cuts the shell's network, so a plan step
-that installs or downloads stays with you, but it does not confine what a command writes: the
-shell is less contained than a Codex implementer's sandbox. The job records every edit and every
-command with its exit code, so its results are checked like a Claude implementer's.
+Antigravity runs every role. The CLI asks the plugin before each shell command and each file
+write it may not make by itself, and the plugin answers call by call.
 
-The read-only roles (the planner, both reviewers, and the two reviews) are contained by settings passed for that run alone,
-which refuse file writes, shell commands (git included), MCP tools, and URL fetches, whatever your
-own Antigravity settings allow, so a role reads the repository with
-the CLI's own file tools and cannot run a verification command; `--allow` and `--sandbox` do not
-apply. The companion hands it what git would have shown: a review gets its whole target diff, in
-its brief or as a file when it is over 256 KB, and any other role gets a file with the working
-tree's status, uncommitted changes, and recent commits at that turn. Older history and blame are
-out of its reach. Jobs
-behave like the other runtimes' (`/stereo:status`, `/stereo:result`, `/stereo:cancel`, resume by
-`--thread`), and a result names the model, its token usage, and
-`agy --conversation <id>` to continue in the CLI. Three limits are worth knowing:
+The implementer and a tournament contestant edit with the CLI's file tools inside the working
+directory and the temp directory (a write anywhere else is refused), and build and test with a
+shell under the CLI's own sandbox. That sandbox cuts the shell's network, so a plan step that
+installs or downloads stays with you, but it does not confine what a command writes: the shell is
+less contained than a Codex implementer's sandbox. The job records every edit and every command
+with its exit code, so its results are checked like a Claude implementer's.
+
+The read-only roles (the planner, both reviewers, and the two reviews) are allowed read-only git
+inspection (`git status`, `diff`, `log`, `show`, `blame`, and the like, each as one plain command
+with ordinary inspection options, under your own git configuration) and the
+verification commands granted for that run (`--allow`, as for a Claude reviewer), each matched
+exactly. Any other command, any file write, and any MCP tool or URL fetch the CLI asks about is
+refused. A refusal ends the model's turn, so the plugin then tells the role what stays refused
+and lets it finish; the result lists the refused calls. Jobs behave like the other runtimes'
+(`/stereo:status`, `/stereo:result`, `/stereo:cancel`, resume by `--thread`), and a result names
+the model and its token usage. Five limits are worth knowing:
 
 - The CLI reports no cost, so none is shown.
 - It has no command that reports its login. `/stereo:setup` shows the account's quota from
   `agy usage` and says so when that cannot be read, which usually means the CLI is not signed in;
   a run that is not signed in still fails as a job with the CLI's own error instead of being
   refused up front.
-- A run has no flag that turns off your own Antigravity plugins, hooks, rules, or MCP servers, so
-  they still load inside a role; the run's settings only refuse what a role may not do (writes,
-  commands, MCP tool calls, URL fetches). The CLI's built-in web search has no permission to
-  refuse, so a role can still search the web.
+- A role's sessions live in the plugin's own Antigravity directory
+  (`$CODEX_HOME/companion-state/agy-home`), apart from your `~/.gemini`: they are not in your own
+  conversation list, and `agy` has no command that continues one.
+- The CLI enforces no output schema in this mode. The plugin checks a review's answer against its
+  schema and asks again in the same session, up to twice, when it does not match; an answer that
+  still does not match fails the job.
+- The CLI's built-in web search asks no permission, so a role can still search the web. The
+  per-call decisions are about what a role is asked to do, not a sandbox: an allowed command runs
+  with your own rights.
 
 ### Effort rules
 

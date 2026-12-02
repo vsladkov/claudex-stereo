@@ -198,8 +198,7 @@ export function assertSameRoleResume(
   if (!owner || !threadId || !ownerRole || ownerRole === role) {
     return;
   }
-  const noun =
-    owner.runtime === 'claude' ? 'Session' : owner.runtime === 'agy' ? 'Conversation' : 'Thread';
+  const noun = owner.runtime === 'codex' ? 'Thread' : 'Session';
   throw new Error(
     role
       ? `${noun} ${threadId} belongs to ${ownerRole} job ${owner.job.id}; a role resumes only its own thread or session, so run the ${role} without --thread.`
@@ -469,11 +468,19 @@ async function executeClaudeTaskRun(
   });
 }
 
+// The command an `--allow` rule names: the text inside `Bash(...)`.
+function allowRuleCommand(rule: string): string {
+  return rule
+    .replace(/^Bash\(/, '')
+    .replace(/\)$/, '')
+    .trim();
+}
+
 // An Antigravity role turn: the same payload shape as a Claude one. A
-// read-only role touches no file and runs no command; the implementer's
-// edits and commands are recorded as a Claude implementer's are. Its
-// envelope carries the conversation's turn count and any call the CLI
-// refused. It resumes only the conversation --thread names.
+// read-only role touches no file; every role's commands, and the
+// implementer's edits, are recorded as a Claude run's are. Its envelope
+// carries the number of prompts the run sent and any call it refused. It
+// resumes only the session --thread names.
 async function executeAgyTaskRun(
   request: TaskRunRequest,
   threadCwd: string,
@@ -491,6 +498,8 @@ async function executeAgyTaskRun(
     outputSchema: request.outputSchema,
     onProgress: request.onProgress,
     jobId: request.jobId,
+    // A read-only role's granted commands, each the text inside `Bash(...)`.
+    agy: { allowedCommands: (request.allow ?? []).map(allowRuleCommand) },
   });
   return buildTaskExecution(request, taskMetadata, result, {
     ...captureCommandTail(result.commandExecutions),

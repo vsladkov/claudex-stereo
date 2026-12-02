@@ -628,11 +628,11 @@ function escapeMarkdownCell(value: unknown): string {
     .trim();
 }
 
-// Session wording per runtime: a Codex job resumes through the Codex CLI, a
-// Claude job through `claude --resume`, an Antigravity one through
-// `agy --conversation`.
+// Session wording per runtime: a Codex job resumes through the Codex CLI and
+// a Claude job through `claude --resume`; an Antigravity session resumes only
+// through the companion.
 function sessionLabel(runtime: CompanionRuntime | null | undefined): string {
-  return `${runtimeLabel(runtime)} ${runtime === 'agy' ? 'conversation' : 'session'} ID`;
+  return `${runtimeLabel(runtime)} session ID`;
 }
 
 function formatResumeLine(
@@ -642,8 +642,10 @@ function formatResumeLine(
   if (!threadId) {
     return null;
   }
+  // An Antigravity session lives in the plugin's own state directory: the
+  // user's CLI does not list it, so there is no command to offer.
   if (runtime === 'agy') {
-    return `Resume in Antigravity: agy --conversation ${threadId}`;
+    return null;
   }
   return runtime === 'claude'
     ? `Resume in Claude: claude --resume ${threadId}`

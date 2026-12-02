@@ -11,10 +11,10 @@ import {
 import type { AgyCatalog } from '../models/agy-models.ts';
 import { CODEX_CATALOG_TTL_MS, isCodexCatalogFresh } from '../models/catalog.ts';
 import { compareModelVersions } from '../models/model-table.ts';
-import { AGY_BINARY } from '../transport/agy-cli.ts';
+import { AGY_BINARY } from '../transport/agy-acp.ts';
 
-// The release the runner's flags were checked against (`--settings` for one
-// run, stream-json input, `--json-schema`).
+// The release the runner's protocol use was checked against (`agy acp` with
+// a private `--gemini-dir`, the system-prompt append, session resume).
 export const AGY_MIN_VERSION = '1.5.22';
 
 export interface AgyAvailability extends BinaryAvailability {

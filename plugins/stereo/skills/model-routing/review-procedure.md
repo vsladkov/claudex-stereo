@@ -26,7 +26,7 @@ verbatim.
 | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `claude:session`              | Inline in this conversation: no job, effort, thread, or background form                                 |
 | `claude:<family>[-<version>]` | A headless Claude Code session the companion runs as a job; families `opus`, `sonnet`, `haiku`, `fable` |
-| `agy:<family>[-<version>]`    | A headless Antigravity (`agy`) run the companion tracks as a job; families from the account's list      |
+| `agy:<family>[-<version>]`    | An Antigravity (`agy`) session the companion runs as a job; families from the account's model list      |
 | Anything else                 | A Codex selection — a catalog family or version (`codex:sol`, `codex:sol-6`), a raw id, or an alias     |
 
 The `codex:` prefix is optional; pass every selection to the companion unchanged. The companion

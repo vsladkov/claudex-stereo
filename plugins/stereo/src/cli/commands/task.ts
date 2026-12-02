@@ -13,6 +13,7 @@ import {
 } from '../../jobs/job-control.ts';
 import { settleJob } from '../../jobs/job-lifecycle.ts';
 import { runTrackedJob } from '../../jobs/tracked-jobs.ts';
+import { assertAgySchemaCheckable } from '../../runtime/agy-runner.ts';
 import { readOutputSchema } from '../../runtime/index.ts';
 import { assertSafeJobId, listJobs, loadState, STOP_GATE_ORIGIN } from '../../workspace/state.ts';
 import type { JobRecord } from '../../workspace/state.ts';
@@ -221,7 +222,7 @@ function buildTaskRequest({ role, allow, sandbox, ...request }: TaskRunRequest):
     ...(request.runtime === 'claude'
       ? { role: role ?? null, allow: allow ?? [], sandbox: Boolean(sandbox) }
       : request.runtime === 'agy'
-        ? { role: role ?? null }
+        ? { role: role ?? null, allow: allow ?? [] }
         : {}),
   };
 }
@@ -317,11 +318,14 @@ export async function handleTask(argv: string[]): Promise<void> {
   if (runtime === 'agy' && !role) {
     throw new Error(`An Antigravity selection needs --role. ${CLAUDE_ROLE_HINT}`);
   }
-  if (allow.length > 0 && runtime !== 'claude') {
+  if (allow.length > 0 && runtime === 'codex') {
     throw new Error(
-      runtime === 'agy'
-        ? '--allow grants permission rules to a Claude role; an Antigravity role takes none (its read-only roles run no command, and its implementer may run any).'
-        : '--allow grants permission rules to a Claude role; Codex runs in its own sandbox.',
+      '--allow grants permission rules to a Claude or an Antigravity role; Codex runs in its own sandbox.',
+    );
+  }
+  if (allow.length > 0 && runtime === 'agy' && roleWrites(role)) {
+    throw new Error(
+      '--allow grants commands to a read-only Antigravity role; its implementer may run any command.',
     );
   }
   for (const rule of allow) {
@@ -342,6 +346,9 @@ export async function handleTask(argv: string[]): Promise<void> {
     typeof options['output-schema'] === 'string'
       ? readUserFile(cwd, '--output-schema', options['output-schema'], readOutputSchema)
       : undefined;
+  if (runtime === 'agy' && outputSchema !== undefined) {
+    assertAgySchemaCheckable(outputSchema);
+  }
   // A dry run checks a --prompt-file but never waits on stdin for a prompt.
   const prompt =
     dryRun && !options['prompt-file']

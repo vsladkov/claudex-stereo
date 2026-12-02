@@ -9,7 +9,7 @@ import {
   readFakeAgyState,
   removeFakeAgyRunDirs,
 } from './fake-agy-fixture.ts';
-import { makeTempDir, run, waitFor } from './helpers.ts';
+import { makeTempDir, waitFor } from './helpers.ts';
 import {
   companion,
   errorOf,
@@ -56,8 +56,8 @@ test('a dry run needs a fetched model list; a launch fetches it, runs the role, 
   const state = readFakeAgyState(binDir);
   assert.equal(state.modelFetches, 1);
   // No effort flag and no stored default: the model's own default tier.
-  assert.equal(state.runs[0]?.effort, 'high');
-  assert.ok(state.runs[0]?.prompt.endsWith('Plan the change.'));
+  assert.equal(state.runs[0]?.config.thought_level, 'high');
+  assert.ok(state.runs[0]?.prompts[0]?.endsWith('Plan the change.'));
 
   const dry = companion(['task', '--dry-run', '--json', ...PLANNER, '--effort', 'low'], repo, env);
   assert.equal(dry.status, 0, dry.stderr);
@@ -103,11 +103,19 @@ test('reviews and plan reviews run on Antigravity with their schemas', () => {
   assert.equal(JSON.parse(planReview.stdout).result.verdict, 'needs-revision');
 
   const [reviewRun, planRun] = readFakeAgyState(binDir).runs;
-  assert.equal(reviewRun?.model, 'gemini-3.8-flash');
-  assert.equal(reviewRun?.effort, 'high', 'the highest tier the model lists below xhigh');
-  assert.ok((reviewRun?.jsonSchema?.properties as Record<string, unknown>).findings);
-  assert.equal(planRun?.effort, 'medium');
-  assert.ok((planRun?.jsonSchema?.properties as Record<string, unknown>).revision_instructions);
+  assert.equal(reviewRun?.config.model, 'gemini-3.8-flash');
+  assert.equal(
+    reviewRun?.config.thought_level,
+    'high',
+    'the highest tier the model lists below xhigh',
+  );
+  // The schema travels in the brief, and the companion checks the answer.
+  assert.match(reviewRun?.prompts[0] ?? '', /matches this JSON Schema[^\n]*\n\{[^\n]*"findings"/);
+  assert.equal(planRun?.config.thought_level, 'medium');
+  assert.match(
+    planRun?.prompts[0] ?? '',
+    /matches this JSON Schema[^\n]*\n\{[^\n]*"revision_instructions"/,
+  );
   assert.deepEqual(
     requireCompanionState(repo, env).jobs.map((job) => [job.runtime, job.title]),
     [
@@ -117,81 +125,53 @@ test('reviews and plan reviews run on Antigravity with their schemas', () => {
   );
 });
 
-test('a review is given its whole target diff: in the brief when it fits, else as a file', () => {
-  const { repo, env, binDir } = fixture();
-  const git = (...args: string[]) => {
-    const result = run('git', args, { cwd: repo });
-    assert.equal(result.status, 0, result.stderr);
-    return result.stdout.trim();
-  };
-  const base = git('rev-parse', '--abbrev-ref', 'HEAD');
-  const files = ['a.txt', 'b.txt', 'c.txt'];
-  for (const file of files) {
-    fs.writeFileSync(path.join(repo, file), `first ${file}\n`);
+test('a review of many files gets the summary and inspects the diff with its own read-only git', () => {
+  const { repo, env, binDir } = fixture('git-diff');
+  for (const file of ['a.txt', 'b.txt', 'c.txt']) {
+    fs.writeFileSync(path.join(repo, file), `changed ${file}\n`);
   }
-  git('add', '.');
-  git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'three files');
-  git('checkout', '-q', '-b', 'feature');
-  for (const file of files) {
-    fs.writeFileSync(path.join(repo, file), `second ${file}\n`);
-  }
+  // Three changed files: over the count any review is given inline. Like a
+  // Codex or a Claude reviewer, this one is told to read the diff itself.
+  const review = companion(['review', '--json', '--model', 'agy:hydrogen'], repo, env);
+  assert.equal(review.status, 0, review.stderr);
+  const [reviewRun] = readFakeAgyState(binDir).runs;
+  assert.match(
+    reviewRun?.prompts[0] ?? '',
+    /lightweight summary\. Inspect the target diff yourself with read-only git commands/,
+  );
+  assert.deepEqual(reviewRun?.permissions, [{ call: 'git diff', allowed: true }]);
+  assert.equal(reviewRun?.config.mode, 'default');
+  assert.equal(reviewRun?.flags.sandbox, undefined);
+});
 
-  // Three changed files: over the count a Codex or Claude review is given
-  // inline, since those reviewers can run git and this one cannot.
-  const workingTree = companion(['review', '--json', '--model', 'agy:hydrogen'], repo, env);
-  assert.equal(workingTree.status, 0, workingTree.stderr);
-  const [treeRun] = readFakeAgyState(binDir).runs;
-  for (const file of files) {
-    assert.ok(treeRun?.prompt.includes(`+second ${file}`), file);
-  }
-  assert.match(treeRun?.prompt ?? '', /Use the repository context below as primary evidence\./);
-  assert.doesNotMatch(treeRun?.prompt ?? '', /lightweight summary|read-only git commands before/);
-  // The brief carries the target, so the run is handed no working-tree file.
-  assert.equal(treeRun?.workingTree, null);
-
-  git('add', '.');
-  git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'second');
-  const branch = companion(
-    ['adversarial-review', '--json', '--model', 'agy:hydrogen', '--base', base],
+test('a read-only role runs a command it was granted, and is refused any other', () => {
+  const { repo, env, binDir } = fixture('granted-command');
+  const reviewer = ['--role', 'implementation-reviewer', '--model', 'agy:hydrogen'];
+  const granted = companion(
+    ['task', '--json', ...reviewer, '--allow', 'Bash(npm test)', 'Review it.'],
     repo,
     env,
   );
-  assert.equal(branch.status, 0, branch.stderr);
-  const branchRun = readFakeAgyState(binDir).runs[1];
-  for (const file of files) {
-    assert.ok(branchRun?.prompt.includes(`+second ${file}`), file);
-  }
-
-  // A diff the brief cannot hold is handed over as a file, on either target:
-  // the brief keeps its summary and points at the file.
-  fs.writeFileSync(path.join(repo, 'a.txt'), `${'x'.repeat(70)}\n`.repeat(4000));
-  const large = companion(['review', '--json', '--model', 'agy:hydrogen'], repo, env);
-  assert.equal(large.status, 0, large.stderr);
-  const largeRun = readFakeAgyState(binDir).runs[2];
-  const largeDir = path.dirname(String(largeRun?.flags.settings));
-  assert.ok(
-    largeRun?.prompt.includes(
-      `The complete working tree diff of this review is in ${path.join(largeDir, 'review-target.diff')}. Read that file instead.`,
-    ),
-  );
-  assert.match(largeRun?.prompt ?? '', /The complete target diff is in the review-target file/);
-  assert.doesNotMatch(largeRun?.prompt ?? '', /read-only git commands before|x{70}/);
-  const largeDiff = largeRun?.files['review-target.diff'] ?? '';
-  assert.match(largeDiff, /## Unstaged Diff\n\n/);
-  assert.ok(largeDiff.includes(`+${'x'.repeat(70)}`));
-  assert.ok(Buffer.byteLength(largeDiff) > 256 * 1024);
-
-  git('add', '.');
-  git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'large');
-  const largeBranch = companion(
-    ['review', '--json', '--model', 'agy:hydrogen', '--base', base],
+  assert.equal(granted.status, 0, granted.stderr);
+  assert.deepEqual(JSON.parse(granted.stdout).agy, { numTurns: 1, deniedActions: [] });
+  // The dry run prints the grant back for a launch-args file.
+  const dry = companion(
+    ['task', '--dry-run', '--json', ...reviewer, '--allow', 'Bash(npm test)'],
     repo,
     env,
   );
-  assert.equal(largeBranch.status, 0, largeBranch.stderr);
-  const branchFile = readFakeAgyState(binDir).runs[3]?.files['review-target.diff'] ?? '';
-  assert.match(branchFile, /^## Branch Diff\n\n/);
-  assert.ok(branchFile.includes(`+${'x'.repeat(70)}`));
+  assert.deepEqual(JSON.parse(dry.stdout).launchArgs.allowRules, ['Bash(npm test)']);
+
+  // Without the grant the same call is refused; the role is told and finishes.
+  const ungranted = companion(['task', '--json', ...reviewer, 'Review it.'], repo, env);
+  assert.equal(ungranted.status, 0, ungranted.stderr);
+  const payload = JSON.parse(ungranted.stdout);
+  assert.deepEqual(payload.agy, { numTurns: 2, deniedActions: ['npm test'] });
+  assert.equal(payload.rawOutput, 'Continued without the refused call.');
+  assert.deepEqual(
+    readFakeAgyState(binDir).runs.map((entry) => entry.permissions),
+    [[{ call: 'npm test', allowed: true }], [{ call: 'npm test', allowed: false }]],
+  );
 });
 
 test('launches the runtime cannot run are refused before any job record', () => {
@@ -214,12 +194,16 @@ test('launches the runtime cannot run are refused before any job record', () => 
         'Bash(npm:*)',
         'x',
       ],
-      /an Antigravity role takes none \(its read-only roles run no command, and its implementer may run any\)\.$/,
+      /^--allow grants commands to a read-only Antigravity role; its implementer may run any command\.$/,
     ],
     [['--model', 'agy:hydrogen', 'x'], /^An Antigravity selection needs --role\. /],
     [
-      [...PLANNER, '--allow', 'Bash(npm test)', 'x'],
-      /^--allow grants permission rules to a Claude role; an Antigravity role takes none /,
+      [...PLANNER, '--allow', 'Bash(npm test && rm -rf x)', 'x'],
+      /^Unsupported --allow rule "Bash\(npm test && rm -rf x\)": the command contains "&"/,
+    ],
+    [
+      [...PLANNER, '--allow', 'Bash(npm:*)', 'x'],
+      /a wildcard would let the read-only planner run commands beyond the one named/,
     ],
     [
       [...PLANNER, '--sandbox', 'x'],
@@ -236,6 +220,19 @@ test('launches the runtime cannot run are refused before any job record', () => 
     ],
     [['--model', 'agy:hydrogen', '--resume-last'], /^--resume-last takes no --role or claude:/],
   ];
+  // A schema with a constraint the companion's own check would skip: nothing
+  // else enforces a schema on this runtime, so the launch is refused.
+  fs.writeFileSync(
+    path.join(repo, 'strict.schema.json'),
+    JSON.stringify({
+      type: 'object',
+      properties: { code: { type: 'string', pattern: '^[A-Z]+$' } },
+    }),
+  );
+  refused.push([
+    [...PLANNER, '--output-schema', 'strict.schema.json', 'x'],
+    /^An Antigravity run cannot check this output schema: pattern at \$\.code\. It checks type, enum /,
+  ]);
   for (const [args, message] of refused) {
     const result = companion(['task', '--json', ...args], repo, env);
     assert.equal(result.status, 1, args.join(' '));
@@ -245,7 +242,7 @@ test('launches the runtime cannot run are refused before any job record', () => 
   assert.deepEqual(readFakeAgyState(binDir).runs, []);
 });
 
-test('a conversation resumes only as its role and on its runtime, and status names how', () => {
+test('a session resumes only as its role and on its runtime, and status names it', () => {
   const { repo, env, binDir } = fixture();
   const first = companion(['task', '--json', ...PLANNER, 'Plan the change.'], repo, env);
   assert.equal(first.status, 0, first.stderr);
@@ -257,10 +254,13 @@ test('a conversation resumes only as its role and on its runtime, and status nam
     env,
   );
   assert.equal(resumed.status, 0, resumed.stderr);
-  assert.equal(JSON.parse(resumed.stdout).rawOutput, 'Resumed the prior conversation.');
+  assert.equal(JSON.parse(resumed.stdout).rawOutput, 'Resumed the prior session.');
   const second = readFakeAgyState(binDir).runs[1];
-  assert.equal(second?.conversation, conversation);
-  assert.match(second?.prompt ?? '', /working-tree\.md\.\n\n---\n\nContinue\.$/);
+  assert.equal(second?.session, conversation);
+  assert.equal(second?.resumed, true);
+  // The session holds the role already: the resume sends the brief alone.
+  assert.equal(second?.systemPrompt, null);
+  assert.deepEqual(second?.prompts, ['Continue.']);
 
   const [jobId] = requireCompanionState(repo, env).jobs.map((job) => job.id);
   const otherRole = companion(
@@ -279,10 +279,7 @@ test('a conversation resumes only as its role and on its runtime, and status nam
     env,
   );
   assert.equal(otherRole.status, 1);
-  assert.match(
-    errorOf(otherRole),
-    new RegExp(`^Conversation ${conversation} belongs to planner job`),
-  );
+  assert.match(errorOf(otherRole), new RegExp(`^Session ${conversation} belongs to planner job`));
   const otherRuntime = companion(
     [
       'task',
@@ -309,23 +306,32 @@ test('a conversation resumes only as its role and on its runtime, and status nam
   const status = companion(['status', jobId as string], repo, env);
   assert.equal(status.status, 0, status.stderr);
   assert.match(status.stdout, /\| Antigravity Task\n/);
-  assert.match(status.stdout, new RegExp(`Antigravity conversation ID: ${conversation}\n`));
-  assert.match(
-    status.stdout,
-    new RegExp(`Resume in Antigravity: agy --conversation ${conversation}\n`),
-  );
+  assert.match(status.stdout, new RegExp(`Antigravity session ID: ${conversation}\n`));
+  // The session lives in the plugin's own Antigravity state: the user's CLI
+  // does not list it, so no CLI resume command is offered.
+  assert.doesNotMatch(status.stdout, /Resume in/);
   assert.doesNotMatch(status.stdout, /Cost:/);
 });
 
-test('a run the CLI answers without output is a failed job that names the refused call', () => {
-  const { repo, env } = fixture('denied');
+test('a run that gives no answer is a failed job that says why', () => {
+  const { repo, env } = fixture('empty-response');
   const result = companion(['task', '--json', ...PLANNER, 'Plan the change.'], repo, env);
   assert.equal(result.status, 1);
   const [job] = requireCompanionState(repo, env).jobs;
   assert.equal(job?.status, 'failed');
+  assert.equal(job?.errorMessage, 'Antigravity run reported no answer.');
+
+  // An implementer that keeps asking for a write outside its directory.
+  const stubborn = fixture('keeps-refusing');
+  const failed = companion(
+    ['task', '--json', '--role', 'implementer', '--write', '--model', 'agy:hydrogen', 'Build it.'],
+    stubborn.repo,
+    stubborn.env,
+  );
+  assert.equal(failed.status, 1);
   assert.equal(
-    job?.errorMessage,
-    'Antigravity refused a tool call it could not ask about (command) and reported no answer.',
+    requireCompanionState(stubborn.repo, stubborn.env).jobs[0]?.errorMessage,
+    'Antigravity kept asking for calls it was refused (/etc/stereo-outside.txt) and did not finish; the working tree may be incomplete.',
   );
 });
 
@@ -448,8 +454,8 @@ test('config stores agy defaults for any role, and setup lists the runtime and i
   const planReview = companion(['plan-review', '--json', 'Review the plan'], repo, env);
   assert.equal(planReview.status, 0, planReview.stderr);
   const run = readFakeAgyState(binDir).runs.at(-1);
-  assert.equal(run?.model, 'gemini-4-hydrogen');
-  assert.equal(run?.effort, 'high');
+  assert.equal(run?.config.model, 'gemini-4-hydrogen');
+  assert.equal(run?.config.thought_level, 'high');
   // An effort the ladder does not name is refused when it is stored.
   const badEffort = companion(['config', '--plan-reviewer-effort', 'ultra', '--json'], repo, env);
   assert.equal(badEffort.status, 1);
