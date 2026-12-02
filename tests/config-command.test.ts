@@ -291,7 +291,7 @@ test('config renders every version each runtime knows, as text only', () => {
   );
 });
 test('config warns for each role whose built-in default the cached catalog lacks', () => {
-  // A CODEX_HOME of its own, whose cached catalog lists astra 7 but not astra 6.2.
+  // A CODEX_HOME of its own, whose cached catalog lists astra 7 but not astra 6.
   const codexHome = makeTempDir();
   writeCodexCatalogCache(
     accountCatalogModels()

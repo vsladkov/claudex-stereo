@@ -317,9 +317,9 @@ const ULTRA: CodexCatalogModel['efforts'] = ['low', 'medium', 'high', 'xhigh', '
 const MAX: CodexCatalogModel['efforts'] = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 // The account catalog as model/list listed it on 2026-09-24, plus GPT-6.2
-// Astra (the built-in reviewer default): what the fake Codex serves (unless a
-// test writes its own), and, its visible models, what accountCatalogModels()
-// gives in-process tests.
+// Astra (the version `codex:astra` resolves to): what the fake Codex serves
+// (unless a test writes its own), and, its visible models, what
+// accountCatalogModels() gives in-process tests.
 export const ACCOUNT_CATALOG: ReadonlyArray<{
   id: string;
   efforts: CodexCatalogModel['efforts'];

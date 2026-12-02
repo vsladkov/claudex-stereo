@@ -338,7 +338,7 @@ test('setup shows the one-model built-in floor until a catalog has been fetched'
     rendered,
     /- Codex catalog: built-in snapshot \(no catalog fetched yet; \/stereo:setup refreshes it\)\n/,
   );
-  assert.match(rendered, /\n- codex:astra → gpt-6\.2-astra \(effort xhigh\)\n/);
+  assert.match(rendered, /\n- codex:astra → gpt-6-astra \(effort high\)\n/);
   assert.doesNotMatch(rendered, /codex:sol/);
 });
 
