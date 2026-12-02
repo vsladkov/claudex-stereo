@@ -430,7 +430,7 @@ export function setupReportFixture(): Awaited<ReturnType<typeof buildSetupReport
     },
     ...claudeReportFixture(),
     // No Antigravity CLI: the optional runtime renders nothing.
-    agy: { available: false, detail: 'not found', version: null },
+    agy: { available: false, detail: 'not found', version: null, usage: null },
     rateLimits: null,
     providers: { active: 'openai', configured: [], aliases: [] },
     sessionRuntime: {

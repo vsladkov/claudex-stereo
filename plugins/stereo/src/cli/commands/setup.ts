@@ -16,7 +16,11 @@ import { binaryAvailable } from '../../platform/process.ts';
 import { describeCodexCatalogSource, loadCodexCatalog } from '../../models/catalog.ts';
 import { describeModels, MODEL_REGISTRY } from '../../models/registry.ts';
 import { loadAgyCatalog } from '../../models/agy-models.ts';
-import { getAgyAvailability, refreshAgyCatalog } from '../../runtime/agy-availability.ts';
+import {
+  getAgyAvailability,
+  getAgyUsage,
+  refreshAgyCatalog,
+} from '../../runtime/agy-availability.ts';
 import { getConfig, setConfig } from '../../workspace/state.ts';
 import { resolveWorkspaceRoot } from '../../workspace/workspace.ts';
 import { renderSetupReport } from '../../render/render.ts';
@@ -36,6 +40,7 @@ export interface SetupDeps {
   /** The optional Antigravity runtime's probes; the real ones by default. */
   getAgyAvailability?: typeof getAgyAvailability;
   refreshAgyCatalog?: typeof refreshAgyCatalog;
+  getAgyUsage?: typeof getAgyUsage;
   env?: NodeJS.ProcessEnv;
   nodeVersion?: string;
 }
@@ -74,6 +79,7 @@ export async function buildSetupReport(
   const agyCatalog = agyStatus.available
     ? (deps.refreshAgyCatalog ?? refreshAgyCatalog)(cwd, { force: true })
     : null;
+  const agyUsage = agyStatus.available ? (deps.getAgyUsage ?? getAgyUsage)(cwd) : null;
   const writeSandbox = codexStatus.available ? deps.getCodexWriteSandboxStatus(cwd) : null;
   const authStatus = await deps.getCodexAuthStatus(cwd, { forceCatalogRefresh: true });
   const rateLimits = codexStatus.available ? await deps.getAccountRateLimits(cwd) : null;
@@ -150,6 +156,11 @@ export async function buildSetupReport(
     nextSteps.push(describeStrandedReservation(reservation));
   }
   nextSteps.push(...catalogProblems, ...(agyCatalog?.problems ?? []), ...describedRoles.warnings);
+  if (agyUsage && !agyUsage.available) {
+    nextSteps.push(
+      `Antigravity's quota could not be read: ${agyUsage.detail}. If the CLI is not signed in, run \`agy\` once and sign in: agy: roles fail until it is.`,
+    );
+  }
   const unconfiguredAliases = aliases.filter((entry) => !entry.configured);
   if (unconfiguredAliases.length > 0) {
     nextSteps.push(
@@ -195,7 +206,12 @@ export async function buildSetupReport(
       version: claudeStatus.version,
     },
     claudeAuth: claudeAuth ? { loggedIn: claudeAuth.loggedIn, detail: claudeAuth.detail } : null,
-    agy: { available: agyStatus.available, detail: agyStatus.detail, version: agyStatus.version },
+    agy: {
+      available: agyStatus.available,
+      detail: agyStatus.detail,
+      version: agyStatus.version,
+      usage: agyUsage ? { available: agyUsage.available, detail: agyUsage.detail } : null,
+    },
     rateLimits,
     providers: {
       active: authStatus.provider,

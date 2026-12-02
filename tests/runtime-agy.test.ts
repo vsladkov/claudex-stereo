@@ -398,12 +398,30 @@ test('config stores agy defaults for any role, and setup lists the runtime and i
   const setup = companion(['setup', '--json'], repo, env);
   assert.equal(setup.status, 0, setup.stderr);
   const report = JSON.parse(setup.stdout);
+  const usage = 'Gemini Models: Weekly Limit Remaining 80% (resets 2026-12-09T00:00:00Z)';
   assert.deepEqual(report.agy, {
     available: true,
     detail: FAKE_AGY_VERSION,
     version: FAKE_AGY_VERSION,
+    usage: { available: true, detail: usage },
   });
-  assert.match(report.rendered, new RegExp(`\n- agy: ${FAKE_AGY_VERSION} \\(Antigravity\\)\n`));
+  assert.ok(
+    report.rendered.includes(`\n- agy: ${FAKE_AGY_VERSION} (Antigravity)\n- agy usage: ${usage}\n`),
+  );
+  // A quota the CLI will not report is the nearest thing to a login check:
+  // setup says why and what to do, and stays ready or not as before.
+  const signedOut = fixture('usage-fail');
+  const noQuota = JSON.parse(companion(['setup', '--json'], signedOut.repo, signedOut.env).stdout);
+  assert.deepEqual(noQuota.agy.usage, {
+    available: false,
+    detail: 'usage unavailable (error: authentication required)',
+  });
+  assert.ok(
+    noQuota.nextSteps.includes(
+      "Antigravity's quota could not be read: usage unavailable (error: authentication required). If the CLI is not signed in, run `agy` once and sign in: agy: roles fail until it is.",
+    ),
+  );
+  assert.equal(noQuota.ready, report.ready);
   assert.match(
     report.rendered,
     /\n- agy:flash → gemini-3\.8-flash \(effort high; also 3\.7 medium\)\n- agy:hydrogen → gemini-4-hydrogen \(effort xhigh\)\n/,

@@ -1873,8 +1873,10 @@
           <code>claude:opus-4.8</code> pins one; <code>claude:session</code> keeps a planner or
           reviewer inline. Everything else runs on the Codex runtime: a family from your Codex
           catalog (<code>codex:sol</code>, or <code>codex:sol-5.6</code> for one version), a raw
-          model id, or a third-party alias. The defaults run at high, and
-          <code>/stereo:config</code> changes any role&rsquo;s model or effort per workspace.
+          model id, or a third-party alias. An optional third runtime,
+          <code>agy:&lt;family&gt;</code>, runs a role on a Gemini model through Google&rsquo;s
+          Antigravity CLI. The defaults run at high, and <code>/stereo:config</code> changes any
+          role&rsquo;s model or effort per workspace.
         </p>
         <form class="console" id="rc" aria-label="Compose a pair-workflow command">
           <fieldset>

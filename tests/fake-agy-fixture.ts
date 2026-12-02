@@ -15,7 +15,8 @@ import { initializeBasicRepo, readJsonIfReadable } from './runtime-helpers.ts';
 // stream-json event sequence is written to stdout. Behaviors switch the
 // sequence: default (a text answer, or a structured verdict when
 // --json-schema is present), 'old-version', 'models-fail' (`agy models` exits
-// 1), 'models-empty' (it lists nothing), 'denied' (a tool call headless mode
+// 1), 'models-empty' (it lists nothing), 'usage-fail' (`agy usage` exits 1),
+// 'denied' (a tool call headless mode
 // could not ask about: no response and a denied_actions entry), 'denied-write'
 // (an implementer run refused a write outside its directory), 'failing-command'
 // (an implementer run whose last command exits 2), 'overlapping-edit' (an
@@ -108,6 +109,15 @@ for (let index = 0; index < args.length; index += 1) {
       flags[arg.slice(2)] = true;
     }
   }
+}
+
+if (args[0] === "usage") {
+  if (BEHAVIOR === "usage-fail") {
+    process.stderr.write("error: authentication required\\n");
+    process.exit(1);
+  }
+  process.stdout.write("Gemini Models\\tWeekly Limit Remaining\\t80%\\t2026-12-09T00:00:00Z\\n");
+  process.exit(0);
 }
 
 const input = fs.readFileSync(0, "utf8");

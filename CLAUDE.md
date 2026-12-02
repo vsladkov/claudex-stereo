@@ -249,7 +249,8 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
   `platform/git.ts`: status, diffs, untracked files, recent commits), a fresh
   one on each resume; it is absent only outside a
   repository, and a git failure inside one stops the run before it starts. `--mode plan` is not containment (it neither blocks writes nor
-  leaves the role's behaviour alone). The CLI has no login check and no way to
+  leaves the role's behaviour alone). The CLI has no login check (setup reads the quota with
+  `agy usage`, and a failure there is the nearest signal) and no way to
   turn off the user's own plugins, hooks, rules, or MCP servers (they load;
   the deny list is what keeps their tools from running).
 - Never `cd` before a companion invocation: the CLI resolves its workspace

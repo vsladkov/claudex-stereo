@@ -125,3 +125,66 @@ export function refreshAgyCatalog(cwd: string, options: RefreshAgyCatalogOptions
   }
   return writeAgyCatalogCache(models);
 }
+
+export interface AgyUsageLine {
+  /** What is limited, e.g. `Gemini Models`. */
+  label: string;
+  /** The limit's name as the CLI prints it, e.g. `Weekly Limit Remaining`. */
+  limit: string;
+  /** Its value, e.g. `55%`. */
+  value: string;
+  /** When it resets, as the CLI prints it; null when it names no time. */
+  resetsAt: string | null;
+}
+
+export interface AgyUsage {
+  /** False when `agy usage` did not answer: the account's quota is then unknown. */
+  available: boolean;
+  lines: AgyUsageLine[];
+  detail: string;
+}
+
+// The account's quota as `agy usage` prints it: one tab-separated line per
+// limit. The CLI has no command that reports its login, and this one needs
+// the account, so a failure here is the nearest thing setup has to a login
+// check: it says the quota is unknown and why, never that the login is bad.
+export function getAgyUsage(cwd: string, options: AgyProbeOptions = {}): AgyUsage {
+  const run = options.runCommandImpl ?? runCommand;
+  const result = run(getAgyAvailability(cwd, options).binary, ['usage'], {
+    cwd,
+    env: options.env ?? process.env,
+    timeout: PROBE_TIMEOUT_MS,
+  });
+  const lines =
+    result.error || result.status !== 0
+      ? []
+      : result.stdout
+          .split(/\r?\n/)
+          .map((line) => line.split('\t').map((cell) => cell.trim()))
+          .filter((cells) => cells.length >= 3 && cells.slice(0, 3).every(Boolean))
+          .map(([label, limit, value, resetsAt]): AgyUsageLine => ({
+            label: label as string,
+            limit: limit as string,
+            value: value as string,
+            resetsAt: resetsAt || null,
+          }));
+  if (lines.length === 0) {
+    const reason = timedOut(result)
+      ? `timed out after ${PROBE_TIMEOUT_MS} ms`
+      : result.error
+        ? result.error.message
+        : result.stderr.trim().split(/\r?\n/).at(-1) ||
+          (result.status === 0 ? 'it listed no limit' : `exit ${result.status}`);
+    return { available: false, lines: [], detail: `usage unavailable (${reason})` };
+  }
+  return {
+    available: true,
+    lines,
+    detail: lines
+      .map(
+        (line) =>
+          `${line.label}: ${line.limit} ${line.value}${line.resetsAt ? ` (resets ${line.resetsAt})` : ''}`,
+      )
+      .join('; '),
+  };
+}

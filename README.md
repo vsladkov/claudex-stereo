@@ -1177,8 +1177,10 @@ behave like the other runtimes' (`/stereo:status`, `/stereo:result`, `/stereo:ca
 `agy --conversation <id>` to continue in the CLI. Three limits are worth knowing:
 
 - The CLI reports no cost, so none is shown.
-- It has no command that reports its login, so a run that is not signed in fails as a job with the
-  CLI's own error instead of being refused up front.
+- It has no command that reports its login. `/stereo:setup` shows the account's quota from
+  `agy usage` and says so when that cannot be read, which usually means the CLI is not signed in;
+  a run that is not signed in still fails as a job with the CLI's own error instead of being
+  refused up front.
 - A run has no flag that turns off your own Antigravity plugins, hooks, rules, or MCP servers, so
   they still load inside a role; the run's settings only refuse what a role may not do (writes,
   commands, MCP tool calls, URL fetches). The CLI's built-in web search has no permission to
@@ -1285,6 +1287,12 @@ building and testing its own changes.
 | `/stereo:transfer`                                                     | Fixed destination                                    | Source session only; no Claude destination                    | Transfer is deliberately Claude → Codex                                                 |
 | `--*-effort` role flags and the single-role `--effort`                 | Runtime controls (`none`…`ultra`)                    | Runtime controls (`low`…`max`); none for `claude:session`     | Effort is per role; a role without a flag runs at its default's effort or its version's |
 | `--background` and `/stereo:status`                                    | Durable jobs and status                              | Durable jobs and status; `claude:session` has no job          | One job protocol for both runtimes; only the inline route lives in this conversation    |
+
+The Antigravity route follows the Claude one, with these differences: `agy:` selections take
+every pair role flag and tournament seat but have no inline form like `claude:session`; the two
+reviews run as structured review jobs with no `--native`; `/stereo:rescue` rejects them and
+`/stereo:transfer` has no Antigravity side; efforts are `low`…`max`, limited to the tiers the
+model lists; and no cost is reported.
 
 Implementation review defaults to `codex:astra-6`, independent of both the orchestrating session
 and the Claude-routed default implementer that produced the work: under the defaults every

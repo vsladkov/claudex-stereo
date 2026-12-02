@@ -230,7 +230,12 @@ export interface SetupRenderReport {
   auth: { detail: string };
   claude?: { available: boolean; detail: string; version?: string | null } | null;
   claudeAuth?: { loggedIn: boolean; detail: string } | null;
-  agy?: { available: boolean; detail: string; version?: string | null } | null;
+  agy?: {
+    available: boolean;
+    detail: string;
+    version?: string | null;
+    usage?: { available: boolean; detail: string } | null;
+  } | null;
   rateLimits?: unknown;
   providers: {
     active: string | null;
@@ -1327,6 +1332,9 @@ export function renderSetupReport(
     ...(report.claudeAuth ? [`- claude auth: ${report.claudeAuth.detail}`] : []),
     // Optional: listed only where the CLI is installed and usable.
     ...(report.agy?.available ? [`- agy: ${report.agy.detail} (Antigravity)`] : []),
+    ...(report.agy?.available && report.agy.usage
+      ? [`- agy usage: ${report.agy.usage.detail}`]
+      : []),
     `- Model provider: ${report.providers.active ?? 'unknown'} (default)`,
     ...configuredProviderLines,
     `- session runtime: ${report.sessionRuntime.label}`,
