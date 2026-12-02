@@ -63,10 +63,12 @@ export interface PlanReviewRenderMeta {
 }
 
 // The model listing setup and config render (never a JSON field): every
-// family per runtime, and in setup the Codex catalog it came from.
+// family per runtime, and in setup the Codex catalog it came from. The
+// Antigravity families are the ones its fetched model list holds.
 export interface ModelListing {
   claude: Record<string, FamilyModels>;
   codex: Record<string, FamilyModels>;
+  agy?: Record<string, FamilyModels>;
   catalogSource?: string | null;
 }
 
@@ -96,8 +98,8 @@ function renderModelListing(listing: ModelListing): string[] {
   return [
     "Models (efforts are role-launch defaults; a Codex task without a role runs at Codex's own):",
     ...(listing.catalogSource ? [`- Codex catalog: ${listing.catalogSource}`] : []),
-    ...(['claude', 'codex'] as const).flatMap((runtime) =>
-      Object.entries(listing[runtime]).map(
+    ...(['claude', 'codex', 'agy'] as const).flatMap((runtime) =>
+      Object.entries(listing[runtime] ?? {}).map(
         ([family, models]) => `- ${formatFamilyModels(runtime, family, models)}`,
       ),
     ),
@@ -228,6 +230,7 @@ export interface SetupRenderReport {
   auth: { detail: string };
   claude?: { available: boolean; detail: string; version?: string | null } | null;
   claudeAuth?: { loggedIn: boolean; detail: string } | null;
+  agy?: { available: boolean; detail: string; version?: string | null } | null;
   rateLimits?: unknown;
   providers: {
     active: string | null;
@@ -621,9 +624,10 @@ function escapeMarkdownCell(value: unknown): string {
 }
 
 // Session wording per runtime: a Codex job resumes through the Codex CLI, a
-// Claude job through `claude --resume`.
+// Claude job through `claude --resume`, an Antigravity one through
+// `agy --conversation`.
 function sessionLabel(runtime: CompanionRuntime | null | undefined): string {
-  return `${runtimeLabel(runtime)} session ID`;
+  return `${runtimeLabel(runtime)} ${runtime === 'agy' ? 'conversation' : 'session'} ID`;
 }
 
 function formatResumeLine(
@@ -632,6 +636,9 @@ function formatResumeLine(
 ): string | null {
   if (!threadId) {
     return null;
+  }
+  if (runtime === 'agy') {
+    return `Resume in Antigravity: agy --conversation ${threadId}`;
   }
   return runtime === 'claude'
     ? `Resume in Claude: claude --resume ${threadId}`
@@ -1318,6 +1325,8 @@ export function renderSetupReport(
     `- auth: ${report.auth.detail}`,
     ...(report.claude ? [`- claude: ${report.claude.detail}`] : []),
     ...(report.claudeAuth ? [`- claude auth: ${report.claudeAuth.detail}`] : []),
+    // Optional: listed only where the CLI is installed and usable.
+    ...(report.agy?.available ? [`- agy: ${report.agy.detail} (Antigravity)`] : []),
     `- Model provider: ${report.providers.active ?? 'unknown'} (default)`,
     ...configuredProviderLines,
     `- session runtime: ${report.sessionRuntime.label}`,

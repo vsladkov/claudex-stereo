@@ -14,7 +14,9 @@ import type { CommandResult, RunCommandOptions } from './process.ts';
 
 const MAX_UNTRACKED_BYTES = 24 * 1024;
 const DEFAULT_INLINE_DIFF_MAX_FILES = 2;
-const DEFAULT_INLINE_DIFF_MAX_BYTES = 256 * 1024;
+// Also the most a review context carries inline when a caller asks for the
+// whole diff, whatever the file count.
+export const DEFAULT_INLINE_DIFF_MAX_BYTES = 256 * 1024;
 const DEFAULT_REPOSITORY_FILES_MAX_BUFFER_BYTES = 1024 * 1024;
 const COLLECT_MAX_BUFFER_BYTES = 64 * 1024 * 1024;
 
@@ -669,6 +671,28 @@ function buildAdversarialCollectionGuidance(options: { includeDiff?: boolean } =
   }
 
   return 'The repository context below is a lightweight summary. Inspect the target diff yourself with read-only git commands before finalizing findings.';
+}
+
+// A working tree's uncommitted state as text (its status, the staged and
+// unstaged diffs, and the untracked files), for a role that cannot run git.
+// Null only outside a repository, where there is no such state. Any failure
+// inside one throws: a role handed nothing would judge changes it never saw.
+export function describeWorkingTree(cwd: string): string | null {
+  const probe = git(cwd, ['rev-parse', '--show-toplevel'], { timeout: PROBE_TIMEOUT_MS });
+  if (probe.error) {
+    throw probe.error;
+  }
+  if (probe.status !== 0) {
+    if (/not a git repository/i.test(probe.stderr)) {
+      return null;
+    }
+    throw new Error(formatCommandFailure(probe));
+  }
+  const repoRoot = probe.stdout.trim();
+  return collectWorkingTreeContext(repoRoot, getWorkingTreeState(repoRoot), {
+    includeDiff: true,
+    maxUntrackedTotalBytes: DEFAULT_INLINE_DIFF_MAX_BYTES,
+  }).content;
 }
 
 export function collectReviewContext(

@@ -11,15 +11,18 @@ import { isMainModule } from '../plugins/stereo/src/shared/is-main.ts';
 // A new test file joins the lane unless it is listed here. What keeps a file
 // out: it starts a broker or a Codex app-server (the runtime-* files, the
 // broker files, provider-probe, stop-review-gate), it sends POSIX signals to
-// real processes (runtime-claude-lifecycle), or it asserts what only a POSIX
-// host does (env-bootstrap: the preload leaves no Claude exec path; git:
-// symbolic links, and git arguments a Windows shell would split).
+// real processes (runtime-claude-lifecycle, runtime-agy), it runs the fake
+// `agy`, which has not been run on Windows (agy-runner), or it asserts what
+// only a POSIX host does (env-bootstrap: the preload leaves no Claude exec
+// path; git: symbolic links, and git arguments a Windows shell would split).
 export const EXCLUDED_WINDOWS_TESTS: readonly string[] = [
+  'agy-runner.test.ts',
   'broker-reaper.test.ts',
   'broker.test.ts',
   'env-bootstrap.test.ts',
   'git.test.ts',
   'provider-probe.test.ts',
+  'runtime-agy.test.ts',
   'runtime-claude-lifecycle.test.ts',
   'runtime-claude.test.ts',
   'runtime-core-cancel.test.ts',

@@ -23,11 +23,22 @@ import {
   parseClaudeSelection,
 } from './claude-models.ts';
 import type { ClaudeSelection } from './claude-models.ts';
+import {
+  AGY_PREFIX,
+  defaultAgyEffort,
+  describeAgyModels,
+  isAgySelection,
+  loadAgyCatalog,
+  normalizeAgyEffort,
+  parseAgySelection,
+} from './agy-models.ts';
+import type { AgyCatalog, AgySelection } from './agy-models.ts';
 import type { CompanionRuntime } from '../shared/runtime.ts';
 
 export type ReasoningEffort = CatalogEffort;
-// The runtime a selection addresses: the Codex app-server or a headless
-// `claude -p` process. `claude:session` belongs to neither (it runs inline).
+// The runtime a selection addresses: the Codex app-server, a headless
+// `claude -p` process, or a headless `agy` run. `claude:session` belongs to
+// none of them (it runs inline).
 export type ModelRuntime = CompanionRuntime;
 
 export interface ModelEntry {
@@ -70,6 +81,8 @@ export interface ModelResolutionOptions {
   catalog?: CodexCatalog;
   /** The runtime the model belongs to; Claude models take the Claude effort table. */
   runtime?: ModelRuntime;
+  /** The Antigravity model list an `agy` model is judged against; the loaded one by default. */
+  agyCatalog?: AgyCatalog;
 }
 
 // `claude:` selections take the Claude transport and never reach this
@@ -89,6 +102,11 @@ function stripCodexPrefix(model: string): string {
   if (remainder.toLowerCase().startsWith('claude:')) {
     throw new Error(
       `Unsupported model "${model}". The codex: prefix addresses Codex runtime models; claude: selections are not Codex models.`,
+    );
+  }
+  if (remainder.toLowerCase().startsWith(AGY_PREFIX)) {
+    throw new Error(
+      `Unsupported model "${model}". The codex: prefix addresses Codex runtime models; agy: selections are not Codex models.`,
     );
   }
   return remainder;
@@ -212,17 +230,23 @@ export function resolveCodexSelection(selection: CodexSelection, catalog: CodexC
 }
 
 export type ModelSelection =
-  { runtime: 'claude'; claude: ClaudeSelection } | { runtime: 'codex'; codex: CodexSelection };
+  | { runtime: 'claude'; claude: ClaudeSelection }
+  | { runtime: 'agy'; agy: AgySelection }
+  | { runtime: 'codex'; codex: CodexSelection };
 
 // The runtime-aware entry point for every companion command: a `claude:`
 // selection is parsed by the Claude grammar (which rejects `claude:session`
-// and the removed `claude:inherit`), everything else by the Codex grammar.
+// and the removed `claude:inherit`), an `agy:` one by the Antigravity
+// grammar, everything else by the Codex grammar.
 export function parseModelSelection(model: unknown): ModelSelection | null {
   if (model == null || !String(model).trim()) {
     return null;
   }
   if (isClaudeSelection(model)) {
     return { runtime: 'claude', claude: parseClaudeSelection(String(model)) };
+  }
+  if (isAgySelection(model)) {
+    return { runtime: 'agy', agy: parseAgySelection(String(model)) };
   }
   const codex = parseCodexSelection(model);
   return codex ? { runtime: 'codex', codex } : null;
@@ -239,6 +263,9 @@ export function defaultModelEffort(
   if (options.runtime === 'claude') {
     return defaultClaudeEffort(resolvedModel);
   }
+  if (options.runtime === 'agy') {
+    return defaultAgyEffort(resolvedModel, options.agyCatalog ?? loadAgyCatalog());
+  }
   const { model } = parseQualifiedModel(resolvedModel);
   const entry = registryEntryForModel(model);
   if (entry) {
@@ -253,12 +280,17 @@ export function defaultModelEffort(
 }
 
 // The model listing setup and config render: every Claude version the table
-// knows and every Codex family the catalog lists (none without a catalog),
-// each version with the default effort a role launch applies to it; a Codex
-// task without a role sends none and runs at Codex's own default.
-export function describeModels(catalog: CodexCatalog | null): {
+// knows, every Codex family the catalog lists (none without a catalog), and
+// every Antigravity family its model list holds (none before a fetch), each
+// version with the default effort a role launch applies to it; a Codex task
+// without a role sends none and runs at Codex's own default.
+export function describeModels(
+  catalog: CodexCatalog | null,
+  agyCatalog: AgyCatalog | null = null,
+): {
   claude: Record<string, FamilyModels>;
   codex: Record<string, FamilyModels>;
+  agy: Record<string, FamilyModels>;
 } {
   const codex: Record<string, FamilyModels> = {};
   for (const family of catalog ? listCodexCatalogFamilies(catalog) : []) {
@@ -270,15 +302,19 @@ export function describeModels(catalog: CodexCatalog | null): {
       })),
     );
   }
-  return { claude: describeClaudeModels(), codex };
+  return {
+    claude: describeClaudeModels(),
+    codex,
+    agy: agyCatalog ? describeAgyModels(agyCatalog) : {},
+  };
 }
 
 export function modelProviderFor(resolvedModel: string): string | null {
   return registryEntryForModel(resolvedModel)?.modelProvider ?? null;
 }
 
-// Each runtime validates its own ladder: Claude Code accepts low..max, the
-// Codex app-server none..ultra. A null runtime means the Codex ladder, which
+// Each runtime validates its own ladder: Claude Code and Antigravity accept
+// low..max, the Codex app-server none..ultra. A null runtime means the Codex ladder, which
 // is the superset; callers that know the role pass its route instead.
 // `source` names the effort in the Claude message (`--effort` by default).
 export function normalizeReasoningEffort(
@@ -288,6 +324,9 @@ export function normalizeReasoningEffort(
 ): ReasoningEffort | null {
   if (runtime === 'claude') {
     return normalizeClaudeEffort(effort, source);
+  }
+  if (runtime === 'agy') {
+    return normalizeAgyEffort(effort, source);
   }
   if (effort == null) {
     return null;

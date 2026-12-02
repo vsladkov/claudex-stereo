@@ -14,7 +14,8 @@ Happy path:
 3. When the `- claude:` or `- claude auth:` line is not ready, follow its next step: install or
    update Claude Code to the version the report names, or run `claude auth login`.
 4. Configure optional third-party provider keys only when the report lists unconfigured aliases
-   or missing provider environment variables.
+   or missing provider environment variables. An `- agy:` line appears only where Google's
+   Antigravity CLI is installed; `agy:` selections are optional and never part of readiness.
 5. Optionally run `/stereo:setup --enable-review-gate` when `- review gate:` is disabled.
 6. Optionally run `/stereo:config` to set workspace role defaults when `- role defaults:` says
    none are configured.

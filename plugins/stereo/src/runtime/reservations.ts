@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
+  HEADLESS_CHILD_MARKERS,
   PROCESS_MARKERS,
   PROCESS_OPS,
   currentProcessOwner,
@@ -179,7 +180,7 @@ function liveClaudeChild(
   if (childPid === null) {
     return null;
   }
-  const alive = processMaybeOurs(childPid, PROCESS_MARKERS.claude, {
+  const alive = processMaybeOurs(childPid, HEADLESS_CHILD_MARKERS, {
     ops,
     expectedStart: optionalString(record.childPidStart),
   });

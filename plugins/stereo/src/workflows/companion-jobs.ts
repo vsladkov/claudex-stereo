@@ -25,6 +25,14 @@ import type {
   StructuredOutputResult,
 } from '../runtime/index.ts';
 import { claudeEnvCredential } from '../runtime/claude-availability.ts';
+import {
+  AGY_MIN_VERSION,
+  getAgyAvailability,
+  refreshAgyCatalog,
+} from '../runtime/agy-availability.ts';
+import { cleanupLiveAgyRuns, runAgyTurn } from '../runtime/agy-runner.ts';
+import type { AgyTurnOptions, AgyTurnResult } from '../runtime/agy-runner.ts';
+import type { AgyCatalog } from '../models/agy-models.ts';
 import type { ClaudeTurnOptions, ClaudeTurnResult } from '../runtime/claude-runner.ts';
 import type { RunAppServerTurnOptions } from '../runtime/turn-runner.ts';
 import { jobRuntime, runtimeLabel } from '../shared/runtime.ts';
@@ -145,8 +153,10 @@ export function installSignalCleanup(context: SignalCleanupContext): () => void 
       const startedAt = Date.now();
       try {
         // A foreground companion is no process-group leader: stop its live
-        // `claude -p` children explicitly before the process dies.
+        // headless children (Claude and Antigravity alike) explicitly before
+        // the process dies, then drop the files their runs created.
         cleanupLiveClaudeRuns();
+        cleanupLiveAgyRuns();
         cleanupCompanionJobForSignal(context, signal, startedAt);
       } finally {
         dispose();
@@ -204,6 +214,7 @@ export interface RoleTurnRequest {
   onProgress?: ProgressReporter | null;
   jobId?: string | null;
   claude?: Pick<ClaudeTurnOptions, 'allow' | 'sandbox'>;
+  agy?: Pick<AgyTurnOptions, 'workingTree'>;
   codex?: Pick<
     RunAppServerTurnOptions,
     'sandbox' | 'brokerCwd' | 'persistThread' | 'threadName' | 'defaultPrompt'
@@ -211,6 +222,7 @@ export interface RoleTurnRequest {
 }
 
 export function runRoleTurn(runtime: 'claude', request: RoleTurnRequest): Promise<ClaudeTurnResult>;
+export function runRoleTurn(runtime: 'agy', request: RoleTurnRequest): Promise<AgyTurnResult>;
 export function runRoleTurn(
   runtime: 'codex',
   request: RoleTurnRequest,
@@ -238,6 +250,23 @@ export function runRoleTurn(
       onProgress: request.onProgress,
       jobId: request.jobId ?? null,
       ...request.claude,
+    });
+  }
+  if (runtime === 'agy') {
+    if (!request.model) {
+      throw new Error('An Antigravity run needs a model selection (agy:<family>[-<version>]).');
+    }
+    return runAgyTurn(request.cwd, {
+      binary: getAgyAvailability(request.cwd).binary,
+      model: request.model,
+      effort: request.effort ?? null,
+      role: request.role,
+      prompt: request.prompt,
+      resumeConversationId: request.resumeId ?? null,
+      outputSchema: request.outputSchema,
+      onProgress: request.onProgress,
+      jobId: request.jobId ?? null,
+      ...request.agy,
     });
   }
   return runAppServerTurn(request.cwd, {
@@ -280,13 +309,18 @@ export function turnExecutionFields(
 }
 
 // The runtime's own envelope in a payload: a Claude run's cost and denials,
-// a Codex turn's status and stderr. The payload's rawOutput and
+// an Antigravity run's turn count and refused calls, a Codex turn's status
+// and stderr. The payload's rawOutput and
 // reasoningSummary are the canonical copies; an envelope repeating them cost
 // thousands of duplicated output tokens per --json read.
 export function turnEnvelope(result: CompanionTurn) {
-  return result.claude
-    ? { claude: result.claude }
-    : { codex: { status: result.status, stderr: result.stderr } };
+  if (result.claude) {
+    return { claude: result.claude };
+  }
+  if (result.agy) {
+    return { agy: result.agy };
+  }
+  return { codex: { status: result.status, stderr: result.stderr } };
 }
 
 // The count of progress notifications the capture dropped, when it dropped any.
@@ -339,6 +373,20 @@ export function ensureClaudeLaunchReady(cwd: string): void {
   if (!claudeEnvCredential() && !getClaudeAuthStatus(cwd).loggedIn) {
     throw new Error(CLAUDE_NOT_AUTHENTICATED_ERROR);
   }
+}
+
+// The Antigravity counterpart: the CLI must be present and new enough, and
+// the model list is refreshed so the selection resolves against it. The CLI
+// has no command that reports its login, so a run that is not logged in fails
+// as a job, with the CLI's own error.
+export function ensureAgyLaunchReady(cwd: string): AgyCatalog {
+  const availability = getAgyAvailability(cwd);
+  if (!availability.available) {
+    throw new Error(
+      `Antigravity roles need the agy CLI (${AGY_MIN_VERSION} or newer) on PATH: ${availability.detail}. Claude and Codex roles are unaffected.`,
+    );
+  }
+  return refreshAgyCatalog(cwd);
 }
 
 export interface LaunchReadyDeps {

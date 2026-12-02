@@ -26,6 +26,7 @@ verbatim.
 | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `claude:session`              | Inline in this conversation: no job, effort, thread, or background form                                 |
 | `claude:<family>[-<version>]` | A headless Claude Code session the companion runs as a job; families `opus`, `sonnet`, `haiku`, `fable` |
+| `agy:<family>[-<version>]`    | A headless Antigravity (`agy`) run the companion tracks as a job; families from the account's list      |
 | Anything else                 | A Codex selection — a catalog family or version (`codex:sol`, `codex:sol-6`), a raw id, or an alias     |
 
 The `codex:` prefix is optional; pass every selection to the companion unchanged. The companion
@@ -33,9 +34,9 @@ resolves it to an exact id and refuses one it cannot resolve before any job reco
 verbatim. Reject `claude:inherit`, any other `claude:*` spelling outside the grammar, and
 `codex:claude:*` before repository work, pointing at `claude:<family>[-<version>]`.
 
-`--effort` is validated on the selected runtime's ladder: Claude accepts `low`, `medium`, `high`,
-`xhigh`, `max`; Codex accepts `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, `ultra`.
-`claude:haiku-4.5` and `claude:session` take none. Without `--effort` the companion applies the role's
+`--effort` is validated on the selected runtime's ladder: Claude and Antigravity accept `low`,
+`medium`, `high`, `xhigh`, `max`; Codex accepts `none`, `minimal`, `low`, `medium`, `high`, `xhigh`,
+`max`, `ultra`. `claude:haiku-4.5` and `claude:session` take none. Without `--effort` the companion applies the role's
 default effort, and it refuses an effort the resolved model does not take.
 
 Write focus text with the Write tool to a payload file in a temporary directory outside the

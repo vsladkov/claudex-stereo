@@ -15,6 +15,8 @@ import {
 import { binaryAvailable } from '../../platform/process.ts';
 import { describeCodexCatalogSource, loadCodexCatalog } from '../../models/catalog.ts';
 import { describeModels, MODEL_REGISTRY } from '../../models/registry.ts';
+import { loadAgyCatalog } from '../../models/agy-models.ts';
+import { getAgyAvailability, refreshAgyCatalog } from '../../runtime/agy-availability.ts';
 import { getConfig, setConfig } from '../../workspace/state.ts';
 import { resolveWorkspaceRoot } from '../../workspace/workspace.ts';
 import { renderSetupReport } from '../../render/render.ts';
@@ -31,6 +33,9 @@ export interface SetupDeps {
   listStrandedThreadReservations: typeof listStrandedThreadReservations;
   getClaudeAvailability: typeof getClaudeAvailability;
   getClaudeAuthStatus: typeof getClaudeAuthStatus;
+  /** The optional Antigravity runtime's probes; the real ones by default. */
+  getAgyAvailability?: typeof getAgyAvailability;
+  refreshAgyCatalog?: typeof refreshAgyCatalog;
   env?: NodeJS.ProcessEnv;
   nodeVersion?: string;
 }
@@ -62,6 +67,13 @@ export async function buildSetupReport(
   // commands, so setup can always report them.
   const claudeStatus = deps.getClaudeAvailability(cwd);
   const claudeAuth = claudeStatus.available ? deps.getClaudeAuthStatus(cwd) : null;
+  // Antigravity is optional: its roles exist only where the `agy` CLI does,
+  // and nothing about it decides `ready`. Its model list is fetched here, as
+  // the Codex catalog is by the auth check below.
+  const agyStatus = (deps.getAgyAvailability ?? getAgyAvailability)(cwd);
+  const agyCatalog = agyStatus.available
+    ? (deps.refreshAgyCatalog ?? refreshAgyCatalog)(cwd, { force: true })
+    : null;
   const writeSandbox = codexStatus.available ? deps.getCodexWriteSandboxStatus(cwd) : null;
   const authStatus = await deps.getCodexAuthStatus(cwd, { forceCatalogRefresh: true });
   const rateLimits = codexStatus.available ? await deps.getAccountRateLimits(cwd) : null;
@@ -137,7 +149,7 @@ export async function buildSetupReport(
   for (const reservation of strandedReservations) {
     nextSteps.push(describeStrandedReservation(reservation));
   }
-  nextSteps.push(...catalogProblems, ...describedRoles.warnings);
+  nextSteps.push(...catalogProblems, ...(agyCatalog?.problems ?? []), ...describedRoles.warnings);
   const unconfiguredAliases = aliases.filter((entry) => !entry.configured);
   if (unconfiguredAliases.length > 0) {
     nextSteps.push(
@@ -183,6 +195,7 @@ export async function buildSetupReport(
       version: claudeStatus.version,
     },
     claudeAuth: claudeAuth ? { loggedIn: claudeAuth.loggedIn, detail: claudeAuth.detail } : null,
+    agy: { available: agyStatus.available, detail: agyStatus.detail, version: agyStatus.version },
     rateLimits,
     providers: {
       active: authStatus.provider,
@@ -199,11 +212,12 @@ export async function buildSetupReport(
 }
 
 // The model listing setup renders beside its report (never a JSON field): the
-// Claude table, and the Codex catalog with its source when Codex is installed.
-export function describeSetupModels(codexAvailable: boolean): ModelListing {
+// Claude table, the Codex catalog with its source when Codex is installed,
+// and the Antigravity model list when that CLI is.
+export function describeSetupModels(codexAvailable: boolean, agyAvailable = false): ModelListing {
   const catalog = codexAvailable ? loadCodexCatalog() : null;
   return {
-    ...describeModels(catalog),
+    ...describeModels(catalog, agyAvailable ? loadAgyCatalog() : null),
     catalogSource: catalog
       ? `${describeCodexCatalogSource(catalog)}${catalog.path ? ` at ${catalog.path}` : ''}`
       : null,
@@ -235,7 +249,10 @@ export async function handleSetup(argv: string[]): Promise<void> {
   const finalReport = await buildSetupReport(cwd, actionsTaken);
   outputReportResult(
     finalReport,
-    renderSetupReport(finalReport, describeSetupModels(finalReport.codex.available)),
+    renderSetupReport(
+      finalReport,
+      describeSetupModels(finalReport.codex.available, finalReport.agy.available),
+    ),
     options.json,
   );
 }

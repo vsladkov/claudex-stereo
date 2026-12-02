@@ -61,6 +61,10 @@ thread reservations, plus an optional stop-time review gate.
   roles, so both runtimes must be ready for the defaults to work end to end. `/stereo:setup`
   checks the CLI's version and login; if either fails, use the
   [per-role model escape hatches](#troubleshooting).
+- **Optional: Google's Antigravity CLI (`agy`) 1.5.22 or later, logged in, for `agy:` roles.**
+  Gemini models run the read-only roles through it; see
+  [Antigravity models](#antigravity-models). Nothing else needs it, and `/stereo:setup` lists it
+  only where it is installed.
 - **On Linux, `sysctl kernel.apparmor_restrict_unprivileged_userns=0` for write sandboxes**
   (Ubuntu 24.04; not persisted across reboots). Codex write runs need it for their bubblewrap
   sandbox, and so does the optional Claude implementer sandbox that
@@ -174,6 +178,11 @@ Every multi-role command uses role-named model flags—`--planner`, `--plan-revi
   headless Claude Code session (`claude -p`) that the companion launches, tracks, and resumes as a
   background job, exactly like a Codex selection. A family alone means the newest version the
   plugin knows (`claude:opus` is Opus 5.5 today); `claude:opus-4.8` pins a version.
+- `agy:<family>[-<version>]` runs a read-only role (planner, plan reviewer, implementation
+  reviewer, `/stereo:review`, `/stereo:adversarial-review`) as a headless run of Google's
+  Antigravity CLI, tracked as a background job like the others. The families are the Gemini
+  models your Antigravity account lists (`agy:hydrogen`); see
+  [Antigravity models](#antigravity-models).
 - Anything else is a Codex selection—a model family resolved against your account's Codex model
   catalog (`codex:sol` for the newest Sol, `codex:sol-5.6` for one version), a raw model id, a
   third-party alias, or a qualified `model@provider` id—written throughout this documentation with
@@ -1127,6 +1136,48 @@ and Opus 4.6 and Sonnet 4.6 have no `xhigh`: an effort flag a version does not t
 effort stored beside it, is rejected before any job record. A new Claude generation
 reaches `claude:<family>` with the plugin release that adds it; the built-in planner and
 implementer pin their versions and move only when a release changes them.
+
+### Antigravity models
+
+An `agy:` selection runs a role on a Gemini model through Google's Antigravity CLI (`agy`), the
+third runtime beside Claude Code and Codex. It needs `agy` 1.5.22 or later on `PATH`, signed in
+once interactively (run `agy`); the plugin starts the unmodified CLI in its headless mode, one
+process per turn, which [Antigravity's terms](https://antigravity.google/terms) permit for other
+harnesses.
+
+```bash
+/stereo:plan --plan-reviewer agy:hydrogen add rate limiting to the API
+/stereo:review --model agy:hydrogen --effort high
+/stereo:config --implementation-reviewer agy:hydrogen
+```
+
+The families and versions are the ones `agy models` lists for your account, which
+`/stereo:setup` prints (`agy:hydrogen → gemini-4-hydrogen`); the list is fetched at setup and at
+launch and cached at `$CODEX_HOME/companion-state/agy-models.json`. A family alone is its newest
+listed version, `agy:hydrogen-4` pins one, and a selection the list does not hold is refused
+before any job. Efforts are `low` to `max`, limited to the tiers the model lists; with no effort
+the role runs at `xhigh`, or the model's highest tier below it.
+
+Antigravity runs the read-only roles only: the planner, the plan reviewer, the implementation
+reviewer, and the two reviews. The implementer and tournament contestants stay on Claude or Codex,
+and an `agy:` implementer is refused. Every run is contained by settings passed for that run alone,
+which refuse file writes, shell commands (git included), MCP tools, and URL fetches, whatever your
+own Antigravity settings allow, so a role reads the repository with
+the CLI's own file tools and cannot run a verification command; `--allow` and `--sandbox` do not
+apply. The companion hands it what git would have shown: a review's brief carries the whole
+target diff (a target over 256 KB is refused, naming a Claude or Codex reviewer instead), and any
+other role gets a file with the working tree's uncommitted changes at that turn. Jobs
+behave like the other runtimes' (`/stereo:status`, `/stereo:result`, `/stereo:cancel`, resume by
+`--thread`), and a result names the model, its token usage, and
+`agy --conversation <id>` to continue in the CLI. Three limits are worth knowing:
+
+- The CLI reports no cost, so none is shown.
+- It has no command that reports its login, so a run that is not signed in fails as a job with the
+  CLI's own error instead of being refused up front.
+- A run has no flag that turns off your own Antigravity plugins, hooks, rules, or MCP servers, so
+  they still load inside a role; the run's settings only refuse what a role may not do (writes,
+  commands, MCP tool calls, URL fetches). The CLI's built-in web search has no permission to
+  refuse, so a role can still search the web.
 
 ### Effort rules
 

@@ -14,6 +14,13 @@ import {
   resolveCodexSelection,
 } from './registry.ts';
 import type { CodexSelection, ModelRuntime, ReasoningEffort } from './registry.ts';
+import {
+  assertAgyEffortListed,
+  isAgySelection,
+  loadAgyCatalog,
+  parseAgySelection,
+  resolveAgySelection,
+} from './agy-models.ts';
 import { optionalString } from '../shared/json.ts';
 import { errorMessage } from '../shared/errors.ts';
 import type { StereoRoleDefaults, StereoRoleKey } from '../workspace/state.ts';
@@ -96,17 +103,23 @@ function capitalize(text: string): string {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
 
+// Antigravity roles are contained read-only: the implementer needs writes and
+// per-run command grants that this runtime does not carry yet.
+export const AGY_IMPLEMENTER_REFUSAL =
+  'An agy: selection cannot run the implementer: Antigravity runs the read-only roles (planner, plan reviewer, implementation reviewer, and the reviews). Select a claude: or codex: implementer.';
+
 export interface ParsedRoleSelection {
   selection: string;
-  /** Which side runs the role: `claude` covers the inline session and the Claude transport. */
+  /** Which runtime runs the role: `claude` covers the inline session and the Claude transport. */
   route: ModelRuntime;
   /** True only for `claude:session`, which the main session applies inline; it takes no effort. */
   inline: boolean;
 }
 
 // Checks a selection's grammar, which needs no catalog: a Claude selection
-// must name a version-table row, and a Codex selection is resolved against
-// the catalog only when a command launches (config warns ahead of time).
+// must name a version-table row, and a Codex or Antigravity selection is
+// resolved against its catalog only when a command launches (config warns
+// ahead of time). Antigravity runs the read-only roles only.
 export function parseRoleSelection(flag: string, value: unknown): ParsedRoleSelection {
   const selection = typeof value === 'string' ? value.trim() : String(value ?? '').trim();
   if (!selection) {
@@ -123,6 +136,13 @@ export function parseRoleSelection(flag: string, value: unknown): ParsedRoleSele
   if (isClaudeSelection(selection)) {
     parseClaudeSelection(selection, { flag });
     return { selection, route: 'claude', inline: false };
+  }
+  if (isAgySelection(selection)) {
+    parseAgySelection(selection, { flag });
+    if (flag === 'implementer') {
+      throw new Error(AGY_IMPLEMENTER_REFUSAL);
+    }
+    return { selection, route: 'agy', inline: false };
   }
   if (!parseCodexSelection(selection)) {
     throw new Error(`Provide a model selection for --${flag}.`);
@@ -307,6 +327,9 @@ function roleDefaultModel(
     if (selection?.runtime === 'claude') {
       return selection.claude.modelArg;
     }
+    if (selection?.runtime === 'agy') {
+      return resolveAgySelection(selection.agy, loadAgyCatalog());
+    }
     return selection && catalog ? resolveCodexSelection(selection.codex, catalog) : null;
   } catch {
     return null;
@@ -315,7 +338,7 @@ function roleDefaultModel(
 
 export interface LaunchEffortOptions {
   runtime: ModelRuntime;
-  /** The id the launch passes: a Codex slug or a Claude full id. */
+  /** The id the launch passes: a Codex slug, a Claude full id, or an Antigravity model id. */
   model: string;
   /** The effort flag's value, already normalized for the runtime; null when absent. */
   requested: ReasoningEffort | null;
@@ -340,6 +363,8 @@ export function resolveLaunchEffort(options: LaunchEffortOptions): ReasoningEffo
   if (options.requested) {
     if (runtime === 'claude') {
       assertClaudeEffortAllowed(model, options.requested);
+    } else if (runtime === 'agy') {
+      assertAgyEffortListed(model, options.requested, loadAgyCatalog());
     } else {
       assertCodexEffortListed(model, options.requested, catalog as CodexCatalog);
     }
@@ -352,13 +377,16 @@ export function resolveLaunchEffort(options: LaunchEffortOptions): ReasoningEffo
   if (!effort || roleDefaultModel(roleDefault, catalog) !== model) {
     return defaultModelEffort(model, { runtime, catalog });
   }
+  const tierRefusal = {
+    source: capitalize(roleDefault.effortSource),
+    remedy: ' Pass --effort, or store another effort with /stereo:config.',
+  };
   if (runtime === 'claude') {
     assertClaudeEffortAllowed(model, effort, roleDefault.effortSource);
+  } else if (runtime === 'agy') {
+    assertAgyEffortListed(model, effort, loadAgyCatalog(), tierRefusal);
   } else {
-    assertCodexEffortListed(model, effort, catalog as CodexCatalog, {
-      source: capitalize(roleDefault.effortSource),
-      remedy: ' Pass --effort, or store another effort with /stereo:config.',
-    });
+    assertCodexEffortListed(model, effort, catalog as CodexCatalog, tierRefusal);
   }
   return effort;
 }

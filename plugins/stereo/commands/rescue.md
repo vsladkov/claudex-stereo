@@ -24,7 +24,7 @@ Execution mode:
 - Do not treat `--background` or `--wait` as part of the natural-language task text.
 - `--model` and `--effort` are runtime-selection flags. Preserve them for the forwarded `task`
   call, but do not treat them as part of the natural-language task text. If `--model` starts with
-  `claude:`, stop before invoking the subagent and explain that `/stereo:rescue` is a Codex bridge:
+  `claude:` or `agy:`, stop before invoking the subagent and explain that `/stereo:rescue` is a Codex bridge:
   `stereo:codex-rescue` only forwards to the companion `task` runtime. For Claude-routed work, ask
   this session directly; use `/stereo:quick --implementer claude:<family>[-<version>]` or
   `/stereo:implement --implementer claude:<family>[-<version>]` for a contained Claude implementer

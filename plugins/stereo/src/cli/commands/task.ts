@@ -1,4 +1,5 @@
 import { normalizeReasoningEffort, parseModelSelection } from '../../models/registry.ts';
+import { AGY_IMPLEMENTER_REFUSAL } from '../../models/role-defaults.ts';
 import { CLAUDE_ROLE_HINT } from '../../runtime/role-agents.ts';
 import { errorMessage } from '../../shared/errors.ts';
 import { optionalString } from '../../shared/json.ts';
@@ -174,7 +175,9 @@ function resolveSandbox(
   }
   if (on && runtime !== 'claude') {
     throw new Error(
-      "--sandbox enables Claude Code's Bash sandbox in a headless Claude run; Codex runs in its own sandbox.",
+      runtime === 'agy'
+        ? "--sandbox enables Claude Code's Bash sandbox in a headless Claude run; an Antigravity role runs read-only."
+        : "--sandbox enables Claude Code's Bash sandbox in a headless Claude run; Codex runs in its own sandbox.",
     );
   }
   if (on || off) {
@@ -212,13 +215,15 @@ function buildTaskJob(
 }
 
 // The request a task runs, in the foreground or persisted for its worker:
-// the Claude-only fields go to a Claude run only.
+// the role goes to a headless run, the grants and sandbox to a Claude run only.
 function buildTaskRequest({ role, allow, sandbox, ...request }: TaskRunRequest): TaskRunRequest {
   return {
     ...request,
     ...(request.runtime === 'claude'
       ? { role: role ?? null, allow: allow ?? [], sandbox: Boolean(sandbox) }
-      : {}),
+      : request.runtime === 'agy'
+        ? { role: role ?? null }
+        : {}),
   };
 }
 
@@ -281,7 +286,7 @@ export async function handleTask(argv: string[]): Promise<void> {
   const role = normalizeClaudeRole(options.role);
   // --resume-last continues the last rescue run (Codex, no role); a role's
   // thread or a Claude session is resumed by id.
-  if (resumeLast && (role || explicitSelection?.runtime === 'claude')) {
+  if (resumeLast && (role || (explicitSelection && explicitSelection.runtime !== 'codex'))) {
     throw new Error(
       '--resume-last takes no --role or claude: selection; resume a known session with --thread <id>.',
     );
@@ -310,9 +315,19 @@ export async function handleTask(argv: string[]): Promise<void> {
   if (runtime === 'claude' && !role) {
     throw new Error(`A Claude selection needs --role. ${CLAUDE_ROLE_HINT}`);
   }
+  if (runtime === 'agy') {
+    if (!role) {
+      throw new Error(`An Antigravity selection needs --role. ${CLAUDE_ROLE_HINT}`);
+    }
+    if (roleWrites(role)) {
+      throw new Error(AGY_IMPLEMENTER_REFUSAL);
+    }
+  }
   if (allow.length > 0 && runtime !== 'claude') {
     throw new Error(
-      '--allow grants permission rules to a Claude role; Codex runs in its own sandbox.',
+      runtime === 'agy'
+        ? '--allow grants permission rules to a Claude role; an Antigravity role runs read-only.'
+        : '--allow grants permission rules to a Claude role; Codex runs in its own sandbox.',
     );
   }
   for (const rule of allow) {

@@ -234,15 +234,23 @@ export interface ReadProcessIdentityOptions {
   procRoot?: string;
 }
 
-// Markers for the kinds of process the companion records. The Claude
-// marker is a flag only our headless children carry (`--permission-prompts
-// none`): the bare program name would also match the user's own interactive
-// Claude Code session.
+// Markers for the kinds of process the companion records. A headless child
+// is told by something only our runs put on its command line: the
+// `--permission-prompts none` flag of a Claude role, or the `stereo-agy-`
+// temp directory an Antigravity run logs to. The bare program name would also
+// match the user's own interactive session.
 export const PROCESS_MARKERS = {
   broker: 'app-server-broker',
   worker: 'codex-companion',
   claude: '--permission-prompts',
+  agy: 'stereo-agy-',
 } as const;
+
+// A job's recorded child is a headless run of either CLI.
+export const HEADLESS_CHILD_MARKERS: readonly string[] = [
+  PROCESS_MARKERS.claude,
+  PROCESS_MARKERS.agy,
+];
 
 function markerList(markers: string | readonly string[]): readonly string[] {
   return typeof markers === 'string' ? [markers] : markers;

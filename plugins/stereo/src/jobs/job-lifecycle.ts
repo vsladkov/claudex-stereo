@@ -1,4 +1,9 @@
-import { PROCESS_MARKERS, PROCESS_OPS, processVerdict } from '../platform/process.ts';
+import {
+  HEADLESS_CHILD_MARKERS,
+  PROCESS_MARKERS,
+  PROCESS_OPS,
+  processVerdict,
+} from '../platform/process.ts';
 import type { ProcessOps, ProcessVerdict } from '../platform/process.ts';
 import { errorMessage } from '../shared/errors.ts';
 import { sleepSync } from '../shared/fs.ts';
@@ -374,7 +379,7 @@ const SURVIVED = {
 interface StopTarget {
   pid: number | null;
   start: string | null;
-  marker: string;
+  marker: string | readonly string[];
   graceMs: number;
   outcome: JobProcessStop | null;
   error: string | null;
@@ -497,7 +502,7 @@ function targetsOf(job: ProcessFields, graceMs: number | undefined): [StopTarget
   const target = (
     pid: number | null,
     start: string | null,
-    marker: string,
+    marker: string | readonly string[],
     defaultGraceMs: number,
   ): StopTarget => ({
     pid,
@@ -515,7 +520,7 @@ function targetsOf(job: ProcessFields, graceMs: number | undefined): [StopTarget
     target(
       recorded.claudePid,
       recorded.claudePidStart,
-      PROCESS_MARKERS.claude,
+      HEADLESS_CHILD_MARKERS,
       CLAUDE_KILL_GRACE_MS,
     ),
   ];

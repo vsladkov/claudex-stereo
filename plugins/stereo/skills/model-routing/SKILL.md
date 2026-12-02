@@ -23,19 +23,45 @@ reads.
 | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `claude:session`              | Inline in the current Claude session (planner and reviewer roles only): no job, effort, thread, or pin  |
 | `claude:<family>[-<version>]` | A headless Claude Code session the companion runs as a job; families `opus`, `sonnet`, `haiku`, `fable` |
+| `agy:<family>[-<version>]`    | A headless Antigravity (`agy`) run the companion tracks as a job, for the read-only roles only          |
 | `codex:<family>[-<version>]`  | A Codex model family from the account's catalog (`codex:sol`), or one version of it (`codex:sol-6`)     |
 | `codex:<selection>` or bare   | Any other Codex-side model id or provider alias; the `codex:` prefix is optional                        |
 
 Pass every selection to the companion unchanged. The prefix names the executing runtime, not the
 model vendor. A family alone is its newest known version — the newest row of the plugin's version
-table for Claude, the newest the Codex catalog lists for Codex — and `-<version>` pins one. The
+table for Claude, the newest the Codex catalog lists for Codex, the newest the Antigravity model
+list holds for `agy:` — and `-<version>` pins one. The
 companion resolves every selection to an exact id before any job record and refuses one it cannot
 resolve ("Launch errors"). Present selections with their prefix in user-facing reports; state and
 job fields store the exact unprefixed id a launch passed.
 
 Reject `claude:inherit`, any other `claude:*` spelling outside the grammar, and `codex:claude:*`
 before starting work, pointing at `claude:<family>[-<version>]`. Reject `claude:session` for the
-implementer: Claude writes stay inside the contained implementer role.
+implementer: Claude writes stay inside the contained implementer role. Reject an `agy:` selection
+for the implementer and for a tournament contestant ("Antigravity roles").
+
+## Antigravity roles
+
+An `agy:` selection runs the planner, the plan reviewer, the implementation reviewer, and the two
+reviews through Google's Antigravity CLI, with the invocation of a Claude role:
+`--model agy:<family>[-<version>]` and `--role <role>` on `task`. The families are the ones the
+account's `agy models` list holds (`/stereo:setup` prints them, for example `agy:hydrogen`); the
+companion fetches that list at setup and at launch and refuses a selection it does not hold, or
+any `agy:` selection before the first fetch, as a launch error ("Launch errors").
+
+The run is read-only: file writes, shell commands (git included), MCP tools, and URL fetches are
+refused inside it, whatever the user's own Antigravity settings allow (only the CLI's built-in web
+search, which no rule governs, stays available), so the
+role reads with its own file tools and runs no verification command. The companion supplies what
+git would have: a review's brief carries its whole target diff (a target over 256 KB is refused
+before any job, naming a `claude:` or `codex:` reviewer instead), and every other role is handed
+a file with the working tree's uncommitted changes at that turn (status, staged and unstaged
+diffs, untracked files), which is the delta an implementation reviewer judges. Pass an `agy:` role no `--allow` rule, no
+`--sandbox`, and no `--write`: the companion refuses each before any job, as it refuses
+`--role implementer`. A run in which the CLI refused a call it could not ask about reports no
+answer and fails the job naming the call. The result carries `agy.numTurns` and
+`agy.deniedActions` and no cost; the job's `threadId` is the conversation id, continued with
+`--thread <id>` like a Claude session, and the resume hint is `agy --conversation <id>`.
 
 ## Companion invocations for Claude roles
 

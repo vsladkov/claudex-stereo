@@ -21,7 +21,7 @@ import {
   resolveCommandWorkspace,
 } from '../io.ts';
 import { errorMessage } from '../../shared/errors.ts';
-import { jobRuntime } from '../../shared/runtime.ts';
+import { jobRuntime, runtimeLabel } from '../../shared/runtime.ts';
 
 export interface CancelDeps {
   interruptAppServerTurn: typeof interruptAppServerTurn;
@@ -129,10 +129,11 @@ export async function handleCancel(
     return;
   }
 
-  // A Claude job has no app-server turn to interrupt; killing the worker's
-  // process tree below ends its `claude -p` child.
+  // A headless job (Claude or Antigravity) has no app-server turn to
+  // interrupt; stopping its processes below ends its child.
+  const jobRunsOn = jobRuntime(existing.runtime ? existing : job);
   const interrupt =
-    jobRuntime(existing.runtime ? existing : job) === 'claude'
+    jobRunsOn !== 'codex'
       ? { attempted: false, interrupted: false, detail: null }
       : await deps.interruptAppServerTurn(resolved.workspaceRoot, { threadId, turnId });
   if (interrupt.attempted) {
@@ -164,7 +165,7 @@ export async function handleCancel(
     logLine(`Skipped process termination: pid ${pids.pid} no longer runs the companion worker.`);
   }
   if (stop.claude === 'stopped') {
-    logLine(`Terminated the Claude process ${pids.claudePid}.`);
+    logLine(`Terminated the ${runtimeLabel(jobRunsOn)} process ${pids.claudePid}.`);
   }
   const killWarning = unconfirmedStopWarning(stop, pids);
   if (killWarning) {

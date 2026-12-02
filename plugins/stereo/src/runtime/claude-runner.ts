@@ -4,7 +4,8 @@ import path from 'node:path';
 import process from 'node:process';
 
 import type { TokenUsageBreakdown } from '../protocol/app-server.ts';
-import { spawnClaudePrint, terminateLiveClaudeRuns } from '../transport/claude-cli.ts';
+import { spawnClaudePrint } from '../transport/claude-cli.ts';
+import { terminateLiveHeadlessRuns } from '../transport/headless-cli.ts';
 import type {
   ClaudeModelUsage,
   ClaudePermissionDenial,
@@ -38,6 +39,7 @@ import {
 } from './turn-capture.ts';
 import type { CapturedTokenUsage, ProgressReporter } from './turn-capture.ts';
 import { errorMessage } from '../shared/errors.ts';
+import type { AgyRunSummary } from './agy-runner.ts';
 
 // Outranks every other effort source in the child (settings, saved per-model
 // levels, agent frontmatter), so the role runs at exactly the level the
@@ -82,7 +84,7 @@ const liveTempDirs = new Set<string>();
 // Signal-path cleanup: stop every live `claude -p` child and drop the temp
 // files their runs created.
 export function cleanupLiveClaudeRuns(): void {
-  terminateLiveClaudeRuns();
+  terminateLiveHeadlessRuns();
   for (const dir of liveTempDirs) {
     try {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -176,9 +178,9 @@ function toolTarget(input: Record<string, unknown> | null): string | null {
   );
 }
 
-// What the workflows need from either runtime once a turn has run: the
-// app-server turn result has this shape, and a Claude run returns it too,
-// with its envelope and the model that served it.
+// What the workflows need from any runtime once a turn has run: the
+// app-server turn result has this shape, and a Claude or Antigravity run
+// returns it too, with its envelope and the model that served it.
 export interface CompanionTurn {
   status: number;
   threadId: string | null;
@@ -190,6 +192,7 @@ export interface CompanionTurn {
   droppedNotifications: number;
   tokenUsage?: CapturedTokenUsage;
   claude?: ClaudeRunSummary;
+  agy?: AgyRunSummary;
   servedModel?: string | null;
 }
 

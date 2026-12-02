@@ -2,6 +2,8 @@
 
 Claude Code plugin pairing Claude with the OpenAI Codex CLI: Claude plans and
 builds, Codex challenges the plan and gates the diff (`/stereo:*` commands).
+Google's Antigravity CLI (`agy`) is an optional third runtime for the read-only
+roles.
 Published at
 github.com/vsladkov/claudex-stereo with the site at claudex-stereo.com;
 development is dogfooded — the plugin under development is also the tool in use.
@@ -26,9 +28,12 @@ models → runtime → jobs → render/workflows → cli/hooks` (models, runtime
     `protocol/` bridges the codegen types and holds the broker RPC/endpoint
     constants shared across layers. `broker/server.ts` is a process entry
     point whose transport client is injected by `scripts/app-server-broker.ts`,
-    so `broker/` never imports upward. `transport/claude-cli.ts` spawns
-    `claude -p` and parses its stream-json events; `runtime/claude-runner.ts`
-    turns a role request into flags, environment, and a turn result.
+    so `broker/` never imports upward. `transport/headless-cli.ts` runs one
+    headless CLI child per turn (stdin text, one JSON event per stdout line,
+    the timers, the group kill); `transport/claude-cli.ts` (`claude -p`) and
+    `transport/agy-cli.ts` (`agy`, stream-json in and out) are thin wrappers
+    over it. `runtime/claude-runner.ts` and `runtime/agy-runner.ts` turn a role
+    request into flags, files, and a turn result.
   - Models: `models/model-table.ts` is the one table of model versions for
     both runtimes (one row per version, with its default effort and, where it
     lacks a tier, the efforts it takes); its Claude rows are the models Claude
@@ -45,7 +50,13 @@ models → runtime → jobs → render/workflows → cli/hooks` (models, runtime
     snapshot as the only fallback). Never read Codex's own
     `models_cache.json`: it is version-gated per client and lags the live
     list. `models/claude-models.ts` holds the `claude:<family>[-<version>]`
-    grammar; never pass Claude Code a bare alias. Selection, model, and
+    grammar; never pass Claude Code a bare alias. `models/agy-models.ts`
+    holds the `agy:<family>[-<version>]` grammar and the Antigravity model
+    list: what `agy models` prints (one slug per effort, folded into one model
+    per id), cached at `$CODEX_HOME/companion-state/agy-models.json` with no
+    built-in snapshot, so nothing resolves before the first fetch; the runner
+    passes the id and `--effort` apart (the CLI refuses a slug whose effort
+    suffix disagrees with the flag). Selection, model, and
     effort resolution live in one launch block (`cli/launch.ts`, over
     `models/role-defaults.ts`) shared by `task`, `plan-review`, and the
     reviews; `config` and `setup` render role defaults through it, and the
@@ -129,7 +140,8 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
 - `npm test` — node:test over every `tests/*.test.ts` file, one process per
   file, parallel; under a minute. Support modules
   (`env-bootstrap.cjs`, `helpers.ts`, `runtime-helpers.ts`,
-  `fake-codex-fixture.ts`, `fake-claude-fixture.ts`, `broker-reaper.ts`,
+  `fake-codex-fixture.ts`, `fake-claude-fixture.ts`, `fake-agy-fixture.ts`,
+  `broker-reaper.ts`,
   `global-setup.ts`) are not matched by the glob. The test script preloads
   `env-bootstrap.cjs` with `--require`: it scrubs leaked session variables (the
   parent session's ids, env file, project dir, broker endpoint, effort markers,
@@ -137,8 +149,8 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
   `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_USE_BEDROCK`,
   `CLAUDE_CODE_USE_VERTEX`) and the one timing override
   (`STEREO_TURN_INACTIVITY_TIMEOUT_MS`), makes sure no test can reach a real
-  `claude` or `codex` (it drops a leaked `CLAUDE_CODE_EXECPATH`, and decoy
-  `codex` and `claude` binaries lead PATH; on Windows the exec path names the
+  `claude`, `codex`, or `agy` (it drops a leaked `CLAUDE_CODE_EXECPATH`, and
+  decoy `codex`, `claude`, and `agy` binaries lead PATH; on Windows the exec path names the
   `claude` decoy), then redirects `CLAUDE_PLUGIN_DATA`, `CODEX_HOME`, and
   `CLAUDE_CONFIG_DIR` (whose `settings.json` `apiKeyHelper` a Claude run carries
   into its child) to fresh temporary directories so tests cannot touch real user
@@ -171,10 +183,15 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
 - Set `STEREO_KEEP_TEST_TMP=1` to retain test temp directories for debugging;
   otherwise each test process removes the directories it created at exit.
 - A Claude run keeps its agents file in a `stereo-claude-*` directory under the
-  system temp directory and removes it when it ends; nothing sweeps one a
+  system temp directory, an Antigravity run its settings, schema, and log in a
+  `stereo-agy-*` one, and each removes it when it ends; nothing sweeps one a
   killed run left. A test that kills a worker outright (SIGKILL) removes it
-  with `removeFakeClaudeRunDirs` (`tests/fake-claude-fixture.ts`), so a full
-  run leaves no `stereo-*` directory behind.
+  with `removeFakeClaudeRunDirs` (`tests/fake-claude-fixture.ts`) or
+  `removeFakeAgyRunDirs` (`tests/fake-agy-fixture.ts`), so a full run leaves
+  no `stereo-*` directory behind.
+- The fake `agy` has not been run on Windows: `agy-runner.test.ts` and
+  `runtime-agy.test.ts` are out of the Windows lane, and the Antigravity
+  runtime is untested there.
 
 ## Plugin surface authoring
 
@@ -202,6 +219,29 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
   other key is refused) the task dry run prints as `launchArgs`; `cli/usage.ts`
   documents both. Where a run works is no part of it: an isolated launch passes
   `--cwd` and `--workspace` on the command line beside the file.
+- An Antigravity role (`agy:` selection) is a companion job too: one headless
+  `agy` run with the prompt as a stream-json `user` event on stdin, and the
+  role definition from `roles/<role>.md` opening a fresh conversation (the CLI
+  has no system-prompt flag; a resume sends the brief alone). It runs the
+  read-only roles only: `--role implementer`, `--write`, `--allow`, and
+  `--sandbox` are refused before any job, and `parseRoleSelection` refuses an
+  `agy:` implementer default. Containment is the run's own `--settings` file,
+  which denies every permission action but reading files (`AGY_READ_ONLY_DENY`:
+  writes, commands, MCP tools, URL access), so the user's own allow rules never
+  apply inside a role (the CLI's built-in web search has no permission action
+  and stays available): an explicit deny is reported
+  to the model and the run goes on, while a call the CLI would have to ask
+  about ends a headless run with no answer (`denied_actions`), which the
+  runner fails. Since the role cannot run git, the companion supplies the
+  evidence: a review always gets its whole target diff inline and one over
+  `DEFAULT_INLINE_DIFF_MAX_BYTES` is refused before any job
+  (`assertAgyReviewFits`, `workflows/review.ts`), and every other run is handed
+  `working-tree.md` beside its settings (`describeWorkingTree`,
+  `platform/git.ts`), a fresh one on each resume; it is absent only outside a
+  repository, and a git failure inside one stops the run before it starts. `--mode plan` is not containment (it neither blocks writes nor
+  leaves the role's behaviour alone). The CLI has no login check and no way to
+  turn off the user's own plugins, hooks, rules, or MCP servers (they load;
+  the deny list is what keeps their tools from running).
 - Never `cd` before a companion invocation: the CLI resolves its workspace
   from the process cwd, so a stray `cd` runs the job against the wrong
   workspace and strands a broker there.
@@ -292,7 +332,12 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
   milliseconds and taken over by age alone, their pid is informational. So is
   the pid in `broker.json`: it only feeds the availability shortcut and
   doctor's report, and nothing is signalled on it.
-- Claude sessions and Codex threads share one reservation lock
+- A job's recorded child (`claudePid`, whichever headless CLI it is) is told
+  from an unrelated process by `HEADLESS_CHILD_MARKERS` (`platform/process.ts`):
+  the `--permission-prompts` flag of a Claude role, or the `stereo-agy-` temp
+  directory an Antigravity run names in `--log-file`.
+- Claude sessions, Antigravity conversations, and Codex threads share one
+  reservation lock
   (`acquireThreadReservation`, `runtime/reservations.ts`), so one run drives a
   thread or session at a time. Only companion CLI processes hold locks and
   cleanup claims: the broker never touches them, and a record whose pid now runs

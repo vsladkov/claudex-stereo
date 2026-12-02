@@ -198,7 +198,8 @@ export function assertSameRoleResume(
   if (!owner || !threadId || !ownerRole || ownerRole === role) {
     return;
   }
-  const noun = owner.runtime === 'claude' ? 'Session' : 'Thread';
+  const noun =
+    owner.runtime === 'claude' ? 'Session' : owner.runtime === 'agy' ? 'Conversation' : 'Thread';
   throw new Error(
     role
       ? `${noun} ${threadId} belongs to ${ownerRole} job ${owner.job.id}; a role resumes only its own thread or session, so run the ${role} without --thread.`
@@ -241,8 +242,10 @@ export function assertResumeFits({ jobs, threadId, role, runtime, runCwd }: Resu
   const owner = threadId ? describeResumeOwner(jobs, threadId) : null;
   assertSameRoleResume(owner, threadId, role);
   if (owner && owner.runtime !== runtime) {
+    const label = runtimeLabel(owner.runtime);
+    const article = /^[AEIOU]/.test(label) ? 'an' : 'a';
     throw new Error(
-      `Thread ${threadId} belongs to a ${runtimeLabel(owner.runtime)} job (${owner.job.id}); resume it with a ${runtimeLabel(owner.runtime)} --model.`,
+      `Thread ${threadId} belongs to ${article} ${label} job (${owner.job.id}); resume it with ${article} ${label} --model.`,
     );
   }
   if (runtime === 'claude') {
@@ -466,6 +469,35 @@ async function executeClaudeTaskRun(
   });
 }
 
+// An Antigravity role turn: read-only, so it touches no file and runs no
+// command; its envelope carries the conversation's turn count and any call
+// the CLI refused. It resumes only the conversation --thread names.
+async function executeAgyTaskRun(
+  request: TaskRunRequest,
+  threadCwd: string,
+  taskMetadata: TaskRunMetadata,
+): Promise<CompanionExecution> {
+  const resumeId = request.threadId ?? null;
+  requireTaskRequest(request.prompt, Boolean(resumeId));
+  const result = await runRoleTurn('agy', {
+    cwd: threadCwd,
+    model: request.model,
+    effort: request.effort,
+    role: request.role ?? null,
+    prompt: request.prompt || DEFAULT_CONTINUE_PROMPT,
+    resumeId,
+    outputSchema: request.outputSchema,
+    onProgress: request.onProgress,
+    jobId: request.jobId,
+  });
+  return buildTaskExecution(
+    request,
+    taskMetadata,
+    { ...result, touchedFiles: [] },
+    { agy: result.agy },
+  );
+}
+
 export async function executeTaskRun(request: TaskRunRequest): Promise<CompanionExecution> {
   const threadCwd = resolveWorkspaceRoot(request.cwd);
   const workspaceRoot =
@@ -481,6 +513,9 @@ export async function executeTaskRun(request: TaskRunRequest): Promise<Companion
   });
   if (request.runtime === 'claude') {
     return executeClaudeTaskRun(request, threadCwd, taskMetadata);
+  }
+  if (request.runtime === 'agy') {
+    return executeAgyTaskRun(request, threadCwd, taskMetadata);
   }
 
   let resumeThreadId = request.threadId ?? null;

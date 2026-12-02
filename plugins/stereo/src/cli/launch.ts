@@ -7,6 +7,7 @@
 
 import process from 'node:process';
 
+import { loadAgyCatalog, resolveAgySelection } from '../models/agy-models.ts';
 import { loadCodexCatalog } from '../models/catalog.ts';
 import { parseModelSelection } from '../models/registry.ts';
 import type { ModelRuntime, ModelSelection, ReasoningEffort } from '../models/registry.ts';
@@ -24,7 +25,11 @@ import type {
 } from '../models/role-defaults.ts';
 import { runtimeLabel } from '../shared/runtime.ts';
 import type { StereoRoleDefaults } from '../workspace/state.ts';
-import { ensureClaudeLaunchReady, ensureCodexLaunchReady } from '../workflows/companion-jobs.ts';
+import {
+  ensureAgyLaunchReady,
+  ensureClaudeLaunchReady,
+  ensureCodexLaunchReady,
+} from '../workflows/companion-jobs.ts';
 import { errorMessage } from '../shared/errors.ts';
 import { outputCommandResult } from './io.ts';
 
@@ -72,7 +77,7 @@ export interface ResolveLaunchInput {
 }
 
 export interface ResolvedLaunch {
-  /** The id the launch passes: a Codex slug or a Claude full id; null for Codex's own model. */
+  /** The id the launch passes: a Codex slug, a Claude full id, or an Antigravity model id; null for Codex's own model. */
   model: string | null;
   effort: ReasoningEffort | null;
 }
@@ -93,6 +98,24 @@ export async function resolveLaunch(input: ResolveLaunchInput): Promise<Resolved
     return {
       model,
       effort: resolveLaunchEffort({ runtime: 'claude', model, requested, roleDefault }),
+    };
+  }
+  if (selection?.runtime === 'agy') {
+    const agyCatalog = probeCwd === null ? loadAgyCatalog() : ensureAgyLaunchReady(probeCwd);
+    let model: string;
+    try {
+      model = resolveAgySelection(selection.agy, agyCatalog);
+    } catch (error) {
+      if (!runsDefault || !roleDefault) {
+        throw error;
+      }
+      throw new Error(
+        `${roleDefault.description.charAt(0).toUpperCase()}${roleDefault.description.slice(1)} cannot run: ${errorMessage(error)} Pass --model, or store another default with /stereo:config.`,
+      );
+    }
+    return {
+      model,
+      effort: resolveLaunchEffort({ runtime: 'agy', model, requested, roleDefault }),
     };
   }
   const catalog = probeCwd === null ? loadCodexCatalog() : await ensureCodexLaunchReady(probeCwd);

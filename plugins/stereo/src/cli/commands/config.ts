@@ -7,6 +7,7 @@ import {
 } from '../../models/role-defaults.ts';
 import type { RoleDefaultClearKey, RoleDefaultConfigKey } from '../../models/role-defaults.ts';
 import { describeModels } from '../../models/registry.ts';
+import { loadAgyCatalog } from '../../models/agy-models.ts';
 import { loadCodexCatalog } from '../../models/catalog.ts';
 import { renderConfigReport } from '../../render/render.ts';
 import { loadState, updateState } from '../../workspace/state.ts';
@@ -192,7 +193,11 @@ export async function handleConfig(argv: string[]): Promise<void> {
   };
   outputReportResult(
     payload,
-    renderConfigReport(payload, described.launches, describeModels(loadCodexCatalog())),
+    renderConfigReport(
+      payload,
+      described.launches,
+      describeModels(loadCodexCatalog(), loadAgyCatalog()),
+    ),
     options.json,
   );
 }

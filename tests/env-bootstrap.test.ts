@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { installFakeAgy } from './fake-agy-fixture.ts';
 import { installFakeClaude } from './fake-claude-fixture.ts';
 import { buildEnv, installFakeCodex } from './fake-codex-fixture.ts';
 import { makeTempDir, run } from './helpers.ts';
@@ -143,10 +144,10 @@ test('the runner mints a fresh run id that every process under it inherits', () 
   assert.match(fresh.stdout.trim(), /^\d+-[0-9a-f]{12}$/);
 });
 
-test('decoy codex and claude binaries lead PATH and fail loudly; a fake bin still wins', () => {
-  // This process ran the preload: a bare `codex` or `claude` is a decoy,
-  // never the developer's CLI.
-  for (const name of ['codex', 'claude']) {
+test('decoy codex, claude, and agy binaries lead PATH and fail loudly; a fake bin still wins', () => {
+  // This process ran the preload: a bare `codex`, `claude`, or `agy` is a
+  // decoy, never the developer's CLI.
+  for (const name of ['codex', 'claude', 'agy']) {
     const decoy = run(name, ['--version'], { env: process.env });
     assert.equal(decoy.status, 127, name);
     assert.match(
@@ -159,7 +160,8 @@ test('decoy codex and claude binaries lead PATH and fail loudly; a fake bin stil
   const fakeBin = makeTempDir();
   installFakeCodex(fakeBin);
   installFakeClaude(fakeBin);
-  for (const name of ['codex', 'claude']) {
+  installFakeAgy(fakeBin);
+  for (const name of ['codex', 'claude', 'agy']) {
     const fake = run(name, ['--version'], { env: buildEnv(fakeBin) });
     assert.equal(fake.status, 0, fake.stderr);
     assert.doesNotMatch(fake.stderr, /stereo test decoy/);

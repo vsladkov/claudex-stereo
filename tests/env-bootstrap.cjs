@@ -56,11 +56,11 @@ const claudeConfigDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stereo-test-claud
 process.env.CLAUDE_CONFIG_DIR = claudeConfigDir;
 
 // A test that forgets a fake must fail loudly, never reach the developer's
-// real CLI: decoy `codex` and `claude` binaries lead PATH. Tests that install
+// real CLI: decoy `codex`, `claude`, and `agy` binaries lead PATH. Tests that install
 // a fake prepend their own bin ahead of them. The runner creates the decoys
 // and every process under it reuses them, so they outlive each file's
 // detached brokers until the run ends.
-const DECOYS = ['codex', 'claude'];
+const DECOYS = ['codex', 'claude', 'agy'];
 let decoyDir = isRunner ? undefined : process.env.STEREO_TEST_DECOY_DIR;
 let ownedDecoyDir = null;
 if (!decoyDir || !DECOYS.every((name) => fs.existsSync(path.join(decoyDir, name)))) {
