@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.59.0
+
+### Antigravity as a third runtime
+
+- Add `agy:<family>[-<version>]` selections, which run a role on a Gemini model through Google's
+  Antigravity CLI (`agy`): every pair role, `/stereo:review`, `/stereo:adversarial-review`, and
+  tournament contestants. Each run is a tracked job like a Claude or Codex one, with
+  `/stereo:status`, `/stereo:result`, `/stereo:cancel`, resume, and background runs. The runtime
+  is optional: it needs `agy` 1.5.22 or later, signed in, and nothing else needs it
+- The models are the ones `agy models` lists for your account, fetched at `/stereo:setup` and at
+  launch: `agy:hydrogen` is the newest listed version, `agy:hydrogen-4` pins one, and a selection
+  the list does not hold is refused before any job
+- Gemini 4 Hydrogen and Gemini 4 Neon default to `high`, following published per-effort benchmark
+  results; any other Antigravity model defaults to `xhigh` or its highest tier below it, and a
+  default is never a tier your account does not list
+- `/stereo:setup` and `/stereo:doctor` show the CLI's version, its models, and the account's quota
+  from `agy usage`; when the quota cannot be read, setup says the CLI may not be signed in
+
+### How Antigravity roles are contained
+
+- The read-only roles (planner, both reviewers, and the two reviews) run with settings for that
+  run alone that refuse file writes, shell commands, MCP tools, and URL fetches, whatever your own
+  Antigravity settings allow. Since they cannot run git, the companion hands them the evidence: a
+  review gets its whole target diff, in its brief or as a file, and any other role gets a file with
+  the working tree's status, diffs, untracked files, and recent commits
+- The implementer and tournament contestants edit with the CLI's file tools, which write only
+  inside the working directory and the temp directory, and build and test with a shell under the
+  CLI's own sandbox. That sandbox cuts the shell's network but does not confine what a command
+  writes, so this shell is less contained than a Codex implementer's. The job records every edit
+  and every command with its directory and exit code, and the workflow checks those records as it
+  does a Claude implementer's
+- Known limits of the CLI: no cost is reported; there is no login check before a job; a
+  read-only role runs no command and sees only recent history; your own Antigravity plugins and
+  hooks still load inside a role, and its built-in web search cannot be turned off
+- Antigravity roles were verified through the companion commands the pair workflow runs, not yet
+  through a full `/stereo:plan` or `/stereo:implement` session, and are untested on Windows and
+  macOS
+
+### Other changes
+
+- Each role definition marks its tool rules, so a runtime with other tools is told its own;
+  Claude roles receive the same text as before
+- The headless child-process handling is shared by the Claude and Antigravity transports
+- A cancel that cannot confirm a job's child process stopped names it by its runtime
+
 ## 1.58.1
 
 - The Codex implementer `/stereo:implement` offers for command-heavy plans and the tournament's
