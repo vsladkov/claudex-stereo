@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.58.1
+
+- The Codex implementer `/stereo:implement` offers for command-heavy plans and the tournament's
+  default Codex contestant are `codex:astra-6` (GPT-6 Astra) again, matching the built-in review
+  gates; both ran `codex:astra-6.2` in 1.58.0. Every built-in default is on GPT-6 Astra, and
+  `codex:astra` still resolves to GPT-6.2 Astra for a run that asks for it
+- Fix the fallback reviewer being skipped after a switch to the offered Codex implementer: in
+  1.58.0 the implementer and the built-in reviewer resolved to different models, so GPT-6 Astra
+  gated the run instead of `claude:fable-5.2`. They resolve to the same model again, and the gate
+  moves to the fallback reviewer as documented
+- The default tournament contestants both run at `high` again
+
 ## 1.58.0
 
 - The built-in plan reviewer and implementation reviewer are GPT-6 Astra again: both review gates
