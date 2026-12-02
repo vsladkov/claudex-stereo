@@ -214,7 +214,7 @@ export interface RoleTurnRequest {
   onProgress?: ProgressReporter | null;
   jobId?: string | null;
   claude?: Pick<ClaudeTurnOptions, 'allow' | 'sandbox'>;
-  agy?: Pick<AgyTurnOptions, 'workingTree'>;
+  agy?: Pick<AgyTurnOptions, 'workingTree' | 'files'>;
   codex?: Pick<
     RunAppServerTurnOptions,
     'sandbox' | 'brokerCwd' | 'persistThread' | 'threadName' | 'defaultPrompt'

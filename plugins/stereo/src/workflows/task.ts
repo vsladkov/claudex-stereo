@@ -469,9 +469,11 @@ async function executeClaudeTaskRun(
   });
 }
 
-// An Antigravity role turn: read-only, so it touches no file and runs no
-// command; its envelope carries the conversation's turn count and any call
-// the CLI refused. It resumes only the conversation --thread names.
+// An Antigravity role turn: the same payload shape as a Claude one. A
+// read-only role touches no file and runs no command; the implementer's
+// edits and commands are recorded as a Claude implementer's are. Its
+// envelope carries the conversation's turn count and any call the CLI
+// refused. It resumes only the conversation --thread names.
 async function executeAgyTaskRun(
   request: TaskRunRequest,
   threadCwd: string,
@@ -490,12 +492,13 @@ async function executeAgyTaskRun(
     onProgress: request.onProgress,
     jobId: request.jobId,
   });
-  return buildTaskExecution(
-    request,
-    taskMetadata,
-    { ...result, touchedFiles: [] },
-    { agy: result.agy },
-  );
+  return buildTaskExecution(request, taskMetadata, result, {
+    ...captureCommandTail(result.commandExecutions),
+    // Compared with each command's `order`: a check that ran before the last
+    // edit did not verify the final tree.
+    lastEditOrder: result.lastEditOrder,
+    agy: result.agy,
+  });
 }
 
 export async function executeTaskRun(request: TaskRunRequest): Promise<CompanionExecution> {

@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-import { AGY_IMPLEMENTER_REFUSAL } from '../plugins/stereo/src/models/role-defaults.ts';
 import {
   FAKE_AGY_VERSION,
   agyFixture,
@@ -118,7 +117,7 @@ test('reviews and plan reviews run on Antigravity with their schemas', () => {
   );
 });
 
-test('a review carries its whole target diff, whatever the file count, and one too large is refused', () => {
+test('a review is given its whole target diff: in the brief when it fits, else as a file', () => {
   const { repo, env, binDir } = fixture();
   const git = (...args: string[]) => {
     const result = run('git', args, { cwd: repo });
@@ -163,25 +162,36 @@ test('a review carries its whole target diff, whatever the file count, and one t
     assert.ok(branchRun?.prompt.includes(`+second ${file}`), file);
   }
 
-  // A diff the brief cannot hold is refused before any job, on either target.
-  const jobsBefore = requireCompanionState(repo, env).jobs.length;
+  // A diff the brief cannot hold is handed over as a file, on either target:
+  // the brief keeps its summary and points at the file.
   fs.writeFileSync(path.join(repo, 'a.txt'), `${'x'.repeat(70)}\n`.repeat(4000));
-  const refusal =
-    /^The (working tree diff|branch diff against \S+) is over 256 KB, more than an Antigravity review can be given: the reviewer cannot run git to read the rest\. Review it with a claude: or codex: model, or narrow the target with --base or --scope\.$/;
-  const tooLarge = companion(['review', '--json', '--model', 'agy:hydrogen'], repo, env);
-  assert.equal(tooLarge.status, 1);
-  assert.match(errorOf(tooLarge), refusal);
+  const large = companion(['review', '--json', '--model', 'agy:hydrogen'], repo, env);
+  assert.equal(large.status, 0, large.stderr);
+  const largeRun = readFakeAgyState(binDir).runs[2];
+  const largeDir = path.dirname(String(largeRun?.flags.settings));
+  assert.ok(
+    largeRun?.prompt.includes(
+      `The complete working tree diff of this review is in ${path.join(largeDir, 'review-target.diff')}. Read that file instead.`,
+    ),
+  );
+  assert.match(largeRun?.prompt ?? '', /The complete target diff is in the review-target file/);
+  assert.doesNotMatch(largeRun?.prompt ?? '', /read-only git commands before|x{70}/);
+  const largeDiff = largeRun?.files['review-target.diff'] ?? '';
+  assert.match(largeDiff, /## Unstaged Diff\n\n/);
+  assert.ok(largeDiff.includes(`+${'x'.repeat(70)}`));
+  assert.ok(Buffer.byteLength(largeDiff) > 256 * 1024);
+
   git('add', '.');
   git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'large');
-  const tooLargeBranch = companion(
+  const largeBranch = companion(
     ['review', '--json', '--model', 'agy:hydrogen', '--base', base],
     repo,
     env,
   );
-  assert.equal(tooLargeBranch.status, 1);
-  assert.match(errorOf(tooLargeBranch), refusal);
-  assert.equal(requireCompanionState(repo, env).jobs.length, jobsBefore);
-  assert.equal(readFakeAgyState(binDir).runs.length, 2);
+  assert.equal(largeBranch.status, 0, largeBranch.stderr);
+  const branchFile = readFakeAgyState(binDir).runs[3]?.files['review-target.diff'] ?? '';
+  assert.match(branchFile, /^## Branch Diff\n\n/);
+  assert.ok(branchFile.includes(`+${'x'.repeat(70)}`));
 });
 
 test('launches the runtime cannot run are refused before any job record', () => {
@@ -190,15 +200,31 @@ test('launches the runtime cannot run are refused before any job record', () => 
   assert.equal(companion(['setup', '--json'], repo, env).status, 0);
   const refused: Array<[string[], RegExp]> = [
     [
-      ['--role', 'implementer', '--write', '--model', 'agy:hydrogen', 'x'],
-      new RegExp(`^${AGY_IMPLEMENTER_REFUSAL.replace(/[().]/g, '\\$&')}$`),
+      ['--role', 'implementer', '--model', 'agy:hydrogen', 'x'],
+      /^--role implementer needs --write: it is the only role that edits files\.$/,
+    ],
+    [
+      [
+        '--role',
+        'implementer',
+        '--write',
+        '--model',
+        'agy:hydrogen',
+        '--allow',
+        'Bash(npm:*)',
+        'x',
+      ],
+      /an Antigravity role takes none \(its read-only roles run no command, and its implementer may run any\)\.$/,
     ],
     [['--model', 'agy:hydrogen', 'x'], /^An Antigravity selection needs --role\. /],
     [
       [...PLANNER, '--allow', 'Bash(npm test)', 'x'],
-      /^--allow grants permission rules to a Claude role; an Antigravity role runs read-only\.$/,
+      /^--allow grants permission rules to a Claude role; an Antigravity role takes none /,
     ],
-    [[...PLANNER, '--sandbox', 'x'], /an Antigravity role runs read-only\.$/],
+    [
+      [...PLANNER, '--sandbox', 'x'],
+      /an Antigravity implementer always runs under its CLI's own sandbox\.$/,
+    ],
     [
       [...PLANNER, '--effort', 'max', 'x'],
       /^Effort max is not a tier gemini-4-hydrogen lists; the model list has low, medium, high, xhigh\.$/,
@@ -234,10 +260,7 @@ test('a conversation resumes only as its role and on its runtime, and status nam
   assert.equal(JSON.parse(resumed.stdout).rawOutput, 'Resumed the prior conversation.');
   const second = readFakeAgyState(binDir).runs[1];
   assert.equal(second?.conversation, conversation);
-  assert.match(
-    second?.prompt ?? '',
-    /working-tree\.md: read that file instead of running git\.\n\n---\n\nContinue\.$/,
-  );
+  assert.match(second?.prompt ?? '', /working-tree\.md\.\n\n---\n\nContinue\.$/);
 
   const [jobId] = requireCompanionState(repo, env).jobs.map((job) => job.id);
   const otherRole = companion(
@@ -332,11 +355,45 @@ test('cancel stops a background run and its agy child, and skips the Codex inter
   await waitFor(() => readFakeAgyState(binDir).runs[0]?.terminated === true);
 });
 
-test('config stores an agy default for a read-only role, and setup lists the runtime and its models', () => {
+test('an Antigravity implementer edits and tests, and its job records every command it ran', () => {
+  const { repo, env, binDir } = fixture('failing-command');
+  const ran = companion(
+    ['task', '--json', '--role', 'implementer', '--write', '--model', 'agy:hydrogen', 'Build it.'],
+    repo,
+    env,
+  );
+  assert.equal(ran.status, 0, ran.stderr);
+  const [job] = requireCompanionState(repo, env).jobs;
+  assert.equal(job?.runtime, 'agy');
+  assert.equal(job?.role, 'implementer');
+  assert.equal(job?.write, true);
+  assert.equal(readFakeAgyState(binDir).runs[0]?.flags.sandbox, true);
+
+  const stored = companion(['result', String(job?.id), '--json'], repo, env);
+  assert.equal(stored.status, 0, stored.stderr);
+  const result = JSON.parse(stored.stdout).storedJob.result;
+  assert.deepEqual(result.touchedFiles, [
+    path.join(repo, 'README.md'),
+    path.join(repo, 'notes.txt'),
+  ]);
+  assert.equal(result.lastEditOrder, 2);
+  assert.deepEqual(
+    result.commandExecutions.map((execution: Record<string, unknown>) => [
+      execution.command,
+      execution.exitCode,
+      execution.order,
+    ]),
+    [
+      ['npm test', 0, 3],
+      ['npm run lint', 2, 4],
+    ],
+  );
+  assert.match(result.commandExecutions[1].output, /lint failed: unused variable$/);
+  assert.equal(result.commandExecutions[0].output, undefined);
+});
+
+test('config stores agy defaults for any role, and setup lists the runtime and its models', () => {
   const { repo, env, binDir } = fixture();
-  const implementer = companion(['config', '--implementer', 'agy:hydrogen', '--json'], repo, env);
-  assert.equal(implementer.status, 1);
-  assert.equal(errorOf(implementer), AGY_IMPLEMENTER_REFUSAL);
 
   const setup = companion(['setup', '--json'], repo, env);
   assert.equal(setup.status, 0, setup.stderr);
@@ -353,6 +410,12 @@ test('config stores an agy default for a read-only role, and setup lists the run
   );
   assert.equal(readFakeAgyState(binDir).modelFetches, 1);
 
+  const implementer = companion(['config', '--implementer', 'agy:hydrogen', '--json'], repo, env);
+  assert.equal(implementer.status, 0, implementer.stderr);
+  assert.match(
+    JSON.parse(implementer.stdout).rendered,
+    /\n- implementer: agy:hydrogen → gemini-4-hydrogen \(effort xhigh\)\n/,
+  );
   const stored = companion(
     ['config', '--plan-reviewer', 'agy:hydrogen', '--plan-reviewer-effort', 'high', '--json'],
     repo,

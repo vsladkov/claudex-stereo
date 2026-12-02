@@ -37,31 +37,45 @@ job fields store the exact unprefixed id a launch passed.
 
 Reject `claude:inherit`, any other `claude:*` spelling outside the grammar, and `codex:claude:*`
 before starting work, pointing at `claude:<family>[-<version>]`. Reject `claude:session` for the
-implementer: Claude writes stay inside the contained implementer role. Reject an `agy:` selection
-for the implementer and for a tournament contestant ("Antigravity roles").
+implementer: Claude writes stay inside the contained implementer role.
 
 ## Antigravity roles
 
-An `agy:` selection runs the planner, the plan reviewer, the implementation reviewer, and the two
-reviews through Google's Antigravity CLI, with the invocation of a Claude role:
+An `agy:` selection runs any role through Google's Antigravity CLI, with the invocation of a
+Claude role:
 `--model agy:<family>[-<version>]` and `--role <role>` on `task`. The families are the ones the
 account's `agy models` list holds (`/stereo:setup` prints them, for example `agy:hydrogen`); the
 companion fetches that list at setup and at launch and refuses a selection it does not hold, or
 any `agy:` selection before the first fetch, as a launch error ("Launch errors").
 
-The run is read-only: file writes, shell commands (git included), MCP tools, and URL fetches are
-refused inside it, whatever the user's own Antigravity settings allow (only the CLI's built-in web
+A read-only role (the planner, both reviewers, and the two reviews) runs read-only: file writes,
+shell commands (git included), MCP tools, and URL fetches are refused inside it, whatever the user's own Antigravity settings allow (only the CLI's built-in web
 search, which no rule governs, stays available), so the
 role reads with its own file tools and runs no verification command. The companion supplies what
-git would have: a review's brief carries its whole target diff (a target over 256 KB is refused
-before any job, naming a `claude:` or `codex:` reviewer instead), and every other role is handed
-a file with the working tree's uncommitted changes at that turn (status, staged and unstaged
-diffs, untracked files), which is the delta an implementation reviewer judges. Pass an `agy:` role no `--allow` rule, no
-`--sandbox`, and no `--write`: the companion refuses each before any job, as it refuses
-`--role implementer`. A run in which the CLI refused a call it could not ask about reports no
+git would have: a review gets its whole target diff, in its brief or, over 256 KB, as a file the
+run is handed; every other role is handed a file with the working tree's state at that turn
+(status, staged and unstaged diffs, untracked files, recent commits), which is the delta an
+implementation reviewer judges. The role's own definition is the same `roles/<role>.md` text with
+its tool rules written for this runtime.
+
+The implementer (`--role implementer --write`, also as a tournament contestant) edits with the
+CLI's file tools, which write only inside its working directory and the temp directory, and has a
+shell under the CLI's own sandbox: its commands have no network, so a step that installs or
+downloads is one it cannot run ("Implementation preflight", implementer scan). Every command is
+allowed there, because the CLI's command rules match a prefix and would confine nothing; the
+sandbox does not confine what a command writes, so this implementer's shell is less contained
+than its file tools. Its job records its edits and every command with its exit code, as a Claude
+implementer's does ("Staged verification").
+
+Pass an `agy:` role no `--allow` rule and no `--sandbox`: the companion refuses each before any
+job. A run in which the CLI refused a call it could not ask about reports no
 answer and fails the job naming the call. The result carries `agy.numTurns` and
 `agy.deniedActions` and no cost; the job's `threadId` is the conversation id, continued with
 `--thread <id>` like a Claude session, and the resume hint is `agy --conversation <id>`.
+
+Antigravity invocation note: wherever a command reports an Antigravity invocation — a round note
+or the final report — give the served model (`storedJob.model`) and the refused calls
+(`storedJob.result.agy.deniedActions`) when there are any. The CLI reports no cost.
 
 ## Companion invocations for Claude roles
 
@@ -93,15 +107,15 @@ comparison row, or the final report — give the served model (`storedJob.model`
 each `{tool, target}`), each when present. A resume hint names `codex resume <id>` for a Codex
 thread and `claude --resume <id>` for a Claude session.
 
-The job's `threadId` is the Codex thread or the Claude session id. Continuation is `--thread <id>`
-on both runtimes (`task --thread <id>`, `plan-review --thread <id> --round <n>`): it resumes that
+The job's `threadId` is the Codex thread, the Claude session, or the Antigravity conversation id.
+Continuation is `--thread <id>` on every runtime (`task --thread <id>`, `plan-review --thread <id> --round <n>`): it resumes that
 thread or session with its context, so later rounds send the compact round message, never the
 full brief again. `--thread` only names the thread: a resume passes the role's pinned selection
 and its `--role` again, exactly as the first launch did, and the companion refuses a thread whose
-record ran another role, ran a role the resume does not name, or ran on the other runtime. A role
+record ran another role, ran a role the resume does not name, or ran on another runtime. A role
 therefore resumes only its own thread or session: an implementer continues its own for a fix turn
 but never the plan reviewer's. `--resume-last` belongs to `/stereo:rescue` (role-less Codex runs)
-and is never passed here. Implementation-review rounds are stateless on both runtimes: every round
+and is never passed here. Implementation-review rounds are stateless on every runtime: every round
 is a fresh task, and its thread id is a malformed-output retry target only. One run drives a thread
 or session at a time: a second resume while a job holds it is refused with the job named.
 Continuation never crosses command runs except through durable state that stores the thread id.

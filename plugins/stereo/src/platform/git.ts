@@ -689,10 +689,35 @@ export function describeWorkingTree(cwd: string): string | null {
     throw new Error(formatCommandFailure(probe));
   }
   const repoRoot = probe.stdout.trim();
-  return collectWorkingTreeContext(repoRoot, getWorkingTreeState(repoRoot), {
+  const { content } = collectWorkingTreeContext(repoRoot, getWorkingTreeState(repoRoot), {
     includeDiff: true,
     maxUntrackedTotalBytes: DEFAULT_INLINE_DIFF_MAX_BYTES,
-  }).content;
+  });
+  // What `git log` would have told the role. A repository with no commit yet
+  // has no history, which is not a failure.
+  const log = git(repoRoot, ['log', '-n', '20', '--date=short', '--format=%h %ad %s'], {
+    timeout: PROBE_TIMEOUT_MS,
+  });
+  const history = log.error || log.status !== 0 ? '' : log.stdout.trim();
+  return [content, formatSection('Recent Commits', history)].join('\n');
+}
+
+// A review target's whole diff as git prints it, for a reviewer that cannot
+// run git and whose brief is too small to carry it.
+export function collectReviewDiff(cwd: string, target: ReviewTarget): string {
+  const repoRoot = getRepoRoot(cwd);
+  const flags = ['--binary', '--no-ext-diff', '--submodule=diff'];
+  if (target.mode === 'branch') {
+    const { commitRange } = buildBranchComparison(repoRoot, target.baseRef);
+    return formatSection(
+      'Branch Diff',
+      gitCollect(repoRoot, ['diff', ...flags, commitRange]).stdout,
+    );
+  }
+  return [
+    formatSection('Staged Diff', gitCollect(repoRoot, ['diff', '--cached', ...flags]).stdout),
+    formatSection('Unstaged Diff', gitCollect(repoRoot, ['diff', ...flags]).stdout),
+  ].join('\n');
 }
 
 export function collectReviewContext(

@@ -1,5 +1,4 @@
 import { normalizeReasoningEffort, parseModelSelection } from '../../models/registry.ts';
-import { AGY_IMPLEMENTER_REFUSAL } from '../../models/role-defaults.ts';
 import { CLAUDE_ROLE_HINT } from '../../runtime/role-agents.ts';
 import { errorMessage } from '../../shared/errors.ts';
 import { optionalString } from '../../shared/json.ts';
@@ -176,7 +175,7 @@ function resolveSandbox(
   if (on && runtime !== 'claude') {
     throw new Error(
       runtime === 'agy'
-        ? "--sandbox enables Claude Code's Bash sandbox in a headless Claude run; an Antigravity role runs read-only."
+        ? "--sandbox enables Claude Code's Bash sandbox in a headless Claude run; an Antigravity implementer always runs under its CLI's own sandbox."
         : "--sandbox enables Claude Code's Bash sandbox in a headless Claude run; Codex runs in its own sandbox.",
     );
   }
@@ -315,18 +314,13 @@ export async function handleTask(argv: string[]): Promise<void> {
   if (runtime === 'claude' && !role) {
     throw new Error(`A Claude selection needs --role. ${CLAUDE_ROLE_HINT}`);
   }
-  if (runtime === 'agy') {
-    if (!role) {
-      throw new Error(`An Antigravity selection needs --role. ${CLAUDE_ROLE_HINT}`);
-    }
-    if (roleWrites(role)) {
-      throw new Error(AGY_IMPLEMENTER_REFUSAL);
-    }
+  if (runtime === 'agy' && !role) {
+    throw new Error(`An Antigravity selection needs --role. ${CLAUDE_ROLE_HINT}`);
   }
   if (allow.length > 0 && runtime !== 'claude') {
     throw new Error(
       runtime === 'agy'
-        ? '--allow grants permission rules to a Claude role; an Antigravity role runs read-only.'
+        ? '--allow grants permission rules to a Claude role; an Antigravity role takes none (its read-only roles run no command, and its implementer may run any).'
         : '--allow grants permission rules to a Claude role; Codex runs in its own sandbox.',
     );
   }

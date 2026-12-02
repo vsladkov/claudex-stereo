@@ -26,7 +26,6 @@ import {
   parseModelSelection,
 } from '../plugins/stereo/src/models/registry.ts';
 import {
-  AGY_IMPLEMENTER_REFUSAL,
   parseRoleSelection,
   resolveLaunchEffort,
 } from '../plugins/stereo/src/models/role-defaults.ts';
@@ -239,18 +238,14 @@ test('describeModels lists the Antigravity families only when a model list is gi
   });
 });
 
-test('an agy: selection is a read-only role default: every role but the implementer', () => {
-  for (const flag of ['planner', 'plan-reviewer', 'implementation-reviewer']) {
+test('an agy: selection is a role default for every role, the implementer included', () => {
+  for (const flag of ['planner', 'plan-reviewer', 'implementer', 'implementation-reviewer']) {
     assert.deepEqual(parseRoleSelection(flag, 'agy:hydrogen'), {
       selection: 'agy:hydrogen',
       route: 'agy',
       inline: false,
     });
   }
-  assert.throws(
-    () => parseRoleSelection('implementer', 'agy:hydrogen'),
-    new Error(AGY_IMPLEMENTER_REFUSAL),
-  );
   assert.throws(
     () => parseRoleSelection('planner', 'agy:'),
     /^Error: Unsupported model "agy:" for --planner/,

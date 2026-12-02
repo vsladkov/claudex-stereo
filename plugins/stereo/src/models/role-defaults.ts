@@ -103,11 +103,6 @@ function capitalize(text: string): string {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
 
-// Antigravity roles are contained read-only: the implementer needs writes and
-// per-run command grants that this runtime does not carry yet.
-export const AGY_IMPLEMENTER_REFUSAL =
-  'An agy: selection cannot run the implementer: Antigravity runs the read-only roles (planner, plan reviewer, implementation reviewer, and the reviews). Select a claude: or codex: implementer.';
-
 export interface ParsedRoleSelection {
   selection: string;
   /** Which runtime runs the role: `claude` covers the inline session and the Claude transport. */
@@ -119,7 +114,7 @@ export interface ParsedRoleSelection {
 // Checks a selection's grammar, which needs no catalog: a Claude selection
 // must name a version-table row, and a Codex or Antigravity selection is
 // resolved against its catalog only when a command launches (config warns
-// ahead of time). Antigravity runs the read-only roles only.
+// ahead of time).
 export function parseRoleSelection(flag: string, value: unknown): ParsedRoleSelection {
   const selection = typeof value === 'string' ? value.trim() : String(value ?? '').trim();
   if (!selection) {
@@ -139,9 +134,6 @@ export function parseRoleSelection(flag: string, value: unknown): ParsedRoleSele
   }
   if (isAgySelection(selection)) {
     parseAgySelection(selection, { flag });
-    if (flag === 'implementer') {
-      throw new Error(AGY_IMPLEMENTER_REFUSAL);
-    }
     return { selection, route: 'agy', inline: false };
   }
   if (!parseCodexSelection(selection)) {

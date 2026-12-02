@@ -56,8 +56,8 @@ temporary; no command in this flow creates a branch or commit.
    ```
 
    `--cwd` sets the job's working directory — the Codex thread cwd, or the directory a headless
-   Claude session runs in and every one of its shell commands starts from — which confines the
-   implementer's writes to the worktree for either runtime, so a companion implementer or reviewer
+   Claude or Antigravity run works in and every one of its shell commands starts from — which
+   confines the implementer's writes to the worktree for either implementer runtime, so a companion implementer or reviewer
    runs commands verbatim from there. `--workspace` keeps the job record, log, durable state, and
    shared broker keyed to the main workspace, so `/stereo:status`, `/stereo:result`, and
    `/stereo:cancel` work unchanged from the main repository. `<isolationArgs>` goes on every

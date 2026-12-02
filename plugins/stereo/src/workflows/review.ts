@@ -4,10 +4,12 @@ import { readOutputSchema, runAppServerReview } from '../runtime/index.ts';
 import type { ProgressReporter } from '../runtime/index.ts';
 import {
   collectReviewContext,
+  collectReviewDiff,
   DEFAULT_INLINE_DIFF_MAX_BYTES,
   ensureGitRepository,
   resolveReviewTarget,
 } from '../platform/git.ts';
+import type { AgyRunFile } from '../runtime/agy-runner.ts';
 import type { ReviewContext, ReviewTarget } from '../platform/git.ts';
 import type { ReviewTarget as NativeReviewTarget } from '../protocol/app-server.ts';
 import { loadPromptTemplate, interpolateTemplate } from '../shared/prompts.ts';
@@ -110,17 +112,32 @@ export interface ReviewRunRequest {
   onProgress?: ProgressReporter | null;
 }
 
-// An Antigravity reviewer cannot run git, so the whole target diff rides in
-// its brief, and a diff too large for that is refused: a summary alone would
-// have it judge changes it never saw. The measure stops at the limit, so the
-// check is cheap whatever the diff's size.
-export function assertAgyReviewFits(cwd: string, target: ReviewTarget): void {
-  const { diffBytes } = collectReviewContext(cwd, target, { includeDiff: false });
-  if (diffBytes > DEFAULT_INLINE_DIFF_MAX_BYTES) {
-    throw new Error(
-      `The ${target.label} is over ${DEFAULT_INLINE_DIFF_MAX_BYTES / 1024} KB, more than an Antigravity review can be given: the reviewer cannot run git to read the rest. Review it with a claude: or codex: model, or narrow the target with --base or --scope.`,
-    );
+// An Antigravity reviewer cannot run git, so it is given the whole target
+// diff: in its brief when that fits, else as a file beside the run's settings,
+// with the brief's summary pointing at it. The measure stops at the limit, so
+// choosing is cheap whatever the diff's size.
+const AGY_REVIEW_TARGET_FILE = 'review-target.diff';
+const AGY_LARGE_TARGET_GUIDANCE =
+  'The repository context below is a lightweight summary. The complete target diff is in the review-target file your operating rules name: read all of it before finalizing findings.';
+
+function collectAgyReviewInput(
+  cwd: string,
+  target: ReviewTarget,
+): { context: ReviewContext; files: AgyRunFile[] } {
+  const summary = collectReviewContext(cwd, target, { includeDiff: false });
+  if (summary.diffBytes <= DEFAULT_INLINE_DIFF_MAX_BYTES) {
+    return { context: collectReviewContext(cwd, target, { includeDiff: true }), files: [] };
   }
+  return {
+    context: { ...summary, collectionGuidance: AGY_LARGE_TARGET_GUIDANCE },
+    files: [
+      {
+        name: AGY_REVIEW_TARGET_FILE,
+        content: collectReviewDiff(cwd, target),
+        note: `The complete ${target.label} of this review`,
+      },
+    ],
+  };
 }
 
 export async function executeReviewRun(request: ReviewRunRequest): Promise<CompanionExecution> {
@@ -187,16 +204,8 @@ export async function executeReviewRun(request: ReviewRunRequest): Promise<Compa
     };
   }
 
-  // The command refused an oversized target before the job existed; a queued
-  // run checks again, since the tree may have changed since.
-  if (runtime === 'agy') {
-    assertAgyReviewFits(request.cwd, target);
-  }
-  const context = collectReviewContext(
-    request.cwd,
-    target,
-    runtime === 'agy' ? { includeDiff: true } : {},
-  );
+  const agyInput = runtime === 'agy' ? collectAgyReviewInput(request.cwd, target) : null;
+  const context = agyInput?.context ?? collectReviewContext(request.cwd, target);
   const prompt = buildReviewPrompt(
     context,
     focusText,
@@ -212,8 +221,8 @@ export async function executeReviewRun(request: ReviewRunRequest): Promise<Compa
     onProgress: request.onProgress,
     jobId: request.jobId,
     codex: { sandbox: 'read-only', brokerCwd: request.workspaceRoot ?? null },
-    // The brief above carries this review's own target diff.
-    agy: { workingTree: false },
+    // The review supplies its own target: in the brief, or as a file.
+    agy: { workingTree: false, files: agyInput?.files ?? [] },
   });
   const parsed = parseTurnOutput(result);
   const payload = {

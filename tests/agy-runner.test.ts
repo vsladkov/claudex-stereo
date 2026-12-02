@@ -12,12 +12,15 @@ import {
   resetAgyAvailabilityCache,
 } from '../plugins/stereo/src/runtime/agy-availability.ts';
 import {
+  AGY_IMPLEMENTER_SETTINGS,
   AGY_TEMP_DIR_PREFIX,
+  agyToolRules,
   buildAgyArgs,
   buildAgyPrompt,
   runAgyTurn,
 } from '../plugins/stereo/src/runtime/agy-runner.ts';
 import type { AgyTurnOptions } from '../plugins/stereo/src/runtime/agy-runner.ts';
+import { loadRoleAgentDefinition } from '../plugins/stereo/src/runtime/role-agents.ts';
 import {
   readReservationRecord,
   threadReservationPath,
@@ -93,30 +96,63 @@ test('buildAgyArgs passes the model and its effort apart, and the run files by p
   );
 });
 
-test('buildAgyPrompt opens a fresh conversation with the role and sends a resume the brief alone', () => {
-  const fresh = buildAgyPrompt('ROLE', 'BRIEF', false);
+test('the tool rules name this runtime, and the prompt opens with the role or resumes with the files', () => {
+  const note = 'The tree is in /t/working-tree.md.';
+  const rules = agyToolRules('planner', [note]);
   assert.match(
-    fresh,
-    /^ROLE\n\n---\n\nThis run is read-only: file writes, shell commands \(git included\), MCP tools, and fetching URLs are refused\.[^\n]*\n\n---\n\nBRIEF$/,
+    rules,
+    /^- Work read-only\. In this run file writes, shell commands \(git included\), MCP tools, and URL fetches are refused: do not attempt them\.\n/,
   );
-  // The working-tree file rides the read-only note, and is the one thing a
-  // resume is told besides its brief.
-  const treeNote =
-    "The working tree's uncommitted changes as of this turn (git status, the staged and unstaged diffs, and the untracked files) are in /t/working-tree.md: read that file instead of running git.";
-  assert.ok(
-    buildAgyPrompt('ROLE', 'BRIEF', false, '/t/working-tree.md').includes(
-      `report what you could not check. ${treeNote}\n\n---\n\nBRIEF`,
-    ),
+  assert.match(
+    rules,
+    /\n- You cannot run git\. The tree is in \/t\/working-tree\.md\. Read that file instead\. /,
   );
+  assert.doesNotMatch(rules, /granted_commands/);
+  // Two files are "those files"; none says nothing was collected.
+  assert.match(
+    agyToolRules('reviewer', [note, 'The diff is in /t/d.']),
+    / Read those files instead\. /,
+  );
+  assert.match(
+    agyToolRules('planner', []),
+    /\n- You cannot run git\. No git state was collected for this run\. /,
+  );
+  // The implementation reviewer is told how to read its brief without commands.
+  const reviewerRules = agyToolRules('implementation-reviewer', [note]);
+  assert.match(reviewerRules, /\n- Never edit files, commit, or push\.\n/);
+  assert.match(reviewerRules, /`granted_commands` block is `none` for you/);
+
+  const input = { rolePrompt: 'ROLE', toolRules: 'RULES', fileNotes: [note], prompt: 'BRIEF' };
+  assert.equal(buildAgyPrompt({ ...input, resuming: false }), 'ROLE\n\n---\n\nBRIEF');
+  // Without a role the rules open the conversation themselves.
   assert.equal(
-    buildAgyPrompt('ROLE', 'BRIEF', true, '/t/working-tree.md'),
-    `${treeNote}\n\n---\n\nBRIEF`,
+    buildAgyPrompt({ ...input, rolePrompt: null, resuming: false }),
+    'RULES\n\n---\n\nBRIEF',
   );
-  assert.match(
-    buildAgyPrompt(null, 'BRIEF', false),
-    /^This run is read-only[^\n]*\n\n---\n\nBRIEF$/,
-  );
-  assert.equal(buildAgyPrompt('ROLE', 'BRIEF', true), 'BRIEF');
+  // A resume holds the role already: this turn's files, then the brief.
+  assert.equal(buildAgyPrompt({ ...input, resuming: true }), `${note}\n\n---\n\nBRIEF`);
+  assert.equal(buildAgyPrompt({ ...input, fileNotes: [], resuming: true }), 'BRIEF');
+});
+
+test("every read-only role is told this runtime's tools in place of Claude Code's", () => {
+  for (const role of [
+    'planner',
+    'plan-reviewer',
+    'implementation-reviewer',
+    'reviewer',
+    'adversarial-reviewer',
+  ] as const) {
+    // The role as Claude Code gets it: its own tool rules, no marker left.
+    const own = loadRoleAgentDefinition(role).prompt;
+    assert.doesNotMatch(own, /runtime-tools/, role);
+    assert.match(own, /\b(Bash|Read, Glob)/, role);
+    // The same role for Antigravity: none of those tool names, its rules instead.
+    const forAgy = loadRoleAgentDefinition(role, { runtimeTools: agyToolRules(role, []) }).prompt;
+    assert.doesNotMatch(forAgy, /runtime-tools|\bBash\b|\bGlob\b|\bGrep\b/, role);
+    assert.match(forAgy, /Operating rules:\n\n- Work read-only\. In this run file writes/, role);
+    // Everything outside the tool rules is the same text.
+    assert.equal(forAgy.split('Operating rules:')[0], own.split('Operating rules:')[0], role);
+  }
 });
 
 test('a run sends the prompt on stdin, contains the role read-only, and reports the turn', async () => {
@@ -158,7 +194,8 @@ test('a run sends the prompt on stdin, contains the role read-only, and reports 
   assert.ok(!run.args.some((arg) => arg.includes('Plan the change.')));
   assert.equal(JSON.parse(run.stdin).event, 'user');
   assert.match(run.prompt, /planner/);
-  assert.match(run.prompt, /This run is read-only/);
+  assert.match(run.prompt, /- Work read-only\. In this run file writes/);
+  assert.doesNotMatch(run.prompt, /\bBash\b|\bGlob\b/);
   assert.ok(run.prompt.endsWith('\n\n---\n\nPlan the change.'));
   // The run's files sit in a marked temp directory, gone once it ends, and
   // the conversation's reservation is released.
@@ -166,7 +203,12 @@ test('a run sends the prompt on stdin, contains the role read-only, and reports 
   assert.ok(path.basename(runDir).startsWith(AGY_TEMP_DIR_PREFIX));
   assert.equal(path.dirname(String(run.flags['log-file'])), runDir);
   // The role is handed the tree's uncommitted state as a file beside them.
-  assert.ok(run.prompt.includes(`are in ${path.join(runDir, 'working-tree.md')}: read that file`));
+  assert.ok(
+    run.prompt.includes(
+      `and the recent commits) is in ${path.join(runDir, 'working-tree.md')}. Read that file instead.`,
+    ),
+  );
+  assert.match(run.workingTree ?? '', /## Recent Commits\n\n[0-9a-f]{7,} \d{4}-\d\d-\d\d /);
   assert.match(run.workingTree ?? '', /\+changed line\n/);
   assert.match(run.workingTree ?? '', /notes\.txt/);
   assert.match(run.workingTree ?? '', /an untracked note/);
@@ -220,18 +262,29 @@ test('a resume names the conversation, sends the brief alone, and ignores a stal
   assert.equal(second.tokenUsage?.thread.totalTokens, 320);
   const resumed = readFakeAgyState(fixture.binDir).runs[1];
   assert.equal(resumed?.conversation, first.threadId);
-  // No role and no read-only note again: this turn's working-tree file, then the brief.
+  // No role and no tool rules again: this turn's working-tree file, then the brief.
   const resumedDir = path.dirname(String(resumed?.flags.settings));
   assert.equal(
     resumed?.prompt,
-    `The working tree's uncommitted changes as of this turn (git status, the staged and unstaged diffs, and the untracked files) are in ${path.join(resumedDir, 'working-tree.md')}: read that file instead of running git.\n\n---\n\nContinue.`,
+    `The working tree's state as of this turn (git status, the staged and unstaged diffs, the untracked files, and the recent commits) is in ${path.join(resumedDir, 'working-tree.md')}.\n\n---\n\nContinue.`,
   );
-  // A caller whose brief already carries the diff asks for none.
-  const bare = await turn(fixture, { workingTree: false });
+  // A caller that supplies its own evidence asks for no working-tree file,
+  // and the files it hands over are written beside the settings and named.
+  const bare = await turn(fixture, {
+    workingTree: false,
+    files: [{ name: 'review-target.diff', content: 'THE DIFF', note: 'The complete diff' }],
+  });
   assert.equal(bare.status, 0, bare.error?.message);
   const bareRun = readFakeAgyState(fixture.binDir).runs[2];
   assert.equal(bareRun?.workingTree, null);
   assert.doesNotMatch(bareRun?.prompt ?? '', /working-tree\.md/);
+  const bareDir = path.dirname(String(bareRun?.flags.settings));
+  assert.ok(
+    bareRun?.prompt.includes(
+      `The complete diff is in ${path.join(bareDir, 'review-target.diff')}. Read that file instead.`,
+    ),
+  );
+  assert.equal(bareRun?.files['review-target.diff'], 'THE DIFF');
 });
 
 test('a fresh conversation is reserved with its child while it runs, like a resumed one', async () => {
@@ -308,13 +361,96 @@ test('every way a run fails is a failed turn that says why', async () => {
   }
 });
 
-test('the implementer never runs on Antigravity, and a missing binary is a failed turn', async () => {
-  const fixture = agyFixture();
-  await assert.rejects(
-    turn(fixture, { role: 'implementer' }),
-    new Error('Antigravity runs the read-only roles only; the implementer needs writes.'),
+test('the implementer runs under the sandbox with every command allowed, and its edits and commands are recorded', async () => {
+  const fixture = agyFixture('failing-command');
+  const result = await turn(fixture, { role: 'implementer', prompt: 'Implement the plan.' });
+  assert.equal(result.status, 0, result.error?.message);
+  const [run] = readFakeAgyState(fixture.binDir).runs;
+  // No narrower grant would confine anything, and the shell has no network.
+  assert.equal(run?.flags.sandbox, true);
+  assert.deepEqual(run?.settings, AGY_IMPLEMENTER_SETTINGS);
+  assert.deepEqual(run?.settings?.permissions?.allow, ['command(*)']);
+  assert.ok(!run?.settings?.permissions?.deny?.includes('write_file(*)'));
+  // It has a shell, so it reads git itself: no working-tree file.
+  assert.equal(run?.workingTree, null);
+  assert.match(
+    run?.prompt ?? '',
+    /Operating rules:\n\n- Implement only the supplied plan and fix list\./,
   );
-  assert.deepEqual(readFakeAgyState(fixture.binDir).runs, []);
+  assert.match(run?.prompt ?? '', /Your shell has no network in this run/);
+  assert.doesNotMatch(run?.prompt ?? '', /Use Read, Glob, and Grep|runtime-tools/);
+
+  // Edits and commands are numbered together in call order; a planning call
+  // (`update_steps`) is neither.
+  assert.deepEqual(result.touchedFiles, [
+    path.join(fixture.repo, 'README.md'),
+    path.join(fixture.repo, 'notes.txt'),
+  ]);
+  assert.equal(result.lastEditOrder, 2);
+  assert.deepEqual(
+    result.commandExecutions.map(({ durationMs: _durationMs, ...execution }) => execution),
+    [
+      { command: 'npm test', cwd: fixture.repo, status: 'completed', exitCode: 0, order: 3 },
+      {
+        command: 'npm run lint',
+        cwd: fixture.repo,
+        status: 'completed',
+        exitCode: 2,
+        order: 4,
+        output:
+          'Created At: 2026-12-02T00:00:00Z\nCompleted At: 2026-12-02T00:00:01Z\nCommand exited with code 2.\n\nCommand output:\nlint failed: unused variable',
+      },
+    ],
+  );
+
+  // A command keeps the directory its call named and the number it started
+  // with. One that overlaps an edit, whichever started first, did not verify
+  // that edit: the last edit's order is never below such a command's.
+  const overlapping = agyFixture('overlapping-edit');
+  const overlapped = await turn(overlapping, { role: 'implementer' });
+  assert.equal(overlapped.status, 0, overlapped.error?.message);
+  assert.deepEqual(
+    overlapped.commandExecutions.map((execution) => [
+      execution.command,
+      execution.cwd,
+      execution.order,
+    ]),
+    [
+      ['npm test', overlapping.repo, 3],
+      ['npm run build', path.join(overlapping.repo, 'packages', 'app'), 4],
+      ['npm run check', overlapping.repo, 7],
+    ],
+  );
+  assert.equal(overlapped.lastEditOrder, 7);
+  assert.ok(
+    overlapped.commandExecutions.every(
+      (execution) => execution.order <= (overlapped.lastEditOrder as number),
+    ),
+    'no command counts as run after the last edit',
+  );
+  assert.ok(overlapped.touchedFiles.includes(path.join(overlapping.repo, 'late.txt')));
+
+  // A write the CLI would have to ask about ends the run: the job fails and
+  // keeps what was recorded before it.
+  const denied = agyFixture('denied-write');
+  const refused = await turn(denied, { role: 'implementer' });
+  assert.equal(refused.status, 1);
+  assert.equal(
+    refused.error?.message,
+    'Antigravity was refused a write outside its working directory and reported no answer; the working tree may be incomplete.',
+  );
+  assert.deepEqual(refused.touchedFiles, [path.join(denied.repo, 'README.md')]);
+
+  // A read-only role is recorded too, and has nothing to record.
+  const reader = await turn(fixture);
+  assert.deepEqual(
+    [reader.touchedFiles, reader.commandExecutions, reader.lastEditOrder],
+    [[], [], null],
+  );
+});
+
+test('a missing binary is a failed turn', async () => {
+  const fixture = agyFixture();
   const missing = await turn(fixture, { binary: path.join(fixture.binDir, 'no-such-agy') });
   assert.equal(missing.status, 1);
   assert.match(missing.error?.message ?? '', /^Antigravity could not start /);

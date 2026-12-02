@@ -178,9 +178,8 @@ Every multi-role command uses role-named model flags—`--planner`, `--plan-revi
   headless Claude Code session (`claude -p`) that the companion launches, tracks, and resumes as a
   background job, exactly like a Codex selection. A family alone means the newest version the
   plugin knows (`claude:opus` is Opus 5.5 today); `claude:opus-4.8` pins a version.
-- `agy:<family>[-<version>]` runs a read-only role (planner, plan reviewer, implementation
-  reviewer, `/stereo:review`, `/stereo:adversarial-review`) as a headless run of Google's
-  Antigravity CLI, tracked as a background job like the others. The families are the Gemini
+- `agy:<family>[-<version>]` runs the role as a headless run of Google's Antigravity CLI, tracked
+  as a background job like the others. The families are the Gemini
   models your Antigravity account lists (`agy:hydrogen`); see
   [Antigravity models](#antigravity-models).
 - Anything else is a Codex selection—a model family resolved against your account's Codex model
@@ -1158,15 +1157,21 @@ listed version, `agy:hydrogen-4` pins one, and a selection the list does not hol
 before any job. Efforts are `low` to `max`, limited to the tiers the model lists; with no effort
 the role runs at `xhigh`, or the model's highest tier below it.
 
-Antigravity runs the read-only roles only: the planner, the plan reviewer, the implementation
-reviewer, and the two reviews. The implementer and tournament contestants stay on Claude or Codex,
-and an `agy:` implementer is refused. Every run is contained by settings passed for that run alone,
+Antigravity runs every role. The implementer and a tournament contestant edit with the CLI's file
+tools, which write only inside the working directory and the temp directory, and build and test
+with a shell under the CLI's own sandbox. That sandbox cuts the shell's network, so a plan step
+that installs or downloads stays with you, but it does not confine what a command writes: the
+shell is less contained than a Codex implementer's sandbox. The job records every edit and every
+command with its exit code, so its results are checked like a Claude implementer's.
+
+The read-only roles (the planner, both reviewers, and the two reviews) are contained by settings passed for that run alone,
 which refuse file writes, shell commands (git included), MCP tools, and URL fetches, whatever your
 own Antigravity settings allow, so a role reads the repository with
 the CLI's own file tools and cannot run a verification command; `--allow` and `--sandbox` do not
-apply. The companion hands it what git would have shown: a review's brief carries the whole
-target diff (a target over 256 KB is refused, naming a Claude or Codex reviewer instead), and any
-other role gets a file with the working tree's uncommitted changes at that turn. Jobs
+apply. The companion hands it what git would have shown: a review gets its whole target diff, in
+its brief or as a file when it is over 256 KB, and any other role gets a file with the working
+tree's status, uncommitted changes, and recent commits at that turn. Older history and blame are
+out of its reach. Jobs
 behave like the other runtimes' (`/stereo:status`, `/stereo:result`, `/stereo:cancel`, resume by
 `--thread`), and a result names the model, its token usage, and
 `agy --conversation <id>` to continue in the CLI. Three limits are worth knowing:

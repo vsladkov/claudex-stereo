@@ -49,6 +49,26 @@ export interface RoleAgentDefinition {
 
 export interface LoadRoleAgentOptions {
   pluginRoot?: string;
+  /**
+   * Replaces the role's tool rules, which are written for Claude Code's tools,
+   * with another runtime's: list items, one per line. Absent keeps the role's own.
+   */
+  runtimeTools?: string;
+}
+
+// The operating rules that name tools sit between these markers, first in
+// the role's rule list, so a runtime with other tools can be told its own.
+const RUNTIME_TOOLS_BLOCK =
+  /<!-- runtime-tools -->\r?\n\r?\n([\s\S]*?)\r?\n\r?\n<!-- \/runtime-tools -->\r?\n\r?\n/;
+
+// The role text with its tool rules as written (the markers dropped, the
+// list whole again), or with `runtimeTools` in their place. A role without
+// the block gets the replacement in front of its text.
+function applyRuntimeTools(body: string, runtimeTools: string | undefined): string {
+  if (RUNTIME_TOOLS_BLOCK.test(body)) {
+    return body.replace(RUNTIME_TOOLS_BLOCK, (_block, own: string) => `${runtimeTools ?? own}\n`);
+  }
+  return runtimeTools ? `${runtimeTools}\n\n${body}` : body;
 }
 
 function parseFrontmatter(source: string): { fields: Record<string, string>; body: string } {
@@ -85,7 +105,9 @@ export function loadRoleAgentDefinition(
     name: `stereo-${role}`,
     description: fields.description ?? `Stereo ${role}`,
     tools,
-    prompt: body.replaceAll('${CLAUDE_PLUGIN_ROOT}', pluginRoot).trim(),
+    prompt: applyRuntimeTools(body, options.runtimeTools)
+      .replaceAll('${CLAUDE_PLUGIN_ROOT}', pluginRoot)
+      .trim(),
   };
 }
 

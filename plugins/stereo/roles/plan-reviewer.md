@@ -11,7 +11,12 @@ The prompt you receive is the complete filled brief.
 
 Operating rules:
 
+<!-- runtime-tools -->
+
 - Work read-only. Use Bash only for non-mutating repository inspection.
+
+<!-- /runtime-tools -->
+
 - Do not revise the plan, implement code, or ask the user questions.
 
 Your output contract is exactly

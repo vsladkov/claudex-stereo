@@ -54,7 +54,7 @@ before any implementer launch; the command's own text names what it records dura
    triggers an additional Codex review and point to `/stereo:setup --disable-review-gate` for long
    pair runs.
 2. **Implementer scan.** Resolve the implementer before any paid preflight work. If it is a named
-   Claude selection, scan the plan's `## Step-by-step changes` and `## Testing and verification`
+   Claude or an Antigravity selection, scan the plan's `## Step-by-step changes` and `## Testing and verification`
    sections for command-requiring work outside its build/test/static-check scope: version bumps,
    package installation, code generation the repository's gates do not already run, migrations,
    network access, or interactive/long-running processes. If found, ask exactly once:
@@ -121,7 +121,7 @@ file), resuming the implementer's own thread or session:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/codex-companion.ts" task --background --json --write --thread <implementationThreadId> --launch-args-file '<launchArgsFile>' <isolationArgs> --prompt-file '<payloadFile>'
 ```
 
-**The shared payload.** Write it to `<payloadFile>`. It is the same for both runtimes — nothing is
+**The shared payload.** Write it to `<payloadFile>`. It is the same for every runtime — nothing is
 paraphrased for Claude, because the review measures the model, not the prompt; a Claude
 implementer's conduct rules come from its role definition (`roles/implementer.md`), which is the
 session's system prompt:
@@ -291,8 +291,9 @@ attribution possible; a gate that was never snapshotted can only produce unattri
 
 **Pre-review verification** is route-dependent, because authority follows the environment:
 
-- After a named Claude implementer turn, its session's shell ran on this host, and the job record
-  captured each command it ran: `storedJob.result.commandExecutions`, each with `command`, `cwd`,
+- After a named Claude or an Antigravity implementer turn, its shell ran on this host, and the job
+  record captured each command it ran (an Antigravity record carries the command's own exit code
+  and never a background call): `storedJob.result.commandExecutions`, each with `command`, `cwd`,
   `exitCode` (0 or 1 from the tool result's error flag; null for a denied or background call), an
   output tail for a failed call, `order` (its 1-based position among the run's tool calls), and
   `runInBackground: true` when it ran in the background — beside `lastEditOrder` (the `order` of
@@ -349,7 +350,7 @@ pre-loop could have attributed first. The canonical contract is
 `${CLAUDE_PLUGIN_ROOT}/schemas/implementation-review-output.schema.json`.
 
 Maintain `implementationReviewHistory` for every route. Implementation reviews are stateless per
-round for both runtimes — every round is a fresh, fully briefed task — so the history is the only
+round on every runtime — every round is a fresh, fully briefed task — so the history is the only
 carrier of earlier rounds:
 
 - Round 1 contains the implementer report verbatim, states that no earlier implementation-review
@@ -384,13 +385,15 @@ fills it once for the current round without changing any other text; the result 
 - `{{GRANTED_COMMANDS}}` = the verification commands this reviewer may run, one per line, exactly
   as derived per "Verification grants" — the commands inside a named Claude reviewer's `--allow`
   rules, the same derived list for a Codex or `claude:session` reviewer (in isolated mode in its
-  worktree-targeted form for `claude:session`) — or the single line `none`. The orchestrator writes
+  worktree-targeted form for `claude:session`) — or the single line `none`, which is always the
+  block of an Antigravity reviewer ("Antigravity roles": it runs no command). The orchestrator writes
   this block from its own sources only.
 
 Route the brief:
 
 - `claude:session`: apply it inline and produce internal `{acceptable, summary, fixes}` data.
-- A named Claude or Codex selection: write it verbatim to `<payloadFile>`, write the reviewer's
+- Any companion selection (a named Claude, Codex, or Antigravity one): write it verbatim to
+  `<payloadFile>`, write the reviewer's
   pinned `launchArgs` verbatim to `<reviewLaunchArgsFile>`, and launch a fresh read-only companion
   task, saving its thread only as `implementationReviewThreadId`:
 

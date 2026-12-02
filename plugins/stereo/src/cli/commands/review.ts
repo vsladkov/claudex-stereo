@@ -9,7 +9,6 @@ import {
   runForegroundCommand,
 } from '../../workflows/companion-jobs.ts';
 import {
-  assertAgyReviewFits,
   assertReviewEffortSupported,
   executeReviewRun,
   NATIVE_REVIEW_COMMAND_ERROR,
@@ -112,9 +111,6 @@ export async function handleReviewCommand(
     requestedEffort: normalizeReasoningEffort(options.effort, runtime),
   });
   const model = resolved.model;
-  if (runtime === 'agy') {
-    assertAgyReviewFits(cwd, target);
-  }
   const metadata = buildReviewJobMetadata(config.reviewName, config.role, target, runtime);
   const job = createCompanionJob({
     prefix: 'review',

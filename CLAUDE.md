@@ -222,10 +222,19 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
 - An Antigravity role (`agy:` selection) is a companion job too: one headless
   `agy` run with the prompt as a stream-json `user` event on stdin, and the
   role definition from `roles/<role>.md` opening a fresh conversation (the CLI
-  has no system-prompt flag; a resume sends the brief alone). It runs the
-  read-only roles only: `--role implementer`, `--write`, `--allow`, and
-  `--sandbox` are refused before any job, and `parseRoleSelection` refuses an
-  `agy:` implementer default. Containment is the run's own `--settings` file,
+  has no system-prompt flag; a resume sends the brief alone). The rules of a
+  role file that name tools sit between `<!-- runtime-tools -->` markers, first
+  in its rule list: Claude gets them as written, and Antigravity gets
+  `agyToolRules` (`runtime/agy-runner.ts`) in their place. `--allow` and
+  `--sandbox` are refused before any job. The implementer runs with
+  `AGY_IMPLEMENTER_SETTINGS` and the CLI's `--sandbox`: its file tools write
+  only inside the working directory and temp, every command is allowed (a
+  command rule matches a prefix, so `command(npm)` also runs
+  `npm test && anything`: a narrower grant confines nothing), and the sandbox
+  cuts the shell's network but not what a command writes. Its edits
+  (`write_file`, `edit_file`) and commands (`run_command`, the exit code read
+  from the tool's output) are recorded like a Claude implementer's. A
+  read-only role's containment is the run's own `--settings` file,
   which denies every permission action but reading files (`AGY_READ_ONLY_DENY`:
   writes, commands, MCP tools, URL access), so the user's own allow rules never
   apply inside a role (the CLI's built-in web search has no permission action
@@ -233,11 +242,12 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
   to the model and the run goes on, while a call the CLI would have to ask
   about ends a headless run with no answer (`denied_actions`), which the
   runner fails. Since the role cannot run git, the companion supplies the
-  evidence: a review always gets its whole target diff inline and one over
-  `DEFAULT_INLINE_DIFF_MAX_BYTES` is refused before any job
-  (`assertAgyReviewFits`, `workflows/review.ts`), and every other run is handed
-  `working-tree.md` beside its settings (`describeWorkingTree`,
-  `platform/git.ts`), a fresh one on each resume; it is absent only outside a
+  evidence: a review gets its whole target diff, inline up to
+  `DEFAULT_INLINE_DIFF_MAX_BYTES` and above that as `review-target.diff`
+  beside the run's settings (`collectAgyReviewInput`, `workflows/review.ts`),
+  and every other run is handed `working-tree.md` there (`describeWorkingTree`,
+  `platform/git.ts`: status, diffs, untracked files, recent commits), a fresh
+  one on each resume; it is absent only outside a
   repository, and a git failure inside one stops the run before it starts. `--mode plan` is not containment (it neither blocks writes nor
   leaves the role's behaviour alone). The CLI has no login check and no way to
   turn off the user's own plugins, hooks, rules, or MCP servers (they load;

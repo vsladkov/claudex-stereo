@@ -16,7 +16,11 @@ import { initializeBasicRepo, readJsonIfReadable } from './runtime-helpers.ts';
 // sequence: default (a text answer, or a structured verdict when
 // --json-schema is present), 'old-version', 'models-fail' (`agy models` exits
 // 1), 'models-empty' (it lists nothing), 'denied' (a tool call headless mode
-// could not ask about: no response and a denied_actions entry), 'error-result'
+// could not ask about: no response and a denied_actions entry), 'denied-write'
+// (an implementer run refused a write outside its directory), 'failing-command'
+// (an implementer run whose last command exits 2), 'overlapping-edit' (an
+// implementer run with a command in a subdirectory that an edit overlaps),
+// 'error-result'
 // (status ERROR with an error text), 'empty-response', 'die-mid-run' (exits 1
 // after init, no result), and 'interruptible' (emits init, then waits for
 // SIGTERM and records that it was terminated).
@@ -131,6 +135,7 @@ const run = {
   conversation: resumed ? conversationId : null,
   settings: typeof flags.settings === "string" ? readJson(flags.settings) : null,
   workingTree: typeof flags.settings === "string" ? readText(path.join(path.dirname(flags.settings), "working-tree.md")) : null,
+  files: typeof flags.settings === "string" ? Object.fromEntries(fs.readdirSync(path.dirname(flags.settings)).filter((name) => !["settings.json", "schema.json", "agy.log"].includes(name)).map((name) => [name, readText(path.join(path.dirname(flags.settings), name))])) : {},
   jsonSchema: schema,
   terminated: false,
 };
@@ -191,6 +196,39 @@ if (BEHAVIOR === "interruptible") {
     result({ denied_actions: [{ action: "command", display_name: "Bash" }] });
     process.exit(0);
   }
+  // A write-role run (the companion starts it under the sandbox) edits a
+  // file, creates one, and then runs the tests.
+  if (flags.sandbox === true) {
+    const tool = (index, name, parameters, output) => {
+      emit({ event: "step_update", step_update: { conversation_id: conversationId, step_index: index, state: "ACTIVE", step_type: "tool", tool_name: name, tool_info: { name, parameters } } });
+      emit({ event: "step_update", step_update: { conversation_id: conversationId, step_index: index, state: "DONE", step_type: "tool", tool_name: name, tool_info: { name, parameters, ...(output === undefined ? {} : { output }) } } });
+    };
+    const ran = (code, text) => "Created At: 2026-12-02T00:00:00Z\\nCompleted At: 2026-12-02T00:00:01Z\\nCommand exited with code " + code + ".\\n\\n" + text;
+    tool(10, "edit_file", { Path: run.cwd + "/README.md" });
+    if (BEHAVIOR === "denied-write") {
+      process.stderr.write("jetski: no output produced — a tool required the \\"write_file\\" permission that headless mode cannot prompt for, so it was auto-denied.\\n");
+      result({ denied_actions: [{ action: "write_file", display_name: "Edit" }] });
+      process.exit(0);
+    }
+    tool(11, "write_file", { Path: run.cwd + "/notes.txt" });
+    tool(12, "update_steps", { steps: [] }, "OK");
+    tool(13, "run_command", { CommandLine: "npm test" }, ran(0, "Command output:\\nok\\r\\n"));
+    if (BEHAVIOR === "overlapping-edit") {
+      // A command in a subdirectory that is still running when an edit lands.
+      const step = (state, index, name, parameters, output) => emit({ event: "step_update", step_update: { conversation_id: conversationId, step_index: index, state, step_type: "tool", tool_name: name, tool_info: { name, parameters, ...(output === undefined ? {} : { output }) } } });
+      const slow = { CommandLine: "npm run build", Cwd: run.cwd + "/packages/app" };
+      step("ACTIVE", 14, "run_command", slow);
+      tool(15, "edit_file", { Path: run.cwd + "/late.txt" });
+      step("DONE", 14, "run_command", slow, ran(0, "No output from the command."));
+      // And the other way round: an edit still open when a command starts and ends.
+      step("ACTIVE", 16, "edit_file", { Path: run.cwd + "/slow-edit.txt" });
+      tool(17, "run_command", { CommandLine: "npm run check" }, ran(0, "No output from the command."));
+      step("DONE", 16, "edit_file", { Path: run.cwd + "/slow-edit.txt" });
+    }
+    if (BEHAVIOR === "failing-command") {
+      tool(14, "run_command", { CommandLine: "npm run lint" }, ran(2, "Command output:\\nlint failed: unused variable\\r\\n"));
+    }
+  }
   emit({ event: "step_update", step_update: { conversation_id: conversationId, step_index: 2, state: "ACTIVE", step_type: "agent_response", text_delta: "Handled" } });
   emit({ event: "step_update", step_update: { conversation_id: conversationId, step_index: 2, state: "DONE", step_type: "agent_response", text_delta: "\\n", usage: stepUsage } });
   if (BEHAVIOR === "empty-response") {
@@ -238,6 +276,8 @@ export interface FakeAgyRun {
   settings: { permissions?: { allow?: string[]; deny?: string[] } } | null;
   /** The working-tree file the run was handed, as it read at launch; null when it got none. */
   workingTree: string | null;
+  /** Every other file the run was handed, by name. */
+  files: Record<string, string | null>;
   jsonSchema: Record<string, unknown> | null;
   terminated: boolean;
 }

@@ -44,12 +44,15 @@ Every round note and final report is built from these lines:
   that turn's fetch — naming the job id, thread id, model, and the effort the job applied
   ("Effort"), with `usage unavailable` when metrics were omitted. An inline `claude:session` turn
   reports no usage line and no effort. Label `tokenUsage.thread` cumulative when shown.
-- **Thread line**: each thread id labeled by role — a Codex thread id or a Claude session id —
-  with the matching resume command, `codex resume <id>` or `claude --resume <id>`. Only
+- **Thread line**: each thread id labeled by role — a Codex thread id, a Claude session id, or an
+  Antigravity conversation id — with the matching resume command, `codex resume <id>`,
+  `claude --resume <id>`, or `agy --conversation <id>`. Only
   `implementationThreadId` is an implementation resume target; the planner, plan-review, and
   implementation-review ids are labeled by role and never presented as one.
 - **Claude invocation note** for every Claude turn, as "Companion invocations for Claude roles"
   defines it (served model, cost, denials).
+- **Antigravity invocation note** for every Antigravity turn, as "Antigravity roles" defines it
+  (served model, refused calls).
 - **Slot line**: the stored plan slot and its follow-up command — `/stereo:implement` for
   `default`, `/stereo:implement --slot <slot>` for a named slot.
 - **Verification lines**: results itemized by stage under their route-specific labels; never
