@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.58.0
+
+- The built-in plan reviewer and implementation reviewer are GPT-6 Astra again: both review gates
+  pin `codex:astra-6` (`gpt-6-astra`) instead of `codex:astra-6.2` and run at its default effort,
+  `high`, so all four built-in role defaults run at `high`. To gate with GPT-6.2 Astra, store it
+  with `/stereo:config --plan-reviewer codex:astra-6.2 --implementation-reviewer codex:astra-6.2`
+- `codex:astra` still resolves to GPT-6.2 Astra, and the tournament's default Codex contestant and
+  the Codex implementer `/stereo:implement` offers for command-heavy plans stay on
+  `codex:astra-6.2`
+- The built-in catalog snapshot that stands in before the first model-list fetch lists GPT-6 Astra
+  again
+
 ## 1.57.0
 
 - GPT-6.2 Astra is the built-in plan reviewer and implementation reviewer: both review gates move
