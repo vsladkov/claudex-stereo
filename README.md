@@ -479,7 +479,7 @@ repository's gates do not already run, and a denied write fails the job with the
 [`/stereo:config --claude-sandbox on`](#stereoconfig) adds Claude Code's own Bash sandbox. Before
 edits, the command scans the plan for steps outside that scope—version bumps, package
 installation, out-of-gate code generation, migrations, network access, or interactive
-processes—and asks whether to switch to the `codex:astra-6.2` implementer, leave those steps for you,
+processes—and asks whether to switch to the `codex:astra-6` implementer, leave those steps for you,
 or stop. The orchestrator never executes shell text requested by a model.
 
 **Verification is staged.** A baseline gate snapshot taken before implementation attributes every
@@ -637,8 +637,8 @@ committed or pushed.
 
 Runs one already-approved stored plan through 2 or 3 independent implementers. With no
 `--implementer` flags, the default lineup uses the workspace `implementer` model for `c1` when it is
-valid and Codex-routed, otherwise `codex:astra-6.2`; `c2` is `claude:opus-5.5`. Each contestant's
-effort follows the [effort rules](#effort-rules) as an implementer—`xhigh` for GPT-6.2 Astra and `high` for Opus 5.5—and a
+valid and Codex-routed, otherwise `codex:astra-6`; `c2` is `claude:opus-5.5`. Each contestant's
+effort follows the [effort rules](#effort-rules) as an implementer—`high` for both defaults—and a
 paired `--implementer-effort` overrides it. Each contestant starts in its own detached temporary
 worktree at the same `HEAD`, so the main working tree stays untouched while contestants run and
 their evidence is reviewed. Two contestants are the minimum for a comparison; three is the cap
@@ -1001,10 +1001,10 @@ flag remains free-form, and `/stereo:config` replaces any default for one reposi
 explicit role flag > stored workspace role default > built-in default; the reviewer a stored plan
 names never resolves the implementer.
 
-| Situation                        | Change from the defaults                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------------------------ |
-| Command-heavy or Codex-side work | `--implementer codex:astra-6.2`, which moves the implementation gate to `claude:fable-5.2` |
-| Cheapest implementation gate     | `--implementation-reviewer claude:session`                                                 |
+| Situation                        | Change from the defaults                                                                 |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| Command-heavy or Codex-side work | `--implementer codex:astra-6`, which moves the implementation gate to `claude:fable-5.2` |
+| Cheapest implementation gate     | `--implementation-reviewer claude:session`                                               |
 
 For most work, use the defaults:
 
@@ -1025,7 +1025,7 @@ advisory on approved runs and binding on unapproved ones—so what a contained r
 the argument around them, not the findings. A plan whose steps need commands outside the
 implementer's build/test scope (version bumps, package installation, out-of-gate codegen,
 migrations, network access, interactive processes) prompts a switch to a command-capable Codex
-implementer (`codex:astra-6.2`), which starts a fresh thread with the plan embedded.
+implementer (`codex:astra-6`), which starts a fresh thread with the plan embedded.
 
 Each route prices the workflow differently:
 
@@ -1147,8 +1147,8 @@ command-wide `--effort` on `/stereo:plan`, `/stereo:implement`, `/stereo:quick`,
    Haiku 5.5 to `max`. Every other Claude version defaults to `xhigh`, except Opus 4.6 and Sonnet
    4.6, which have no `xhigh` and default to `high`, and Haiku 4.5, which takes none. GPT-6 Astra
    defaults to `high`, and GPT-6.1 Terra and GPT-6 Luna to `max`. Every other Codex version,
-   GPT-6.2 Astra included, defaults to `xhigh`, or the highest tier below it that the catalog lists for that model. Third-party
-   provider models take none.
+   GPT-6.2 Astra included, defaults to `xhigh`, or the highest tier below it that the catalog
+   lists for that model. Third-party provider models take none.
 
 A stored effort therefore follows its stored model: after
 `/stereo:config --implementer claude:opus-4.8 --implementer-effort high`, the implementer runs Opus
