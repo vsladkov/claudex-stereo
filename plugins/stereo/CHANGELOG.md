@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.60.2
+
+### Site and text
+
+- The site is rebuilt around what a visitor needs to decide: a comparison of the three runtimes,
+  the models you can select and each role's default, the typical flows with copyable commands,
+  features and commands grouped by purpose, ten FAQ answers, and an install checklist. Every
+  section is linked from the top bar, tables stack into labelled rows on phones, and the page
+  reads fully without scripting
+- Long dashes are gone from the repository's text: the README, the site, the plugin's skills,
+  commands, roles, and prompts, and this changelog now use a comma, a colon, parentheses, or a
+  full stop. `npm run lint` and the pre-commit hook reject a long dash from now on
+- The implementer's report writes each check as `command: exit status`
+
 ## 1.60.1
 
 ### Antigravity in the documentation
