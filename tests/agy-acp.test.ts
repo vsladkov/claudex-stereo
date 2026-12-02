@@ -70,71 +70,69 @@ function killIfAlive(pid: number): void {
 
 function open(mode: string, options: Partial<OpenAgyAcpOptions> = {}) {
   const dir = makeTempDir();
-  const binary = path.join(dir, 'agy');
+  // A script path runs under this Node on every platform.
+  const binary = path.join(dir, 'server.cjs');
   writeExecutable(binary, SERVER);
   return openAgyAcp({ binary, args: [mode], cwd: dir, env: process.env, ...options });
 }
 
+// The tests below the first end servers with POSIX signals and process groups.
 const skip = process.platform === 'win32';
 
-test(
-  'requests are answered by id, in both directions, and notifications are delivered',
-  { skip },
-  async () => {
-    const notifications: Array<[string, AcpParams]> = [];
-    const pids: number[] = [];
-    let lines = 0;
-    const server = open('serve', {
-      onNotification: (method, params) => notifications.push([method, params]),
-      onRequest: (method, params) => {
-        if (method !== 'session/request_permission') {
-          throw new Error(`unsupported request ${method}`);
-        }
-        return { answered: params.q };
-      },
-      onSpawn: (pid) => pids.push(pid),
-      onActivity: () => {
-        lines += 1;
-      },
-    });
-    const [first, second] = await Promise.all([
-      server.request('ping', { n: 1 }),
-      server.request('ping', { n: 2 }),
-    ]);
-    assert.deepEqual([first, second], [{ pong: 1 }, { pong: 2 }]);
+test('requests are answered by id, in both directions, and notifications are delivered', async () => {
+  const notifications: Array<[string, AcpParams]> = [];
+  const pids: number[] = [];
+  let lines = 0;
+  const server = open('serve', {
+    onNotification: (method, params) => notifications.push([method, params]),
+    onRequest: (method, params) => {
+      if (method !== 'session/request_permission') {
+        throw new Error(`unsupported request ${method}`);
+      }
+      return { answered: params.q };
+    },
+    onSpawn: (pid) => pids.push(pid),
+    onActivity: () => {
+      lines += 1;
+    },
+  });
+  const [first, second] = await Promise.all([
+    server.request('ping', { n: 1 }),
+    server.request('ping', { n: 2 }),
+  ]);
+  assert.deepEqual([first, second], [{ pong: 1 }, { pong: 2 }]);
 
-    // An error answer rejects with its message and code.
-    await assert.rejects(server.request('fail', {}), (error: unknown) => {
-      assert.ok(error instanceof AcpError);
-      assert.equal(error.message, 'Session not found: x');
-      assert.equal(error.code, -32002);
-      return true;
-    });
-    // A line that is not JSON is skipped; the notification after it arrives.
-    await server.request('notify', {});
-    assert.deepEqual(notifications, [['session/update', { n: 1 }]]);
-    // The server's own request gets the handler's result, or an error when the
-    // handler refuses the method.
-    assert.deepEqual(await server.request('ask', { method: 'session/request_permission' }), {
-      reply: { answered: 1 },
-    });
-    assert.deepEqual(await server.request('ask', { method: 'fs/write_text_file' }), {
-      reply: { code: -32000, message: 'unsupported request fs/write_text_file' },
-    });
-    assert.equal(pids.length, 1);
-    assert.ok(lines >= 6);
-    assert.equal(server.exit(), null);
+  // An error answer rejects with its message and code.
+  await assert.rejects(server.request('fail', {}), (error: unknown) => {
+    assert.ok(error instanceof AcpError);
+    assert.equal(error.message, 'Session not found: x');
+    assert.equal(error.code, -32002);
+    return true;
+  });
+  // A line that is not JSON is skipped; the notification after it arrives.
+  await server.request('notify', {});
+  assert.deepEqual(notifications, [['session/update', { n: 1 }]]);
+  // The server's own request gets the handler's result, or an error when the
+  // handler refuses the method.
+  assert.deepEqual(await server.request('ask', { method: 'session/request_permission' }), {
+    reply: { answered: 1 },
+  });
+  assert.deepEqual(await server.request('ask', { method: 'fs/write_text_file' }), {
+    reply: { code: -32000, message: 'unsupported request fs/write_text_file' },
+  });
+  assert.equal(pids.length, 1);
+  assert.ok(lines >= 6);
+  assert.equal(server.exit(), null);
 
-    await server.close();
-    assert.deepEqual(server.exit(), { code: 0, signal: null, error: null });
-    assert.equal(server.callbackError(), null);
-    assert.equal(processIsAlive(pids[0] as number), false);
-    await assert.rejects(
-      server.request('ping', { n: 3 }),
-      /^AcpError: Antigravity exited with code 0$/,
-    );
-  },
-);
+  await server.close();
+  assert.deepEqual(server.exit(), { code: 0, signal: null, error: null });
+  assert.equal(server.callbackError(), null);
+  assert.equal(processIsAlive(pids[0] as number), false);
+  await assert.rejects(
+    server.request('ping', { n: 3 }),
+    /^AcpError: Antigravity exited with code 0$/,
+  );
+});
 
 test(
   'a server that goes away fails every open request and says how it went',

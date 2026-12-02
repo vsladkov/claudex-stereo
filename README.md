@@ -1179,16 +1179,21 @@ exactly. Any other command, any file write, and any MCP tool or URL fetch the CL
 refused. A refusal ends the model's turn, so the plugin then tells the role what stays refused
 and lets it finish; the result lists the refused calls. Jobs behave like the other runtimes'
 (`/stereo:status`, `/stereo:result`, `/stereo:cancel`, resume by `--thread`), and a result names
-the model and its token usage. Five limits are worth knowing:
+the model and its token usage. Six limits are worth knowing:
 
 - The CLI reports no cost, so none is shown.
-- It has no command that reports its login. `/stereo:setup` shows the account's quota from
-  `agy usage` and says so when that cannot be read, which usually means the CLI is not signed in;
-  a run that is not signed in still fails as a job with the CLI's own error instead of being
-  refused up front.
+- It has no command that reports its login, but it says so when it is asked for the model list or
+  the quota without one. `/stereo:setup` reports that as "not signed in", and a launch that
+  refreshes the model list (it is kept for ten minutes) is refused the same way. Inside those ten
+  minutes a run that is not signed in fails in its first second, before any model call.
 - A role's sessions live in the plugin's own Antigravity directory
   (`$CODEX_HOME/companion-state/agy-home`), apart from your `~/.gemini`: they are not in your own
-  conversation list, and `agy` has no command that continues one.
+  conversation list, and `agy` has no command that continues one. A session nothing has used for
+  30 days is removed, since each takes about 600 KB and the CLI cannot delete one.
+- On Windows, which shell the CLI runs a command in is not known, so a read-only role's git
+  command must read the same in cmd, PowerShell, and a POSIX shell: double quotes only, forward
+  slashes, and no `%` or `^`. The plugin's Antigravity tests run on Linux, Windows, and macOS, but
+  against a stand-in for the CLI: the real CLI has only been run on Linux.
 - The CLI enforces no output schema in this mode. The plugin checks a review's answer against its
   schema and asks again in the same session, up to twice, when it does not match; an answer that
   still does not match fails the job.

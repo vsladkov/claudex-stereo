@@ -16,7 +16,9 @@ import { initializeBasicRepo, readJsonIfReadable } from './runtime-helpers.ts';
 //
 // Behaviors: default (a read-only turn: it reads a file and answers, with a
 // structured answer when the prompt carries a JSON Schema), 'old-version',
-// 'models-fail', 'models-empty', 'usage-fail', 'git-diff' (runs `git diff`),
+// 'models-fail', 'models-empty', 'usage-fail', 'signed-out' (the model list,
+// the quota, and a session each answer as the CLI does without a login),
+// 'git-diff' (runs `git diff`),
 // 'ungranted-command' (asks to run `ls -la`), 'granted-command' (asks to run
 // `npm test`), 'reviewer-write' (asks to write a file), 'invalid-then-valid'
 // (prose first, a valid object when asked again), 'always-invalid' (prose
@@ -65,6 +67,7 @@ export function installFakeAgy(binDir: string, behavior = 'default'): void {
   const source = String.raw`#!/usr/bin/env node
 const fs = require("node:fs");
 const crypto = require("node:crypto");
+const path = require("node:path");
 const readline = require("node:readline");
 
 const STATE_PATH = ${JSON.stringify(statePath)};
@@ -92,6 +95,10 @@ if (args[0] === "models") {
   state.modelFetches += 1;
   saveState(state);
   process.stderr.write("Fetching available models...\n");
+  if (BEHAVIOR === "signed-out") {
+    process.stderr.write("Error: Please sign in to view available models. Launch the CLI without arguments to sign in.\n");
+    process.exit(1);
+  }
   if (BEHAVIOR === "models-fail") {
     process.stderr.write("error: could not reach the model service\n");
     process.exit(1);
@@ -102,8 +109,12 @@ if (args[0] === "models") {
   process.exit(0);
 }
 if (args[0] === "usage") {
+  if (BEHAVIOR === "signed-out") {
+    process.stderr.write("Error: Please sign in to view account usage. Launch the CLI without arguments to sign in.\n");
+    process.exit(1);
+  }
   if (BEHAVIOR === "usage-fail") {
-    process.stderr.write("error: authentication required\n");
+    process.stderr.write("error: HTTP 407 Proxy Authentication Required\n");
     process.exit(1);
   }
   process.stdout.write("Gemini Models\tWeekly Limit Remaining\t80%\t2026-12-09T00:00:00Z\n");
@@ -223,7 +234,7 @@ async function command(commandLine, exitCode = 0, output = "ok\n", extra = {}) {
 async function write(name, filePath) {
   const call = toolCall(name, "edit", { Path: filePath });
   update({ sessionUpdate: "tool_call", ...call, status: "in_progress" });
-  const inside = filePath.startsWith(run.cwd + "/");
+  const inside = filePath.startsWith(run.cwd + path.sep);
   if (!(run.config.mode === "accept-edits" && inside) && !(await askPermission(call))) {
     update({ sessionUpdate: "tool_call_update", ...call, status: "failed" });
     return false;
@@ -273,8 +284,8 @@ async function turn(text) {
   }
   if (run.config.mode === "accept-edits") {
     if (!followUp) {
-      await write("edit_file", run.cwd + "/README.md");
-      await write("write_file", run.cwd + "/notes.txt");
+      await write("edit_file", path.join(run.cwd, "README.md"));
+      await write("write_file", path.join(run.cwd, "notes.txt"));
       update({ sessionUpdate: "tool_call", ...toolCall("update_steps", "other", { steps: [] }), status: "completed" });
       await command("npm test");
     }
@@ -283,13 +294,13 @@ async function turn(text) {
     }
     if (BEHAVIOR === "overlapping-edit" && !followUp) {
       // A command in a subdirectory that is still running when an edit lands.
-      const slow = toolCall("run_command", "execute", { CommandLine: "npm run build", Cwd: run.cwd + "/packages/app" });
+      const slow = toolCall("run_command", "execute", { CommandLine: "npm run build", Cwd: path.join(run.cwd, "packages", "app") });
       update({ sessionUpdate: "tool_call", ...slow, status: "in_progress" });
       await askPermission(slow);
-      await write("edit_file", run.cwd + "/late.txt");
+      await write("edit_file", path.join(run.cwd, "late.txt"));
       update({ sessionUpdate: "tool_call_update", ...slow, status: "completed", rawOutput: { output: "", exit_code: 0 } });
       // And the other way round: an edit still open when a command starts and ends.
-      const edit = toolCall("edit_file", "edit", { Path: run.cwd + "/slow-edit.txt" });
+      const edit = toolCall("edit_file", "edit", { Path: path.join(run.cwd, "slow-edit.txt") });
       update({ sessionUpdate: "tool_call", ...edit, status: "in_progress" });
       await command("npm run check");
       update({ sessionUpdate: "tool_call_update", ...edit, status: "completed", rawOutput: {} });
@@ -307,7 +318,7 @@ async function turn(text) {
   if (!followUp && !completing) {
     // What the model writes before a tool call is not its answer.
     say("Let me read the README first.");
-    read(run.cwd + "/README.md");
+    read(path.join(run.cwd, "README.md"));
   }
   if (BEHAVIOR === "narration-only" && !completing) {
     return true;
@@ -330,7 +341,7 @@ async function turn(text) {
   if (BEHAVIOR === "granted-command" && !followUp && !(await command("npm test"))) {
     return false;
   }
-  if (BEHAVIOR === "reviewer-write" && !followUp && !(await write("write_file", run.cwd + "/review-notes.txt"))) {
+  if (BEHAVIOR === "reviewer-write" && !followUp && !(await write("write_file", path.join(run.cwd, "review-notes.txt")))) {
     return false;
   }
   const structured = structuredAnswer(run.prompts[0]);
@@ -353,7 +364,7 @@ async function turn(text) {
     say(run.resumed ? "Resumed the prior session.\n" : "Handled the requested task.\n");
   }
   if (BEHAVIOR === "trailing-call" && !completing) {
-    read(run.cwd + "/README.md");
+    read(path.join(run.cwd, "README.md"));
   }
   return true;
 }
@@ -362,6 +373,11 @@ async function handle(message) {
   const params = message.params || {};
   if (message.method === "initialize") {
     return { protocolVersion: 1, agentCapabilities: { loadSession: true } };
+  }
+  if (BEHAVIOR === "signed-out" && (message.method === "session/new" || message.method === "session/resume")) {
+    const error = new Error("Authentication required");
+    error.code = -32000;
+    throw error;
   }
   if (message.method === "session/new") {
     run.session = crypto.randomUUID();

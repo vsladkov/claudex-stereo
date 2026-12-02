@@ -17,6 +17,8 @@ import { describeCodexCatalogSource, loadCodexCatalog } from '../../models/catal
 import { describeModels, MODEL_REGISTRY } from '../../models/registry.ts';
 import { loadAgyCatalog } from '../../models/agy-models.ts';
 import {
+  AGY_NOT_SIGNED_IN,
+  agySignedOut,
   getAgyAvailability,
   getAgyUsage,
   refreshAgyCatalog,
@@ -155,11 +157,18 @@ export async function buildSetupReport(
   for (const reservation of strandedReservations) {
     nextSteps.push(describeStrandedReservation(reservation));
   }
-  nextSteps.push(...catalogProblems, ...(agyCatalog?.problems ?? []), ...describedRoles.warnings);
-  if (agyUsage && !agyUsage.available) {
-    nextSteps.push(
-      `Antigravity's quota could not be read: ${agyUsage.detail}. If the CLI is not signed in, run \`agy\` once and sign in: agy: roles fail until it is.`,
-    );
+  // The CLI's own sign-in message, from the quota or the model list, is the
+  // one thing said about the login; any other failure is reported as it is.
+  const agySignedOutNow = agyUsage?.signedOut === true || agySignedOut(agyCatalog?.fetchFailure);
+  nextSteps.push(
+    ...catalogProblems,
+    ...(agySignedOutNow ? [] : (agyCatalog?.problems ?? [])),
+    ...describedRoles.warnings,
+  );
+  if (agySignedOutNow) {
+    nextSteps.push(`${AGY_NOT_SIGNED_IN} agy: roles are refused until then.`);
+  } else if (agyUsage && !agyUsage.available) {
+    nextSteps.push(`Antigravity's quota could not be read: ${agyUsage.detail}.`);
   }
   const unconfiguredAliases = aliases.filter((entry) => !entry.configured);
   if (unconfiguredAliases.length > 0) {

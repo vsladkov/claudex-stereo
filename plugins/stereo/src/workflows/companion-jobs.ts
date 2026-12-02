@@ -27,6 +27,8 @@ import type {
 import { claudeEnvCredential } from '../runtime/claude-availability.ts';
 import {
   AGY_MIN_VERSION,
+  AGY_NOT_SIGNED_IN,
+  agySignedOut,
   getAgyAvailability,
   refreshAgyCatalog,
 } from '../runtime/agy-availability.ts';
@@ -376,9 +378,11 @@ export function ensureClaudeLaunchReady(cwd: string): void {
 }
 
 // The Antigravity counterpart: the CLI must be present and new enough, and
-// the model list is refreshed so the selection resolves against it. The CLI
-// has no command that reports its login, so a run that is not logged in fails
-// as a job, with the CLI's own error.
+// the model list is refreshed so the selection resolves against it. That
+// fetch needs the account, so when it runs (the list is older than its TTL)
+// and the CLI answers that it is not signed in, the launch is refused. Inside
+// the TTL nothing is asked, and a run that is not signed in fails in its
+// first second, before any model call, with the same message.
 export function ensureAgyLaunchReady(cwd: string): AgyCatalog {
   const availability = getAgyAvailability(cwd);
   if (!availability.available) {
@@ -386,7 +390,11 @@ export function ensureAgyLaunchReady(cwd: string): AgyCatalog {
       `Antigravity roles need the agy CLI (${AGY_MIN_VERSION} or newer) on PATH: ${availability.detail}. Claude and Codex roles are unaffected.`,
     );
   }
-  return refreshAgyCatalog(cwd);
+  const catalog = refreshAgyCatalog(cwd);
+  if (agySignedOut(catalog.fetchFailure)) {
+    throw new Error(`${AGY_NOT_SIGNED_IN} Claude and Codex roles are unaffected.`);
+  }
+  return catalog;
 }
 
 export interface LaunchReadyDeps {

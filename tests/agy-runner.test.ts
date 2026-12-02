@@ -15,11 +15,20 @@ import {
   AGY_TEMP_DIR_PREFIX,
   agySchemaInstruction,
   agyToolRules,
+  pruneAgySessions,
   resolveAgyStateDir,
   runAgyTurn,
 } from '../plugins/stereo/src/runtime/agy-runner.ts';
 import type { AgyTurnOptions } from '../plugins/stereo/src/runtime/agy-runner.ts';
+import {
+  acquireThreadReservation,
+  releaseThreadReservation,
+} from '../plugins/stereo/src/runtime/reservations.ts';
 import { loadRoleAgentDefinition } from '../plugins/stereo/src/runtime/role-agents.ts';
+import {
+  agySessionRefusedForLogin,
+  agySignedOut,
+} from '../plugins/stereo/src/runtime/agy-availability.ts';
 import { TURN_INACTIVITY_TIMEOUT_ENV } from '../plugins/stereo/src/runtime/turn-capture.ts';
 import {
   readReservationRecord,
@@ -470,6 +479,7 @@ test('a session is reserved with its child while it runs, fresh or resumed', asy
 test('every way a run fails is a failed turn that says why', async () => {
   const cases: Array<[string, RegExp]> = [
     ['error-result', /^Antigravity quota exhausted for this account$/],
+    ['signed-out', /^Antigravity is not signed in: run `agy` once and sign in\.$/],
     ['empty-response', /^Antigravity run reported no answer\.$/],
     [
       'die-mid-run',
@@ -537,6 +547,169 @@ test('every way a run fails is a failed turn that says why', async () => {
   const missing = await turn(agyFixture(), { binary: path.join(makeTempDir(), 'no-such-agy') });
   assert.equal(missing.status, 1);
   assert.match(missing.error?.message ?? '', /^Antigravity could not start /);
+});
+
+test('sessions nothing has used for a month are removed, at most once a day', () => {
+  const stateDir = makeTempDir();
+  const data = path.join(stateDir, 'antigravity-cli');
+  for (const directory of ['conversations', 'annotations', 'brain']) {
+    fs.mkdirSync(path.join(data, directory), { recursive: true });
+  }
+  const now = Date.now();
+  const day = 24 * 60 * 60 * 1000;
+  const session = (id: string, ageDays: number, walAgeDays: number | null = null): void => {
+    const database = path.join(data, 'conversations', `${id}.db`);
+    const files = [database, path.join(data, 'annotations', `${id}.pbtxt`)];
+    fs.mkdirSync(path.join(data, 'brain', id));
+    fs.writeFileSync(path.join(data, 'brain', id, 'notes.md'), 'x');
+    for (const file of files) {
+      fs.writeFileSync(file, 'x');
+      fs.utimesSync(file, (now - ageDays * day) / 1000, (now - ageDays * day) / 1000);
+    }
+    if (walAgeDays !== null) {
+      fs.writeFileSync(`${database}-wal`, 'x');
+      const at = (now - walAgeDays * day) / 1000;
+      fs.utimesSync(`${database}-wal`, at, at);
+    }
+  };
+  const [old, recent, inUse, held] = [1, 2, 3, 4].map(
+    (digit) => `${String(digit).repeat(8)}-aaaa-bbbb-cccc-${String(digit).repeat(12)}`,
+  ) as [string, string, string, string];
+  session(old, 40);
+  session(recent, 20);
+  // An old database whose write-ahead log was written yesterday is in use.
+  session(inUse, 40, 1);
+  // An old session a run holds right now.
+  session(held, 40);
+  fs.writeFileSync(path.join(data, 'conversations', 'not-a-session.db'), 'x');
+  fs.utimesSync(path.join(data, 'conversations', 'not-a-session.db'), 0, 0);
+  const reservation = acquireThreadReservation(held, { jobId: null });
+  try {
+    assert.deepEqual(pruneAgySessions(stateDir, { now }), [old]);
+  } finally {
+    releaseThreadReservation(reservation);
+  }
+  assert.deepEqual(fs.readdirSync(path.join(data, 'conversations')).sort(), [
+    `${recent}.db`,
+    `${inUse}.db`,
+    `${inUse}.db-wal`,
+    `${held}.db`,
+    'not-a-session.db',
+  ]);
+  assert.deepEqual(fs.readdirSync(path.join(data, 'brain')).sort(), [recent, inUse, held]);
+  assert.deepEqual(fs.readdirSync(path.join(data, 'annotations')).length, 3);
+
+  // Within the day nothing is looked at again; after it, the held one goes.
+  assert.deepEqual(pruneAgySessions(stateDir, { now: now + day / 2 }), []);
+  assert.deepEqual(pruneAgySessions(stateDir, { now: now + 2 * day }), [held]);
+  // Nothing is left reserved by the pass itself.
+  for (const id of [old, recent, inUse, held]) {
+    assert.equal(readReservationRecord(threadReservationPath(id)), null, id);
+  }
+  // A directory with no such layout, or none at all, is left alone.
+  assert.deepEqual(pruneAgySessions(makeTempDir(), { now }), []);
+  assert.deepEqual(pruneAgySessions(path.join(makeTempDir(), 'missing'), { now }), []);
+});
+
+test(
+  'the clean-up never follows a linked directory out of the state directory',
+  { skip: process.platform === 'win32' },
+  () => {
+    const id = '55555555-aaaa-bbbb-cccc-555555555555';
+    const old = (file: string): void => {
+      fs.writeFileSync(file, 'x');
+      fs.utimesSync(file, 0, 0);
+    };
+    for (const linked of ['brain', 'annotations', 'conversations', 'antigravity-cli']) {
+      const stateDir = makeTempDir();
+      const elsewhere = makeTempDir();
+      const data = path.join(stateDir, 'antigravity-cli');
+      // Someone else's files, under the same names a session's would have.
+      fs.mkdirSync(path.join(elsewhere, id));
+      old(path.join(elsewhere, id, 'notes.md'));
+      old(path.join(elsewhere, `${id}.pbtxt`));
+      old(path.join(elsewhere, `${id}.db`));
+      if (linked === 'antigravity-cli') {
+        for (const directory of ['conversations', 'annotations', 'brain']) {
+          fs.mkdirSync(path.join(elsewhere, directory));
+        }
+        old(path.join(elsewhere, 'conversations', `${id}.db`));
+        fs.symlinkSync(elsewhere, data);
+      } else {
+        for (const directory of ['conversations', 'annotations', 'brain']) {
+          if (directory === linked) {
+            fs.mkdirSync(data, { recursive: true });
+            fs.symlinkSync(elsewhere, path.join(data, directory));
+          } else {
+            fs.mkdirSync(path.join(data, directory), { recursive: true });
+          }
+        }
+        if (linked !== 'conversations') {
+          old(path.join(data, 'conversations', `${id}.db`));
+        }
+      }
+      const before = fs.readdirSync(elsewhere, { recursive: true }).sort();
+      assert.deepEqual(pruneAgySessions(stateDir), [], linked);
+      assert.deepEqual(fs.readdirSync(elsewhere, { recursive: true }).sort(), before, linked);
+    }
+    // The once-a-day marker is replaced, never written through: a link in
+    // its place leaves the file it names as it was.
+    const marked = makeTempDir();
+    const victim = path.join(makeTempDir(), 'keep.txt');
+    fs.writeFileSync(victim, 'important');
+    fs.utimesSync(victim, 0, 0);
+    fs.symlinkSync(victim, path.join(marked, '.stereo-pruned'));
+    assert.deepEqual(pruneAgySessions(marked), []);
+    assert.equal(fs.readFileSync(victim, 'utf8'), 'important');
+    assert.equal(fs.statSync(victim).mtimeMs, 0);
+    assert.equal(fs.lstatSync(path.join(marked, '.stereo-pruned')).isFile(), true);
+    assert.deepEqual(fs.readdirSync(marked), ['.stereo-pruned']);
+
+    // The state directory itself may be reached through a link (a temp
+    // directory often is): its own files are still removed.
+    const real = makeTempDir();
+    const link = path.join(makeTempDir(), 'state');
+    fs.symlinkSync(real, link);
+    for (const directory of ['conversations', 'annotations', 'brain']) {
+      fs.mkdirSync(path.join(real, 'antigravity-cli', directory), { recursive: true });
+    }
+    old(path.join(real, 'antigravity-cli', 'conversations', `${id}.db`));
+    assert.deepEqual(pruneAgySessions(link), [id]);
+  },
+);
+
+test("only the CLI's own answers count as a missing login", () => {
+  for (const signedOut of [
+    'Error: Please sign in to view available models. Launch the CLI without arguments to sign in.',
+    'Error: Please sign in to view account usage. Launch the CLI without arguments to sign in.',
+    '  error: please sign in to continue',
+    'Please sign in to view account usage.',
+  ]) {
+    assert.equal(agySignedOut(signedOut), true, signedOut);
+  }
+  for (const other of [
+    'HTTP 407 Proxy Authentication Required',
+    'error: authentication required',
+    'request failed: the server said: Please sign in to the proxy',
+    'timed out after 5000 ms',
+    '',
+    null,
+    undefined,
+  ]) {
+    assert.equal(agySignedOut(other), false, String(other));
+  }
+  assert.equal(
+    agySessionRefusedForLogin({ code: -32000, message: 'Authentication required' }),
+    true,
+  );
+  for (const other of [
+    { code: -32000, message: 'HTTP 407 Proxy Authentication Required' },
+    { code: -32603, message: 'Authentication required' },
+    { code: null, message: 'Authentication required' },
+    { message: 'Antigravity exited with code 1 before answering' },
+  ]) {
+    assert.equal(agySessionRefusedForLogin(other), false, JSON.stringify(other));
+  }
 });
 
 test('availability reads the version, and the model list is fetched, cached, and reused while fresh', () => {

@@ -46,7 +46,10 @@ Claude role:
 `--model agy:<family>[-<version>]` and `--role <role>` on `task`. The families are the ones the
 account's `agy models` list holds (`/stereo:setup` prints them, for example `agy:hydrogen`); the
 companion fetches that list at setup and at launch and refuses a selection it does not hold, or
-any `agy:` selection before the first fetch, as a launch error ("Launch errors").
+any `agy:` selection before the first fetch, as a launch error ("Launch errors"). A CLI that is
+not signed in is refused the same way when the launch refreshes the list, and otherwise fails the
+job at once, before any model call, with `Antigravity is not signed in: run \`agy\` once and sign
+in.`: relay it and stop.
 
 The companion runs the role as one `agy acp` session, the CLI as an Agent Client Protocol
 server: the same harness, tools, and built-in instructions as the interactive CLI, on the model and
@@ -89,7 +92,7 @@ refused as a launch error. The result
 carries `agy.numTurns` (the prompts the run sent: the brief plus any follow-up) and
 `agy.deniedActions` and no cost; the job's `threadId` is the session id, continued with
 `--thread <id>` like a Claude session. The session is not in the user's own Antigravity history,
-so no CLI command resumes it.
+so no CLI command resumes it, and one nothing has used for 30 days is removed.
 
 Antigravity invocation note: wherever a command reports an Antigravity invocation — a round note
 or the final report — give the served model (`storedJob.model`) and the refused calls

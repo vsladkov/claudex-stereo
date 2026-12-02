@@ -25,8 +25,15 @@ import { makeTempDir } from './helpers.ts';
 // companion runs on a structured answer. No process is started.
 
 const cwd = makeTempDir();
-const reader: AgyPermissionPolicy = { writes: false, cwd, allowedCommands: ['npm test'] };
-const writer: AgyPermissionPolicy = { writes: true, cwd, allowedCommands: [] };
+// Commands are read as a POSIX shell reads them unless a test says otherwise:
+// the rules for Windows shells have a test of their own.
+const reader: AgyPermissionPolicy = {
+  writes: false,
+  cwd,
+  allowedCommands: ['npm test'],
+  platform: 'linux',
+};
+const writer: AgyPermissionPolicy = { writes: true, cwd, allowedCommands: [], platform: 'linux' };
 const command = (line: string) => ({
   name: 'run_command',
   kind: 'execute',
@@ -43,8 +50,8 @@ const GENERAL =
   'this role runs only read-only git inspection as one plain command, and the commands it was granted';
 
 test('a plain command is read as the words a shell would run, or not at all', () => {
-  assert.deepEqual(splitPlainCommand('  git  log -n 5 '), ['git', 'log', '-n', '5']);
-  assert.deepEqual(splitPlainCommand(`git log --format='%h %s' "a b"c ''`), [
+  assert.deepEqual(splitPlainCommand('  git  log -n 5 ', 'linux'), ['git', 'log', '-n', '5']);
+  assert.deepEqual(splitPlainCommand(`git log --format='%h %s' "a b"c ''`, 'linux'), [
     'git',
     'log',
     '--format=%h %s',
@@ -52,7 +59,7 @@ test('a plain command is read as the words a shell would run, or not at all', ()
     '',
   ]);
   // Quotes make a glob, a brace, or a comment literal.
-  assert.deepEqual(splitPlainCommand("git show 'HEAD@{1}:a.txt' '*.ts'"), [
+  assert.deepEqual(splitPlainCommand("git show 'HEAD@{1}:a.txt' '*.ts'", 'linux'), [
     'git',
     'show',
     'HEAD@{1}:a.txt',
@@ -79,7 +86,7 @@ test('a plain command is read as the words a shell would run, or not at all', ()
     "a 'unclosed",
     'a "unclosed',
   ]) {
-    assert.equal(splitPlainCommand(refused), null, JSON.stringify(refused));
+    assert.equal(splitPlainCommand(refused, 'linux'), null, JSON.stringify(refused));
   }
 });
 
@@ -106,8 +113,8 @@ test('read-only git inspection is one plain command with only listed options', (
     'git branch -a --contains=HEAD',
     '  git status  ',
   ]) {
-    assert.equal(readOnlyGitRefusal(allowed), null, allowed);
-    assert.equal(isReadOnlyGitCommand(allowed), true, allowed);
+    assert.equal(readOnlyGitRefusal(allowed, 'linux'), null, allowed);
+    assert.equal(isReadOnlyGitCommand(allowed, 'linux'), true, allowed);
   }
   const option = (name: string, subcommand = 'diff') =>
     `the git ${subcommand} option ${name} is not one this role may use`;
@@ -155,9 +162,71 @@ test('read-only git inspection is one plain command with only listed options', (
     ['FOO=bar git status', GENERAL],
   ];
   for (const [refused, reason] of cases) {
-    assert.equal(isReadOnlyGitCommand(refused), false, JSON.stringify(refused));
-    assert.equal(readOnlyGitRefusal(refused), reason, JSON.stringify(refused));
+    assert.equal(isReadOnlyGitCommand(refused, 'linux'), false, JSON.stringify(refused));
+    assert.equal(readOnlyGitRefusal(refused, 'linux'), reason, JSON.stringify(refused));
   }
+});
+
+test('on Windows a command is plain only as cmd, PowerShell, and a POSIX shell all read it', () => {
+  assert.deepEqual(splitPlainCommand('git log "a b" -n 5 src/a.ts', 'win32'), [
+    'git',
+    'log',
+    'a b',
+    '-n',
+    '5',
+    'src/a.ts',
+  ]);
+  for (const allowed of [
+    'git status --short',
+    'git diff --stat HEAD~1 -- src/a.ts',
+    'git blame "-L1,20" README.md',
+    'git show "HEAD@{1}:README.md"',
+    'git log --oneline -- "src/*.ts" "docs/[a-c]?.md"',
+    'git log "--grep=fix #12, part 2"',
+    'git log --oneline -20 "--author=a b"',
+  ]) {
+    assert.equal(readOnlyGitRefusal(allowed, 'win32'), null, allowed);
+    // Nothing is plain on Windows that is not plain everywhere.
+    assert.equal(readOnlyGitRefusal(allowed, 'linux'), null, allowed);
+  }
+  for (const refused of [
+    // cmd does not group with single quotes: it would pass two words, the
+    // second an option.
+    "git log 'x --output=/tmp/owned'",
+    // PowerShell splits a bare word at a comma, and reads a bare @.
+    'git log x,--output=/tmp/owned',
+    'git blame -L1,20 README.md',
+    'git show HEAD@{1}',
+    'git log @args',
+    // cmd expands %NAME% and escapes with ^, inside double quotes too.
+    'git log --format=%h',
+    'git log "--format=%h %s"',
+    'git show HEAD^',
+    'git log "a^b"',
+    // cmd expands !NAME! inside quotes when delayed expansion is on: an unset
+    // name would vanish and leave the option at the start of the word.
+    'git log "!UNSET!--output=owned"',
+    'git log "a!b"',
+    'git log "(a)"',
+    // PowerShell reads typographic quotes and dashes as the plain ones, so
+    // these would close the quoted word and leave an option outside it.
+    'git log "HEAD\u201d --output=owned \u201cHEAD"',
+    'git log "HEAD\u2019 --output=owned \u2018HEAD"',
+    'git log \u2014output=owned',
+    'git log "caf\u00e9"',
+    // A backslash is an escape to a POSIX shell, on any platform.
+    'git diff -- src\\a.ts',
+    'git diff --output=x',
+  ]) {
+    assert.notEqual(readOnlyGitRefusal(refused, 'win32'), null, refused);
+  }
+  // To a POSIX shell a typographic quote inside quotes is a letter like any other.
+  assert.equal(readOnlyGitRefusal('git log "HEAD\u201d --output=owned \u201cHEAD"', 'linux'), null);
+  const policy: AgyPermissionPolicy = { ...reader, platform: 'win32' };
+  assert.equal(decideAgyPermission(command('git show HEAD^'), policy).allow, false);
+  assert.equal(decideAgyPermission(command('git show HEAD^'), reader).allow, true);
+  // A granted command is matched as written, whatever the platform.
+  assert.equal(decideAgyPermission(command('npm test'), policy).allow, true);
 });
 
 test('a read-only role runs git inspection and its exact grants, and never writes', () => {
@@ -257,6 +326,27 @@ test(
     ]) {
       assert.equal(decideAgyPermission(edit(target), policy).allow, true, target);
     }
+  },
+);
+
+test(
+  'on Windows a path with a drive-relative part, a stream, or a trailing dot or space is refused',
+  { skip: process.platform !== 'win32' },
+  () => {
+    for (const target of [
+      'D:file.txt',
+      path.join(cwd, 'file.txt:stream'),
+      path.join(cwd, 'dir.', 'file.txt'),
+      path.join(cwd, 'dir ', 'file.txt'),
+      `${cwd}\\.. \\..\\file.txt`,
+    ]) {
+      assert.deepEqual(
+        decideAgyPermission(edit(target), writer),
+        { allow: false, reason: 'a write outside the working directory' },
+        target,
+      );
+    }
+    assert.equal(decideAgyPermission(edit(`${cwd}\\sub/new\\file.txt`), writer).allow, true);
   },
 );
 

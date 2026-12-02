@@ -124,7 +124,7 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
   with no emit). `.gitattributes` normalizes line endings. The required Windows
   lane runs
   `npm run test:windows` (`scripts/test-windows.ts`) and the Codex codegen/typecheck
-  build step; formatting, lint, and version checks run on the Linux lane. CI installs a pinned
+  build step; the macOS lane runs the Antigravity test files alone (`npm run test:agy`); formatting, lint, and version checks run on the Linux lane. CI installs a pinned
   Codex CLI for the codegen prestep on both lanes — bump the pin in
   `.github/workflows/ci.yml` when upgrading Codex locally.
 - Codex write runs need `sysctl kernel.apparmor_restrict_unprivileged_userns=0`
@@ -192,10 +192,13 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
   with `removeFakeClaudeRunDirs` (`tests/fake-claude-fixture.ts`) or
   `removeFakeAgyRunDirs` (`tests/fake-agy-fixture.ts`), so a full run leaves
   no `stereo-*` directory behind.
-- The fake `agy` has not been run on Windows: `agy-runner.test.ts` and
-  `runtime-agy.test.ts` are out of the Windows lane, the transport tests in
-  `agy-acp.test.ts` skip there, and the Antigravity runtime is untested
-  there.
+- The Antigravity tests run against the fake `agy` on all three platforms:
+  `agy-runner.test.ts`, `agy-permissions.test.ts`, and the first test of
+  `agy-acp.test.ts` are in the Windows lane (`runtime-agy.test.ts` is out of
+  it like every file that starts the companion, and the signal and
+  process-group tests of `agy-acp.test.ts` skip there), and the macOS lane
+  runs all four files (`npm run test:agy`). The real CLI has only been run
+  on Linux.
 
 ## Plugin surface authoring
 
@@ -269,8 +272,26 @@ claude plugin install stereo@claudex-stereo`, then `/reload-plugins` in the
   (`write_file`, `edit_file`) and commands (`run_command`, `exit_code` from
   the tool's output) are recorded like a Claude implementer's. `--allow` is
   refused for the Antigravity implementer and `--sandbox` for every
-  Antigravity role, before any job. The CLI has no login check (setup reads
-  the quota with `agy usage`, and a failure there is the nearest signal).
+  Antigravity role, before any job. The CLI has no login check, but it
+  answers `agy models` and `agy usage` with "Please sign in to ..." and a
+  session with the protocol's "Authentication required" (`agySignedOut`
+  and `agySessionRefusedForLogin`, `runtime/agy-availability.ts`, which match
+  those exact answers and nothing looser: a proxy asking for credentials is
+  not a missing login): the launch's model-list refresh refuses a
+  signed-out CLI before any job, setup names it, and inside the list's TTL
+  the run fails at `session/new`, before any model call. A signed-out state
+  is reproduced without touching the login by hiding `~/.config`,
+  `~/.gemini`, `~/.local/share`, `~/.cache`, and `/run/user/<uid>` in a
+  `bwrap` mount namespace under an empty environment. The CLI cannot delete
+  a session, so a run removes the files of sessions unused for 30 days from
+  `agy-home`, at most once a day (`pruneAgySessions`): each under the
+  reservation a run would take, and only where every directory on the way is
+  the real one under the state directory. Which shell the CLI
+  hands a command to is unknown: `splitPlainCommand` reads a command as
+  every likely shell would, and takes the platform as an argument (on
+  Windows only double quotes group, `%`, `^`, a bare comma, and a bare `@`
+  are refused, and so is anything outside printable ASCII, since PowerShell
+  reads typographic quotes as plain ones); a backslash is refused everywhere.
 - Never `cd` before a companion invocation: the CLI resolves its workspace
   from the process cwd, so a stray `cd` runs the job against the wrong
   workspace and strands a broker there.

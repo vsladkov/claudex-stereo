@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,6 +15,7 @@ import {
   validateJsonSchema,
 } from '../shared/json-schema.ts';
 import { AcpError, openAgyAcp } from '../transport/agy-acp.ts';
+import { AGY_NOT_SIGNED_IN, agySessionRefusedForLogin } from './agy-availability.ts';
 import type { AcpParams, AgyAcpConnection } from '../transport/agy-acp.ts';
 import { COMPANION_STATE_DIR } from '../workspace/state.ts';
 import { resolveCodexHome } from '../workspace/thread-lock-io.ts';
@@ -57,6 +59,117 @@ const AGY_STATE_DIR = 'agy-home';
 
 export function resolveAgyStateDir(codexHome = resolveCodexHome()): string {
   return path.join(codexHome, COMPANION_STATE_DIR, AGY_STATE_DIR);
+}
+
+// A role session costs about 600 KB there and the CLI has no way to delete
+// one, so a run removes the sessions nothing has used for a while, at most
+// once a day. These are the files agy 1.5.22 keeps per session (its
+// conversation database, its working notes, its annotation); with them gone
+// the CLI no longer lists the session and a resume fails with its own error.
+// A layout this does not recognize is left alone.
+const SESSION_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const PRUNE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const PRUNE_MARKER = '.stereo-pruned';
+const SESSION_DATABASE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.db$/;
+
+export interface PruneAgySessionsOptions {
+  now?: number;
+  maxAgeMs?: number;
+  intervalMs?: number;
+}
+
+// The ids of the sessions removed. Best effort: nothing here fails a run.
+// Only files physically inside the state directory are touched (a linked
+// directory on the way stops the whole pass), and each session is removed
+// under the reservation a run would take to drive it, so one that is being
+// resumed at this moment is either held, and skipped, or kept out until its
+// files are gone.
+export function pruneAgySessions(
+  stateDir: string,
+  options: PruneAgySessionsOptions = {},
+): string[] {
+  const now = options.now ?? Date.now();
+  const maxAgeMs = options.maxAgeMs ?? SESSION_RETENTION_MS;
+  const modifiedAt = (file: string): number => {
+    try {
+      return fs.statSync(file).mtimeMs;
+    } catch {
+      return 0;
+    }
+  };
+  const removed: string[] = [];
+  try {
+    const root = fs.realpathSync.native(stateDir);
+    const marker = path.join(root, PRUNE_MARKER);
+    // The marker is never written through: a link put in its place would
+    // name a file elsewhere. A new file is made beside it and renamed over
+    // whatever is there.
+    const stamped = fs.lstatSync(marker, { throwIfNoEntry: false });
+    if (stamped?.isFile() && now - stamped.mtimeMs < (options.intervalMs ?? PRUNE_INTERVAL_MS)) {
+      return removed;
+    }
+    const fresh = `${marker}.${randomUUID()}`;
+    try {
+      fs.writeFileSync(fresh, '', { flag: 'wx' });
+      fs.utimesSync(fresh, now / 1000, now / 1000);
+      fs.renameSync(fresh, marker);
+    } catch (error) {
+      fs.rmSync(fresh, { force: true });
+      throw error;
+    }
+    // Each directory is the real one at its place under the root, or absent.
+    const inPlace = (...parts: string[]): string | null => {
+      const directory = path.join(root, ...parts);
+      try {
+        return fs.realpathSync.native(directory) === directory ? directory : null;
+      } catch {
+        return fs.lstatSync(directory, { throwIfNoEntry: false }) ? null : directory;
+      }
+    };
+    const conversations = inPlace('antigravity-cli', 'conversations');
+    const annotations = inPlace('antigravity-cli', 'annotations');
+    const brain = inPlace('antigravity-cli', 'brain');
+    if (!conversations || !annotations || !brain) {
+      return removed;
+    }
+    const lastUsed = (database: string): number =>
+      // The write-ahead log is what a session in use touches last.
+      Math.max(modifiedAt(database), modifiedAt(`${database}-wal`));
+    for (const name of fs.readdirSync(conversations)) {
+      const id = SESSION_DATABASE.exec(name)?.[1];
+      const database = path.join(conversations, name);
+      if (!id || now - lastUsed(database) < maxAgeMs) {
+        continue;
+      }
+      let reservation: ThreadReservation;
+      try {
+        reservation = acquireThreadReservation(id, { jobId: null });
+      } catch {
+        // A run holds it: in use, whatever its age.
+        continue;
+      }
+      try {
+        // Looked at again under the lock: a run may have used it meanwhile.
+        if (now - lastUsed(database) >= maxAgeMs) {
+          for (const file of [
+            database,
+            `${database}-wal`,
+            `${database}-shm`,
+            path.join(annotations, `${id}.pbtxt`),
+          ]) {
+            fs.rmSync(file, { force: true });
+          }
+          fs.rmSync(path.join(brain, id), { recursive: true, force: true });
+          removed.push(id);
+        }
+      } finally {
+        releaseThreadReservation(reservation);
+      }
+    }
+  } catch {
+    // An unreadable or unfamiliar directory: leave it as it is.
+  }
+  return removed;
 }
 
 // How often a run tells the model that a refused call stays refused, asks
@@ -128,7 +241,10 @@ export interface AgyTurnResult extends CompanionTurn {
 
 // The role's tool rules, in place of the ones its definition writes for
 // Claude Code's tools: what this runtime's tools are and what the run refuses.
-export function agyToolRules(role: ClaudeRole | null): string {
+export function agyToolRules(
+  role: ClaudeRole | null,
+  platform: NodeJS.Platform = process.platform,
+): string {
   if (roleWrites(role)) {
     return [
       '- Implement only the supplied plan and fix list. Do not expand scope.',
@@ -136,10 +252,16 @@ export function agyToolRules(role: ClaudeRole | null): string {
       '- Your shell has no network in this run, so package installs and downloads cannot work: list a step that needs them under `Deviations` instead of trying. MCP tools and URL fetches are refused too.',
     ].join('\n');
   }
+  // What quoting every shell the CLI may use on this platform reads alike
+  // (splitPlainCommand, agy-permissions.ts).
+  const quoting =
+    platform === 'win32'
+      ? 'forward slashes in paths, double quotes (never single ones) around any word that holds a space, a comma, `@`, `*`, `?`, `[`, `{`, or `#`, and no `%`, `^`, `!`, or parenthesis anywhere'
+      : 'quotes around any word that holds `*`, `?`, `[`, `{`, `#`, or `!`';
   return [
     '- Work read-only. File writes, MCP tools, and URL fetches are refused in this run.',
     '- Read and search the repository with your own file tools: read files, search their text, find files by name, and list directories.',
-    "- Your shell runs only read-only git inspection (`git status`, `git diff`, `git log`, `git show`, `git blame`, `git ls-files`, `git rev-parse`, `git merge-base`, `git describe`, and `git branch` to list) and the commands the brief's `granted_commands` block lists, exactly as written. A git command is one plain command with its ordinary inspection options: no pipe, redirect, `;`, `&&`, `$`, or backslash, no option that writes a file or runs a program (`--output`, `--ext-diff`, `--textconv`), and quotes around any word that holds `*`, `?`, `[`, `{`, `#`, or `!`. Any other command is refused, and a refusal ends your turn: use your file tools instead of `ls`, `cat`, `grep`, or `find`.",
+    `- Your shell runs only read-only git inspection (\`git status\`, \`git diff\`, \`git log\`, \`git show\`, \`git blame\`, \`git ls-files\`, \`git rev-parse\`, \`git merge-base\`, \`git describe\`, and \`git branch\` to list) and the commands the brief's \`granted_commands\` block lists, exactly as written. A git command is one plain command with its ordinary inspection options: no pipe, redirect, \`;\`, \`&&\`, \`$\`, or backslash, no option that writes a file or runs a program (\`--output\`, \`--ext-diff\`, \`--textconv\`), and ${quoting}. Any other command is refused, and a refusal ends your turn: use your file tools instead of \`ls\`, \`cat\`, \`grep\`, or \`find\`.`,
     ...(role === 'implementation-reviewer'
       ? [
           '- Never edit files, commit, or push.',
@@ -243,6 +365,7 @@ export async function runAgyTurn(cwd: string, options: AgyTurnOptions): Promise<
       : agyToolRules(null);
     stateDir = resolveAgyStateDir();
     fs.mkdirSync(stateDir, { recursive: true });
+    pruneAgySessions(stateDir);
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), AGY_TEMP_DIR_PREFIX));
     liveTempDirs.add(tempDir);
   } catch (error) {
@@ -636,7 +759,10 @@ export async function runAgyTurn(cwd: string, options: AgyTurnOptions): Promise<
     const reason = timedOut
       ? `produced no output for ${inactivityTimeoutMs} ms and was stopped`
       : error instanceof AcpError
-        ? error.message.replace(/^Antigravity /, '')
+        ? agySessionRefusedForLogin(error)
+          ? // The server refuses a session without a login, before any model call.
+            AGY_NOT_SIGNED_IN.replace(/^Antigravity /, '')
+          : error.message.replace(/^Antigravity /, '')
         : `run failed: ${errorMessage(error)}`;
     result = failure(
       [reason, stderr ? `stderr: ${stderr.slice(-1500)}` : ''].filter(Boolean).join('; '),

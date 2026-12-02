@@ -16,8 +16,9 @@ Happy path:
 4. Configure optional third-party provider keys only when the report lists unconfigured aliases
    or missing provider environment variables. An `- agy:` line appears only where Google's
    Antigravity CLI is installed, with the account's quota on the `- agy usage:` line below it;
-   `agy:` selections are optional and never part of readiness. When the quota cannot be read,
-   follow the next step the report gives (usually: run `agy` once and sign in).
+   `agy:` selections are optional and never part of readiness. When the report says Antigravity
+   is not signed in, the next step is to run `agy` once and sign in; a quota that cannot be read
+   for another reason is reported with that reason.
 5. Optionally run `/stereo:setup --enable-review-gate` when `- review gate:` is disabled.
 6. Optionally run `/stereo:config` to set workspace role defaults when `- role defaults:` says
    none are configured.

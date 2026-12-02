@@ -92,10 +92,29 @@ export interface RefreshAgyCatalogOptions extends AgyProbeOptions {
   force?: boolean;
 }
 
+// What the CLI answers when it is not signed in: `agy models` and
+// `agy usage` end with "Error: Please sign in to ...", and the protocol
+// server refuses a session with the protocol's "Authentication required"
+// (code -32000). The CLI has no command that reports its login, so these
+// exact answers are the signals; anything else (a network failure, a proxy
+// that wants credentials, a timeout) says nothing about it.
+export function agySignedOut(detail: string | null | undefined): boolean {
+  return /^(?:error: )?please sign in to /i.test((detail ?? '').trim());
+}
+
+export function agySessionRefusedForLogin(error: {
+  code?: number | null;
+  message?: string;
+}): boolean {
+  return error.code === -32000 && error.message === 'Authentication required';
+}
+
+export const AGY_NOT_SIGNED_IN = 'Antigravity is not signed in: run `agy` once and sign in.';
+
 // The model list a launch resolves against: `agy models`, cached for the
 // catalog TTL. A fetch that fails, or lists nothing, keeps the loaded list
-// and records why. The CLI has no command that reports its login, and the
-// list is served without one, so this says nothing about authentication.
+// and records why; the list needs the account, so a fetch that fails for
+// want of a login says so (agySignedOut).
 export function refreshAgyCatalog(cwd: string, options: RefreshAgyCatalogOptions = {}): AgyCatalog {
   const loaded = loadAgyCatalog();
   if (!options.force && isCodexCatalogFresh(loaded, CODEX_CATALOG_TTL_MS)) {
@@ -140,14 +159,16 @@ export interface AgyUsageLine {
 export interface AgyUsage {
   /** False when `agy usage` did not answer: the account's quota is then unknown. */
   available: boolean;
+  /** True when the CLI answered that it is not signed in. */
+  signedOut: boolean;
   lines: AgyUsageLine[];
   detail: string;
 }
 
 // The account's quota as `agy usage` prints it: one tab-separated line per
-// limit. The CLI has no command that reports its login, and this one needs
-// the account, so a failure here is the nearest thing setup has to a login
-// check: it says the quota is unknown and why, never that the login is bad.
+// limit. It needs the account, so a failure whose reason is the CLI's
+// sign-in message means the login is missing (agySignedOut); any other
+// failure only means the quota is unknown.
 export function getAgyUsage(cwd: string, options: AgyProbeOptions = {}): AgyUsage {
   const run = options.runCommandImpl ?? runCommand;
   const result = run(getAgyAvailability(cwd, options).binary, ['usage'], {
@@ -175,10 +196,13 @@ export function getAgyUsage(cwd: string, options: AgyProbeOptions = {}): AgyUsag
         ? result.error.message
         : result.stderr.trim().split(/\r?\n/).at(-1) ||
           (result.status === 0 ? 'it listed no limit' : `exit ${result.status}`);
-    return { available: false, lines: [], detail: `usage unavailable (${reason})` };
+    return agySignedOut(reason)
+      ? { available: false, signedOut: true, lines: [], detail: 'not signed in' }
+      : { available: false, signedOut: false, lines: [], detail: `usage unavailable (${reason})` };
   }
   return {
     available: true,
+    signedOut: false,
     lines,
     detail: lines
       .map(

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import process from 'node:process';
 
 import { canonicalPath, isWithin } from '../shared/fs.ts';
 import { optionalString, recordLike } from '../shared/json.ts';
@@ -20,6 +21,8 @@ export interface AgyPermissionPolicy {
   allowedCommands: readonly string[];
   /** The temp directory the implementer may also write in (the system's by default). */
   tempDir?: string;
+  /** Whose shells read a command (this host's by default). */
+  platform?: NodeJS.Platform;
 }
 
 export interface AgyToolCall {
@@ -58,13 +61,30 @@ export function describeAgyToolCall(call: AgyToolCall): string {
 // (a tab or a line break included), and a word outside quotes holds only
 // characters no shell expands (no glob, brace, or comment). Quotes group
 // characters literally. The result is the argument list, or null.
+//
+// Which shell the CLI hands a command to is not known, so the reading is the
+// one every likely shell shares. On Windows that is cmd, PowerShell, or a
+// POSIX shell: only double quotes group in all three, `%` and `^` are cmd's
+// expansion and escape, and PowerShell splits a bare word at a comma and
+// reads a bare `@`, so none of those is plain there. Quotes do not stop
+// cmd's `%NAME%` and `!NAME!` expansions, and PowerShell reads typographic
+// quotes and dashes as the plain ones, so on Windows a quoted word holds only
+// the listed characters too.
 const SHELL_CONTROL = /[;&|<>`$\\]/;
 const BARE_CHARACTER = /[A-Za-z0-9_./:@^~=,+%-]/;
+const WINDOWS_NEVER_PLAIN = /['%^!]/;
+const WINDOWS_BARE_CHARACTER = /[A-Za-z0-9_./:~=+-]/;
+const WINDOWS_QUOTED_CHARACTER = /[A-Za-z0-9_./:~=+\-, @{}*?[\]#]/;
 
-export function splitPlainCommand(command: string): string[] | null {
-  if (SHELL_CONTROL.test(command)) {
+export function splitPlainCommand(
+  command: string,
+  platform: NodeJS.Platform = process.platform,
+): string[] | null {
+  const windows = platform === 'win32';
+  if (SHELL_CONTROL.test(command) || (windows && WINDOWS_NEVER_PLAIN.test(command))) {
     return null;
   }
+  const bare = windows ? WINDOWS_BARE_CHARACTER : BARE_CHARACTER;
   const words: string[] = [];
   let word: string | null = null;
   let quote: string | null = null;
@@ -76,6 +96,8 @@ export function splitPlainCommand(command: string): string[] | null {
     if (quote) {
       if (character === quote) {
         quote = null;
+      } else if (windows && !WINDOWS_QUOTED_CHARACTER.test(character)) {
+        return null;
       } else {
         word += character;
       }
@@ -87,7 +109,7 @@ export function splitPlainCommand(command: string): string[] | null {
         words.push(word);
         word = null;
       }
-    } else if (BARE_CHARACTER.test(character)) {
+    } else if (bare.test(character)) {
       word = (word ?? '') + character;
     } else {
       return null;
@@ -204,11 +226,14 @@ function isFlagCluster(option: string, rule: GitRule): boolean {
 }
 
 // Why a command is not read-only git inspection, or null when it is.
-export function readOnlyGitRefusal(command: string): string | null {
+export function readOnlyGitRefusal(
+  command: string,
+  platform: NodeJS.Platform = process.platform,
+): string | null {
   const general =
     'this role runs only read-only git inspection as one plain command, and the commands it was granted';
   // White space around the whole command changes nothing a shell runs.
-  const words = splitPlainCommand(command.trim());
+  const words = splitPlainCommand(command.trim(), platform);
   if (!words || words[0] !== 'git' || words.length < 2) {
     return general;
   }
@@ -248,8 +273,11 @@ export function readOnlyGitRefusal(command: string): string | null {
   return null;
 }
 
-export function isReadOnlyGitCommand(command: string): boolean {
-  return readOnlyGitRefusal(command) === null;
+export function isReadOnlyGitCommand(
+  command: string,
+  platform: NodeJS.Platform = process.platform,
+): boolean {
+  return readOnlyGitRefusal(command, platform) === null;
 }
 
 // Where a write would land, read as the filesystem reads the path: one part
@@ -265,6 +293,15 @@ function canonicalWriteTarget(cwd: string, target: string): string | null {
     .slice(root.length)
     .split(path.sep === '\\' ? /[\\/]+/ : /\/+/)
     .filter((part) => part !== '' && part !== '.');
+  // Windows reads more into a name than its letters: a colon names another
+  // drive's current directory or a stream of a file, and a trailing dot or
+  // space is dropped (so `.. ` is `..`). None of those can be placed.
+  if (
+    process.platform === 'win32' &&
+    parts.some((part) => part !== '..' && (part.includes(':') || /[. ]$/.test(part)))
+  ) {
+    return null;
+  }
   let current: string;
   try {
     current = fs.realpathSync.native(root);
@@ -318,7 +355,7 @@ export function decideAgyPermission(
     if (policy.allowedCommands.includes(command.trim())) {
       return allow;
     }
-    const refusal = readOnlyGitRefusal(command);
+    const refusal = readOnlyGitRefusal(command, policy.platform);
     return refusal === null ? allow : refuse(refusal);
   }
   if (call.kind === 'edit') {

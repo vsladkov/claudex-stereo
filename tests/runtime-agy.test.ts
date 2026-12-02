@@ -6,6 +6,7 @@ import test from 'node:test';
 import {
   FAKE_AGY_VERSION,
   agyFixture,
+  installFakeAgy,
   readFakeAgyState,
   removeFakeAgyRunDirs,
 } from './fake-agy-fixture.ts';
@@ -414,17 +415,20 @@ test('config stores agy defaults for any role, and setup lists the runtime and i
   assert.ok(
     report.rendered.includes(`\n- agy: ${FAKE_AGY_VERSION} (Antigravity)\n- agy usage: ${usage}\n`),
   );
-  // A quota the CLI will not report is the nearest thing to a login check:
-  // setup says why and what to do, and stays ready or not as before.
-  const signedOut = fixture('usage-fail');
-  const noQuota = JSON.parse(companion(['setup', '--json'], signedOut.repo, signedOut.env).stdout);
+  // A quota the CLI will not report is said as it is, with the reason, and
+  // setup stays ready or not as before. A proxy that wants credentials is not
+  // a missing Antigravity login.
+  const unreachable = fixture('usage-fail');
+  const noQuota = JSON.parse(
+    companion(['setup', '--json'], unreachable.repo, unreachable.env).stdout,
+  );
   assert.deepEqual(noQuota.agy.usage, {
     available: false,
-    detail: 'usage unavailable (error: authentication required)',
+    detail: 'usage unavailable (error: HTTP 407 Proxy Authentication Required)',
   });
   assert.ok(
     noQuota.nextSteps.includes(
-      "Antigravity's quota could not be read: usage unavailable (error: authentication required). If the CLI is not signed in, run `agy` once and sign in: agy: roles fail until it is.",
+      "Antigravity's quota could not be read: usage unavailable (error: HTTP 407 Proxy Authentication Required).",
     ),
   );
   assert.equal(noQuota.ready, report.ready);
@@ -460,6 +464,41 @@ test('config stores agy defaults for any role, and setup lists the runtime and i
   const badEffort = companion(['config', '--plan-reviewer-effort', 'ultra', '--json'], repo, env);
   assert.equal(badEffort.status, 1);
   assert.match(errorOf(badEffort), /for an Antigravity-routed role/);
+});
+
+test('a CLI that is not signed in is named by setup, refused at launch, and fails a run at once', () => {
+  const signedOut = fixture('signed-out');
+  const setup = JSON.parse(companion(['setup', '--json'], signedOut.repo, signedOut.env).stdout);
+  const steps = setup.nextSteps.filter((step: string) => /Antigravity|agy/.test(step));
+  assert.deepEqual(setup.agy.usage, { available: false, detail: 'not signed in' });
+  assert.ok(setup.rendered.includes('\n- agy usage: not signed in\n'));
+  // Said once, as the login, not as a quota or a model-list problem.
+  assert.deepEqual(steps, [
+    'Antigravity is not signed in: run `agy` once and sign in. agy: roles are refused until then.',
+  ]);
+
+  // The launch asks for the model list, which needs the account: refused
+  // before any job record, and before the server is started.
+  const refused = companion(['task', '--json', ...PLANNER, 'x'], signedOut.repo, signedOut.env);
+  assert.equal(refused.status, 1);
+  assert.equal(
+    errorOf(refused),
+    'Antigravity is not signed in: run `agy` once and sign in. Claude and Codex roles are unaffected.',
+  );
+  assert.deepEqual(readCompanionState(signedOut.repo, signedOut.env)?.jobs ?? [], []);
+  assert.deepEqual(readFakeAgyState(signedOut.binDir).runs, []);
+
+  // While the fetched list is still current nothing is asked at launch: the
+  // run then fails when the server refuses the session, before any prompt.
+  const later = fixture();
+  assert.equal(companion(['setup', '--json'], later.repo, later.env).status, 0);
+  installFakeAgy(later.binDir, 'signed-out');
+  const failed = companion(['task', '--json', ...PLANNER, 'x'], later.repo, later.env);
+  assert.equal(failed.status, 1);
+  const [job] = requireCompanionState(later.repo, later.env).jobs;
+  assert.equal(job?.status, 'failed');
+  assert.equal(job?.errorMessage, 'Antigravity is not signed in: run `agy` once and sign in.');
+  assert.deepEqual(readFakeAgyState(later.binDir).runs.at(-1)?.prompts, []);
 });
 
 test('without the agy CLI the runtime is refused with the reason and setup stays silent about it', () => {
