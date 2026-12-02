@@ -2406,8 +2406,9 @@
                   <th scope="row">Implementer</th>
                   <td class="tc" data-l="Claude">
                     <span
-                      >Edits confined to the working tree; shell limited to build and test
-                      runners</span
+                      >File edits confined to the working tree; shell limited to build and test
+                      runners, whose own writes are confined only with the optional Bash
+                      sandbox</span
                     >
                   </td>
                   <td class="tx" data-l="Codex">
@@ -2452,7 +2453,11 @@
             </table>
           </div>
           <p class="tcap">
-            What each implementer may touch is spelled out in the README&rsquo;s
+            A limit on file edits is not shell containment: a build or test command runs whatever
+            the repository tells it to. Claude&rsquo;s Bash sandbox confines those writes too, but
+            it is off by default and unavailable on Windows; turn it on with
+            <code>/stereo:config --claude-sandbox on</code>. What each implementer may touch is
+            spelled out in the README&rsquo;s
             <a
               href="https://github.com/vsladkov/claudex-stereo#stereoimplement"
               target="_blank"
@@ -2851,8 +2856,11 @@
 
               <p class="tcap">
                 Resolved against your account&rsquo;s live Codex catalog (shown as of 2026-11-17),
-                so a new OpenAI model needs no plugin release. Probe a third-party provider with a
-                small <code>--plan-reviewer codex:&lt;alias&gt;</code> round before trusting it with
+                so a new OpenAI model needs no plugin release. The catalog is the one your Codex CLI
+                lists: GPT-6.2 Astra and Sol need CLI 0.169.0 or newer and GPT-6.1 Sol 0.159.1, and
+                on an older CLI a family resolves to the newest version it does list. Probe a
+                third-party provider with a small
+                <code>--plan-reviewer codex:&lt;alias&gt;</code> round before trusting it with
                 implementation; see
                 <a
                   href="https://github.com/vsladkov/claudex-stereo#other-model-providers"
@@ -3071,9 +3079,10 @@
               </svg>
               <h4>Contained implementers</h4>
               <p>
-                A Claude or Gemini implementer edits only inside the working tree, and each command
-                it runs is recorded with its exit code. A Codex implementer runs in Codex&rsquo;s
-                own sandbox.
+                A Claude or Gemini implementer&rsquo;s file edits stay inside the working tree, and
+                each command it runs is recorded with its exit code. A Codex implementer runs in
+                Codex&rsquo;s own sandbox, and <code>--claude-sandbox on</code> confines a Claude
+                implementer&rsquo;s shell as well.
               </p>
             </li>
             <li class="card tc">
@@ -3117,8 +3126,9 @@
               </svg>
               <h4>Bounded, visible loops</h4>
               <p>
-                Plan review stops at six rounds and the fix loop at four unless you change the caps,
-                and every round reports its model, verdict, and usage.
+                Plan review stops at six rounds and the fix loop at four, or two and two in
+                <code>/stereo:quick</code>, unless you change the caps. Every round reports its
+                model, verdict, and usage.
               </p>
             </li>
           </ul>
@@ -3527,8 +3537,8 @@
                           >Codex CLI</a
                         >
                         0.156.1 or newer</b
-                      >, signed in, or a configured custom provider. OpenAI-backed runs count
-                      against your Codex usage.</span
+                      >, signed in, or a configured custom provider; the GPT-6.2 models need
+                      0.169.0. OpenAI-backed runs count against your Codex usage.</span
                     >
                   </li>
                 </ul>
@@ -3789,24 +3799,40 @@
       const navLinks = [...document.querySelectorAll('#nav-links a')];
       if ('IntersectionObserver' in window && navLinks.length > 0) {
         const byId = new Map(navLinks.map((link) => [link.getAttribute('href').slice(1), link]));
-        const seen = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (entry.isIntersecting) {
-                navLinks.forEach((link) => {
-                  link.classList.remove('on');
-                  link.removeAttribute('aria-current');
-                });
-                const link = byId.get(entry.target.id);
-                link.classList.add('on');
-                link.setAttribute('aria-current', 'location');
-                link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-              }
+        const mark = (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              navLinks.forEach((link) => {
+                link.classList.remove('on');
+                link.removeAttribute('aria-current');
+              });
+              const link = byId.get(entry.target.id);
+              link.classList.add('on');
+              link.setAttribute('aria-current', 'location');
+              link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
             }
-          },
-          { rootMargin: '-45% 0px -50% 0px' },
-        );
-        byId.forEach((_, id) => seen.observe(document.getElementById(id)));
+          }
+        };
+        // The section under a thin band just above the middle of the viewport. The band is
+        // set in pixels from the viewport's height, since a percentage margin may be taken
+        // from its width, and set again when the viewport changes.
+        let seen = null;
+        const watch = () => {
+          if (seen) {
+            seen.disconnect();
+          }
+          const height = window.innerHeight;
+          const top = Math.round(height * 0.45);
+          const bottom = Math.max(0, height - top - Math.max(2, Math.round(height * 0.05)));
+          seen = new IntersectionObserver(mark, { rootMargin: `-${top}px 0px -${bottom}px 0px` });
+          byId.forEach((_, id) => seen.observe(document.getElementById(id)));
+        };
+        watch();
+        let resized = 0;
+        window.addEventListener('resize', () => {
+          clearTimeout(resized);
+          resized = setTimeout(watch, 150);
+        });
       }
 
       // The latest release, from GitHub; the plain link stays when it cannot be read.
