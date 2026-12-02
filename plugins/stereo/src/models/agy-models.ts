@@ -306,10 +306,11 @@ export function assertAgyEffortListed(
 }
 
 // The default effort for an Antigravity model: none for a model that lists
-// no tier (the CLI refuses an effort on it) or that the list does not hold;
-// else its version row when the table has one, else the fallback tier, or the
-// model's highest tier below it. No default ever reaches a tier above the
-// fallback.
+// no tier (the CLI refuses an effort on it) or that the list does not hold.
+// Otherwise the tier its version row prefers, or the fallback tier without a
+// row, stepped down to the highest tier the account's list holds at or below
+// it: a default is never a tier the model does not list, nor one above the
+// tier it prefers.
 export function defaultAgyEffort(model: string, catalog: AgyCatalog): CatalogEffort | null {
   const entry = findCatalogModel(catalog, model);
   if (!entry || entry.efforts.length === 0) {
@@ -317,15 +318,9 @@ export function defaultAgyEffort(model: string, catalog: AgyCatalog): CatalogEff
   }
   const row =
     entry.family && entry.version ? findModelVersion('agy', entry.family, entry.version) : null;
-  if (row) {
-    return row.effort;
-  }
-  if (entry.efforts.includes(FALLBACK_EFFORT)) {
-    return FALLBACK_EFFORT;
-  }
+  const preferred = row?.effort ?? FALLBACK_EFFORT;
   return (
-    entry.efforts.filter((effort) => effortRank(effort) < effortRank(FALLBACK_EFFORT)).at(-1) ??
-    null
+    entry.efforts.filter((effort) => effortRank(effort) <= effortRank(preferred)).at(-1) ?? null
   );
 }
 

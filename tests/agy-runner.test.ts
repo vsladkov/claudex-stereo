@@ -5,6 +5,7 @@ import process from 'node:process';
 import test from 'node:test';
 
 import { loadAgyCatalog } from '../plugins/stereo/src/models/agy-models.ts';
+import { describeWorkingTree } from '../plugins/stereo/src/platform/git.ts';
 import {
   AGY_MIN_VERSION,
   getAgyAvailability,
@@ -332,6 +333,22 @@ test('a run starts without its working-tree file only outside a repository; a gi
   // A caller that supplies the evidence itself is not stopped by it.
   const supplied = await turn(broken, { workingTree: false });
   assert.equal(supplied.status, 0, supplied.error?.message);
+});
+
+test('a working tree too large to describe in full keeps its summary and says the diffs were left out', () => {
+  const { repo } = agyFixture();
+  fs.writeFileSync(path.join(repo, 'README.md'), 'a changed line\n');
+  const full = describeWorkingTree(repo) ?? '';
+  assert.match(full, /## Unstaged Diff\n\n[\s\S]*\+a changed line/);
+  assert.doesNotMatch(full, /Diffs Omitted/);
+  const capped = describeWorkingTree(repo, { maxDiffBytes: 10 }) ?? '';
+  assert.doesNotMatch(capped, /\+a changed line/);
+  assert.match(capped, /## Changed Files\n\nREADME\.md\n/);
+  assert.match(
+    capped,
+    /## Diffs Omitted\n\nThe staged and unstaged diffs are over 10 bytes and were left out/,
+  );
+  assert.match(capped, /## Recent Commits\n/);
 });
 
 test('every way a run fails is a failed turn that says why', async () => {

@@ -673,11 +673,19 @@ function buildAdversarialCollectionGuidance(options: { includeDiff?: boolean } =
   return 'The repository context below is a lightweight summary. Inspect the target diff yourself with read-only git commands before finalizing findings.';
 }
 
+// The most diff text a working-tree description carries. Past it the
+// description keeps the status, the per-file statistics, and the changed
+// files, and says the diffs were left out.
+const WORKING_TREE_DIFF_MAX_BYTES = 8 * 1024 * 1024;
+
 // A working tree's uncommitted state as text (its status, the staged and
 // unstaged diffs, and the untracked files), for a role that cannot run git.
 // Null only outside a repository, where there is no such state. Any failure
 // inside one throws: a role handed nothing would judge changes it never saw.
-export function describeWorkingTree(cwd: string): string | null {
+export function describeWorkingTree(
+  cwd: string,
+  options: { maxDiffBytes?: number } = {},
+): string | null {
   const probe = git(cwd, ['rev-parse', '--show-toplevel'], { timeout: PROBE_TIMEOUT_MS });
   if (probe.error) {
     throw probe.error;
@@ -689,10 +697,30 @@ export function describeWorkingTree(cwd: string): string | null {
     throw new Error(formatCommandFailure(probe));
   }
   const repoRoot = probe.stdout.trim();
-  const { content } = collectWorkingTreeContext(repoRoot, getWorkingTreeState(repoRoot), {
-    includeDiff: true,
+  const maxDiffBytes = options.maxDiffBytes ?? WORKING_TREE_DIFF_MAX_BYTES;
+  const diffFlags = ['--binary', '--no-ext-diff', '--submodule=diff'];
+  const includeDiff =
+    measureCombinedGitOutputBytes(
+      repoRoot,
+      [
+        ['diff', '--cached', ...diffFlags],
+        ['diff', ...diffFlags],
+      ],
+      maxDiffBytes,
+    ) <= maxDiffBytes;
+  const details = collectWorkingTreeContext(repoRoot, getWorkingTreeState(repoRoot), {
+    includeDiff,
     maxUntrackedTotalBytes: DEFAULT_INLINE_DIFF_MAX_BYTES,
   });
+  const content = includeDiff
+    ? details.content
+    : [
+        details.content,
+        formatSection(
+          'Diffs Omitted',
+          `The staged and unstaged diffs are over ${maxDiffBytes} bytes and were left out: read the changed files listed above directly, and say that you judged them without their diffs.`,
+        ),
+      ].join('\n');
   // What `git log` would have told the role. A repository with no commit yet
   // has no history, which is not a failure.
   const log = git(repoRoot, ['log', '-n', '20', '--date=short', '--format=%h %ad %s'], {

@@ -155,7 +155,23 @@ test('efforts follow the Antigravity ladder and what the model lists', () => {
     new Error('gemini-pro-orchestrator takes no effort; drop the effort high.'),
   );
   // The fallback tier when the model lists it, else its highest tier below.
-  assert.equal(defaultAgyEffort('gemini-4-hydrogen', catalog), 'xhigh');
+  // Gemini 4 Hydrogen has a version row: its top tier costs far more than it adds.
+  assert.equal(defaultAgyEffort('gemini-4-hydrogen', catalog), 'high');
+  // A version without a row takes the fallback tier when it lists it.
+  const unlisted = catalogFixture(
+    parseAgyModelList('gemini-9-xenon-high\tX (High)\ngemini-9-xenon-xhigh\tX (XHigh)\n'),
+  );
+  assert.equal(defaultAgyEffort('gemini-9-xenon', unlisted), 'xhigh');
+  // A row's tier the account does not list steps down to one it does, and a
+  // model that lists only tiers above the preferred one takes no default.
+  const narrow = catalogFixture(
+    parseAgyModelList(
+      'gemini-4-hydrogen-low\tH (Low)\ngemini-4-hydrogen-medium\tH (Medium)\ngemini-4-neon-xhigh\tN (XHigh)\n',
+    ),
+  );
+  assert.equal(defaultAgyEffort('gemini-4-hydrogen', narrow), 'medium');
+  assert.equal(defaultAgyEffort('gemini-4-neon', narrow), null);
+  assertAgyEffortListed('gemini-4-hydrogen', defaultAgyEffort('gemini-4-hydrogen', narrow), narrow);
   assert.equal(defaultAgyEffort('gemini-3.8-flash', catalog), 'high');
   assert.equal(defaultAgyEffort('gemini-pro-orchestrator', catalog), null);
   // A listed model with no tier takes no default whatever its name: the
@@ -233,7 +249,7 @@ test('describeModels lists the Antigravity families only when a model list is gi
     },
     hydrogen: {
       latest: '4',
-      versions: { '4': { id: 'gemini-4-hydrogen', effort: 'xhigh' } },
+      versions: { '4': { id: 'gemini-4-hydrogen', effort: 'high' } },
     },
   });
 });

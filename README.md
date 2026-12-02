@@ -1155,7 +1155,9 @@ The families and versions are the ones `agy models` lists for your account, whic
 launch and cached at `$CODEX_HOME/companion-state/agy-models.json`. A family alone is its newest
 listed version, `agy:hydrogen-4` pins one, and a selection the list does not hold is refused
 before any job. Efforts are `low` to `max`, limited to the tiers the model lists; with no effort
-the role runs at `xhigh`, or the model's highest tier below it.
+Gemini 4 Hydrogen and Gemini 4 Neon run at `high`, which is also Google's default for them: their
+top tier costs more than twice the output tokens for two or three benchmark points. Any other
+model runs at `xhigh`, or its highest tier below that.
 
 Antigravity runs every role. The implementer and a tournament contestant edit with the CLI's file
 tools, which write only inside the working directory and the temp directory, and build and test

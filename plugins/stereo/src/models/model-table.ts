@@ -1,4 +1,4 @@
-// One table of model versions for both runtimes: the versions this plugin
+// One table of model versions for every runtime: the versions this plugin
 // knows and the default effort each takes. Claude rows are the only source of
 // Claude versions (Claude Code has no command that lists its models), so an
 // alias such as `claude:opus` means the newest opus row here and a pin must
@@ -30,10 +30,13 @@ const WITHOUT_XHIGH: readonly CatalogEffort[] = ['low', 'medium', 'high', 'max']
 // family is one row too. The Claude rows are the models Claude Code offers.
 // Haiku 4.5 takes no effort at all (the model rejects the parameter). A Codex
 // row pins that catalog version's default effort; a version without one takes
-// FALLBACK_EFFORT. The efforts follow the published per-effort benchmark
-// curves: `high` where a higher tier scores no better (Opus 5.5, Fable 5.2,
-// GPT-6 Astra), `max` for the small models that keep gaining at little cost
-// (Haiku 5.5, GPT-6.1 Terra, GPT-6 Luna), `xhigh` otherwise.
+// FALLBACK_EFFORT, and so does an Antigravity version (its versions come from
+// the account's model list, like Codex's). The efforts follow the published
+// per-effort benchmark curves: `high` where a higher tier scores no better
+// (Opus 5.5, Fable 5.2, GPT-6 Astra) or buys two or three index points for
+// more than twice the output tokens (Gemini 4 Hydrogen and Neon, whose own
+// default is `high` too), `max` for the small models that keep gaining at
+// little cost (Haiku 5.5, GPT-6.1 Terra, GPT-6 Luna), `xhigh` otherwise.
 export const MODEL_VERSIONS: readonly ModelVersionRow[] = [
   { runtime: 'claude', family: 'opus', version: '5.5', effort: 'high' },
   { runtime: 'claude', family: 'opus', version: '5', effort: 'xhigh' },
@@ -51,6 +54,8 @@ export const MODEL_VERSIONS: readonly ModelVersionRow[] = [
   { runtime: 'codex', family: 'astra', version: '6', effort: 'high' },
   { runtime: 'codex', family: 'terra', version: '6.1', effort: 'max' },
   { runtime: 'codex', family: 'luna', version: '6', effort: 'max' },
+  { runtime: 'agy', family: 'hydrogen', version: '4', effort: 'high' },
+  { runtime: 'agy', family: 'neon', version: '4', effort: 'high' },
 ];
 
 // `<family>[-<version>]`, the selection grammar of both runtimes; the version

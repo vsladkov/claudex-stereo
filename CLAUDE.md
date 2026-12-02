@@ -35,7 +35,7 @@ models → runtime → jobs → render/workflows → cli/hooks` (models, runtime
     over it. `runtime/claude-runner.ts` and `runtime/agy-runner.ts` turn a role
     request into flags, files, and a turn result.
   - Models: `models/model-table.ts` is the one table of model versions for
-    both runtimes (one row per version, with its default effort and, where it
+    every runtime (one row per version, with its default effort and, where it
     lacks a tier, the efforts it takes); its Claude rows are the models Claude
     Code offers, and adding a row is the only maintenance for a new version.
     Claude Code has no command that lists its models, and its catalog cache

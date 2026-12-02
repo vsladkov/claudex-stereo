@@ -56,7 +56,7 @@ test('a dry run needs a fetched model list; a launch fetches it, runs the role, 
   const state = readFakeAgyState(binDir);
   assert.equal(state.modelFetches, 1);
   // No effort flag and no stored default: the model's own default tier.
-  assert.equal(state.runs[0]?.effort, 'xhigh');
+  assert.equal(state.runs[0]?.effort, 'high');
   assert.ok(state.runs[0]?.prompt.endsWith('Plan the change.'));
 
   const dry = companion(['task', '--dry-run', '--json', ...PLANNER, '--effort', 'low'], repo, env);
@@ -424,7 +424,7 @@ test('config stores agy defaults for any role, and setup lists the runtime and i
   assert.equal(noQuota.ready, report.ready);
   assert.match(
     report.rendered,
-    /\n- agy:flash → gemini-3\.8-flash \(effort high; also 3\.7 medium\)\n- agy:hydrogen → gemini-4-hydrogen \(effort xhigh\)\n/,
+    /\n- agy:flash → gemini-3\.8-flash \(effort high; also 3\.7 medium\)\n- agy:hydrogen → gemini-4-hydrogen \(effort high\)\n/,
   );
   assert.equal(readFakeAgyState(binDir).modelFetches, 1);
 
@@ -432,7 +432,7 @@ test('config stores agy defaults for any role, and setup lists the runtime and i
   assert.equal(implementer.status, 0, implementer.stderr);
   assert.match(
     JSON.parse(implementer.stdout).rendered,
-    /\n- implementer: agy:hydrogen → gemini-4-hydrogen \(effort xhigh\)\n/,
+    /\n- implementer: agy:hydrogen → gemini-4-hydrogen \(effort high\)\n/,
   );
   const stored = companion(
     ['config', '--plan-reviewer', 'agy:hydrogen', '--plan-reviewer-effort', 'high', '--json'],
