@@ -3799,6 +3799,7 @@
       const navLinks = [...document.querySelectorAll('#nav-links a')];
       if ('IntersectionObserver' in window && navLinks.length > 0) {
         const byId = new Map(navLinks.map((link) => [link.getAttribute('href').slice(1), link]));
+        const strip = document.getElementById('nav-links');
         const mark = (entries) => {
           for (const entry of entries) {
             if (entry.isIntersecting) {
@@ -3809,7 +3810,14 @@
               const link = byId.get(entry.target.id);
               link.classList.add('on');
               link.setAttribute('aria-current', 'location');
-              link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+              // On a phone the links are a row that scrolls sideways: keep the marked one in
+              // it. Only that row is moved. Scrolling the link itself into view would scroll
+              // the page, against the reader's own scrolling.
+              const row = strip.getBoundingClientRect();
+              const at = link.getBoundingClientRect();
+              if (at.left < row.left || at.right > row.right) {
+                strip.scrollLeft += at.left - row.left - (row.width - at.width) / 2;
+              }
             }
           }
         };
