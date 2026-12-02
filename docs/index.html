@@ -64,6 +64,9 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
       }
     </script>
+    <script>
+      document.documentElement.classList.add('js');
+    </script>
     <style>
       :root {
         color-scheme: light dark;
@@ -281,11 +284,6 @@
       .btn:hover {
         opacity: 0.88;
       }
-      @media (max-width: 46rem) {
-        .nav-links a:not(.keep) {
-          display: none;
-        }
-      }
       @media (max-width: 22rem) {
         .wordsub {
           display: none;
@@ -299,10 +297,7 @@
           gap: 0.7rem;
           padding-inline: 0.85rem;
         }
-        .nav-links {
-          gap: 0.55rem;
-        }
-        .nav-links a.keep:not(.btn) {
+        .nav-actions a:not(.btn) {
           display: none;
         }
       }
@@ -769,8 +764,8 @@
       /* ---------- commands ---------- */
       .cmds {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-        gap: 0.7rem;
+        grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+        gap: 0.6rem;
         list-style: none;
         margin: 0;
         padding: 0;
@@ -796,14 +791,6 @@
         color: var(--muted);
         font-size: 0.84rem;
         margin-top: 0.2rem;
-      }
-      @media (min-width: 64rem) {
-        .cmds {
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-        }
-        .cmds li:nth-last-child(-n + 2) {
-          grid-column: span 2;
-        }
       }
 
       /* ---------- routing console ---------- */
@@ -1240,6 +1227,601 @@
           justify-content: flex-start;
         }
       }
+
+      /* ---------- refresh: nav ---------- */
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 1.2rem;
+        font-size: 0.88rem;
+      }
+      .nav-actions a:not(.btn) {
+        text-decoration: none;
+        color: var(--muted);
+      }
+      .nav-actions a:not(.btn):hover {
+        color: var(--ink);
+      }
+      .nav-links a.on {
+        color: var(--ink);
+        text-decoration: underline;
+        text-decoration-color: var(--claude);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 7px;
+      }
+      @media (max-width: 62rem) {
+        html {
+          scroll-padding-top: 6.6rem;
+        }
+        .nav-inner {
+          flex-wrap: wrap;
+          row-gap: 0.45rem;
+        }
+        .nav-actions {
+          margin-left: auto;
+        }
+        .nav-links {
+          order: 3;
+          flex-basis: 100%;
+          margin-left: 0;
+          gap: 1.25rem;
+          overflow-x: auto;
+          scrollbar-width: none;
+          padding: 0.1rem 1.5rem 0.3rem 0;
+          -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent);
+          mask-image: linear-gradient(90deg, #000 86%, transparent);
+        }
+        .nav-links::-webkit-scrollbar {
+          display: none;
+        }
+      }
+      @media (max-width: 30rem) {
+        .nav-actions a.docs {
+          display: none;
+        }
+        .nav-actions {
+          gap: 0.8rem;
+        }
+      }
+
+      /* ---------- refresh: hero ---------- */
+      .rtline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem 0.5rem;
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin: -0.6rem 0 1.7rem;
+      }
+      .rtp {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        border: 1px solid var(--hairline);
+        background: var(--surface);
+        border-radius: 999px;
+        padding: 0.14rem 0.7rem 0.14rem 0.55rem;
+        font-size: 0.8rem;
+        font-weight: 650;
+        color: var(--ink);
+      }
+      .rtp::before {
+        content: '';
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        background: var(--dot);
+      }
+      .rtp small {
+        font-weight: 500;
+        color: var(--muted);
+        font-size: 0.72rem;
+      }
+      .rc {
+        --dot: var(--claude);
+      }
+      .rx {
+        --dot: var(--codex);
+      }
+      .rg {
+        --dot: var(--agy);
+      }
+      .cred a {
+        text-decoration: none;
+      }
+      .cred a:hover {
+        text-decoration: underline;
+      }
+
+      /* ---------- refresh: sections ---------- */
+      .tint {
+        background: color-mix(in srgb, var(--surface-2) 46%, var(--bg));
+      }
+      .eyebrow {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 0.66rem;
+        font-weight: 650;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--claude-deep);
+        margin: 0 0 0.6rem;
+      }
+      .cardgrid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(14.5rem, 1fr));
+        gap: 0.8rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--panel-line);
+        border-radius: 14px;
+        box-shadow: var(--shadow-sm);
+        padding: 1.05rem 1.15rem 1.1rem;
+      }
+      .card svg {
+        margin-bottom: 0.6rem;
+        color: var(--tone, var(--claude-deep));
+      }
+      .card h3 {
+        margin: 0 0 0.3rem;
+        font-size: 0.98rem;
+        letter-spacing: -0.01em;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.87rem;
+        text-wrap: pretty;
+      }
+      .card code {
+        font-size: 0.86em;
+        color: var(--ink);
+      }
+      .tc {
+        --tone: var(--claude-deep);
+      }
+      .tx {
+        --tone: var(--codex-deep);
+      }
+      .tg {
+        --tone: var(--agy-deep);
+      }
+      .glabel {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 1.9rem 0 0.75rem;
+      }
+      .glabel:first-of-type {
+        margin-top: 0;
+      }
+
+      /* ---------- refresh: why ---------- */
+      .points {
+        counter-reset: point;
+      }
+      .points .card::before {
+        counter-increment: point;
+        content: '0' counter(point);
+        display: block;
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: var(--tone);
+        margin-bottom: 0.45rem;
+      }
+      .proof {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 1.2rem 2.4rem;
+        align-items: center;
+        background: var(--surface);
+        border: 1px solid var(--panel-line);
+        border-radius: 16px;
+        box-shadow: var(--shadow-md);
+        padding: 1.5rem 1.8rem;
+        margin-top: 1rem;
+      }
+      .stats {
+        display: flex;
+        gap: 2rem;
+        margin: 0;
+      }
+      .stats div {
+        display: grid;
+      }
+      .stats dt {
+        order: 2;
+        font-size: 0.74rem;
+        color: var(--muted);
+        max-width: 7.5rem;
+        line-height: 1.35;
+      }
+      .stats dd {
+        margin: 0;
+        font-size: 2.5rem;
+        font-weight: 750;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+      }
+      .stats div:first-child dd {
+        color: var(--codex-deep);
+      }
+      .stats div:last-child dd {
+        color: var(--claude-deep);
+      }
+      .proof p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.93rem;
+        text-wrap: pretty;
+      }
+      .proof strong {
+        color: var(--ink);
+      }
+      @media (max-width: 46rem) {
+        .proof {
+          grid-template-columns: 1fr;
+          padding: 1.3rem 1.25rem;
+        }
+      }
+
+      /* ---------- refresh: tabs ---------- */
+      .tablist {
+        display: flex;
+        gap: 0.25rem;
+        width: fit-content;
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+        background: var(--surface-2);
+        border-radius: 12px;
+        padding: 0.28rem;
+        margin: 0 0 1rem;
+      }
+      .tablist::-webkit-scrollbar {
+        display: none;
+      }
+      .tablist button {
+        font: inherit;
+        font-size: 0.86rem;
+        font-weight: 600;
+        white-space: nowrap;
+        color: var(--muted);
+        background: transparent;
+        border: 0;
+        border-radius: 9px;
+        padding: 0.42rem 0.95rem;
+        cursor: pointer;
+      }
+      .tablist button:hover {
+        color: var(--ink);
+      }
+      .tablist button[aria-selected='true'] {
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: var(--shadow-sm);
+      }
+      html:not(.js) .tablist,
+      html.js .panel-title {
+        display: none;
+      }
+      .panel-title {
+        font-size: 1rem;
+        margin: 1.6rem 0 0.7rem;
+      }
+      .panel-note {
+        color: var(--muted);
+        font-size: 0.88rem;
+        max-width: 44rem;
+        margin: 0.85rem 0 0;
+        text-wrap: pretty;
+      }
+      .panel-note code {
+        color: var(--ink);
+        font-size: 0.9em;
+      }
+      .cmdstack {
+        max-width: 46rem;
+      }
+      .term .g {
+        color: #a995ee;
+      }
+
+      /* ---------- refresh: tables ---------- */
+      .rt.wide {
+        max-width: none;
+      }
+      .rt.wide table {
+        min-width: 46rem;
+      }
+      .rt td {
+        vertical-align: top;
+      }
+      .rt th[scope='row'] {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 0.86rem;
+        color: var(--ink);
+        font-weight: 650;
+        white-space: nowrap;
+        vertical-align: top;
+      }
+      .rt td {
+        color: var(--muted);
+      }
+      .rt td code,
+      .rt td b {
+        color: var(--ink);
+      }
+      .rt .cg {
+        color: var(--agy-deep);
+        font-weight: 650;
+      }
+      .rt th .rtp {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 0.82rem;
+      }
+      .panel-table {
+        background: var(--surface);
+        border: 1px solid var(--panel-line);
+        border-radius: 14px;
+        box-shadow: var(--shadow-sm);
+        padding: 0.5rem 1.2rem 0.2rem;
+      }
+      .panel-table table tr:last-child td,
+      .panel-table table tr:last-child th {
+        border-bottom: 0;
+      }
+      .tcap {
+        color: var(--muted);
+        font-size: 0.82rem;
+        margin: 0.7rem 0 0;
+        max-width: 46rem;
+      }
+      .tcap code {
+        color: var(--ink);
+      }
+
+      @media (max-width: 46rem) {
+        .rt.stack {
+          overflow: visible;
+        }
+        .rt.stack::after {
+          display: none;
+        }
+        .rt.stack table {
+          display: block;
+          min-width: 0;
+        }
+        .stack thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip: rect(0 0 0 0);
+        }
+        .stack tbody,
+        .stack tr,
+        .stack th[scope='row'],
+        .stack td {
+          display: block;
+        }
+        .stack tr {
+          padding: 0.75rem 0;
+          border-bottom: 1px solid var(--hairline);
+        }
+        .stack tr:last-child {
+          border-bottom: 0;
+        }
+        .stack th[scope='row'],
+        .stack td {
+          border: 0;
+          padding: 0.14rem 0;
+          white-space: normal;
+        }
+        .stack td:first-child {
+          color: var(--ink);
+          font-weight: 600;
+        }
+        .stack td[data-l] {
+          display: grid;
+          grid-template-columns: 6.6rem 1fr;
+          gap: 0.6rem;
+        }
+        .stack td[data-l]::before {
+          content: attr(data-l);
+          font-size: 0.68rem;
+          font-weight: 700;
+          letter-spacing: 0.07em;
+          text-transform: uppercase;
+          color: var(--tone, var(--muted));
+          padding-top: 0.2rem;
+        }
+        .defaults {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+
+      /* ---------- refresh: models ---------- */
+      .prefixes {
+        margin-bottom: 1.4rem;
+      }
+      .prefixes .card code.sel {
+        display: block;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--tone);
+        margin-bottom: 0.4rem;
+      }
+      .defaults .role {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 0.45rem;
+      }
+      .defaults .card code.sel {
+        display: block;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--tone);
+        margin-bottom: 0.25rem;
+      }
+      .subhead {
+        font-size: 1.05rem;
+        letter-spacing: -0.015em;
+        margin: 2.2rem 0 0.8rem;
+      }
+
+      /* ---------- refresh: commands ---------- */
+      .cmdrow {
+        display: grid;
+        grid-template-columns: 10.5rem 1fr;
+        gap: 0.6rem 1.4rem;
+        padding: 1rem 0;
+        border-top: 1px solid var(--hairline);
+      }
+      .cmdrow:first-of-type {
+        border-top: 0;
+        padding-top: 0;
+      }
+      .cmdrow h3 {
+        margin: 0.2rem 0 0;
+        font-size: 0.9rem;
+      }
+      .cmdrow .cmds a {
+        font-size: 0.78rem;
+      }
+      .cmdrow h3 small {
+        display: block;
+        font-weight: 400;
+        color: var(--muted);
+        font-size: 0.8rem;
+        margin-top: 0.15rem;
+      }
+      @media (max-width: 46rem) {
+        .cmdrow {
+          grid-template-columns: 1fr;
+        }
+        /* On a phone the fifteen commands read as a list, not fifteen cards. */
+        .cmdrow .cmds {
+          grid-template-columns: 1fr;
+          gap: 0;
+          background: var(--surface);
+          border: 1px solid var(--panel-line);
+          border-radius: 12px;
+          padding: 0.2rem 0.95rem;
+        }
+        .cmdrow .cmds li {
+          background: none;
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+          padding: 0.55rem 0;
+        }
+        .cmdrow .cmds li + li {
+          border-top: 1px solid var(--hairline);
+        }
+        section {
+          padding-block: 2.8rem;
+        }
+      }
+
+      /* ---------- refresh: faq ---------- */
+      .faq {
+        max-width: none;
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+      @media (max-width: 56rem) {
+        .faq {
+          grid-template-columns: 1fr;
+        }
+      }
+      .faq summary {
+        list-style: none;
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      .faq summary::-webkit-details-marker {
+        display: none;
+      }
+      .faq summary::after {
+        content: '+';
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .faq details[open] summary::after {
+        content: '−';
+      }
+      .faq code {
+        color: var(--ink);
+        font-size: 0.9em;
+      }
+
+      /* ---------- refresh: install ---------- */
+      .install-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+        gap: 1.6rem 2.4rem;
+        align-items: start;
+      }
+      @media (max-width: 56rem) {
+        .install-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .checks {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 0.6rem;
+        font-size: 0.9rem;
+      }
+      .checks li {
+        display: grid;
+        grid-template-columns: 1.2rem 1fr;
+        gap: 0.55rem;
+        color: var(--muted);
+      }
+      .checks svg {
+        margin-top: 0.22rem;
+        color: var(--ok);
+      }
+      .checks li.opt svg {
+        color: var(--agy-deep);
+      }
+      .checks b {
+        color: var(--ink);
+      }
+      .checks code {
+        color: var(--ink);
+        font-size: 0.9em;
+      }
+      .checks-title {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0 0 0.7rem;
+      }
+      .checks + .checks-title {
+        margin-top: 1.3rem;
+      }
     </style>
   </head>
   <body>
@@ -1258,23 +1840,27 @@
             <span class="wordsub">AS ONE SIGNAL</span>
           </span>
         </a>
-        <div class="nav-links">
-          <a href="#why">Why stereo</a>
+        <div class="nav-links" id="nav-links">
+          <a href="#why">Why</a>
           <a href="#how">How it works</a>
+          <a href="#runtimes">Runtimes</a>
+          <a href="#models">Models</a>
+          <a href="#features">Features</a>
+          <a href="#commands">Commands</a>
+          <a href="#faq">FAQ</a>
+        </div>
+        <div class="nav-actions">
           <a
+            class="docs"
             href="https://github.com/vsladkov/claudex-stereo/blob/main/README.md"
             target="_blank"
             rel="noopener"
             >Docs</a
           >
-          <a
-            class="keep"
-            href="https://github.com/vsladkov/claudex-stereo"
-            target="_blank"
-            rel="noopener"
+          <a href="https://github.com/vsladkov/claudex-stereo" target="_blank" rel="noopener"
             >GitHub</a
           >
-          <a class="btn keep" href="#install">Install</a>
+          <a class="btn" href="#install">Install</a>
         </div>
       </div>
     </nav>
@@ -1291,6 +1877,12 @@
           <p class="hero-copy">
             Claude plans. Codex challenges. Claude builds. Codex gates the diff. You decide what
             ships.
+          </p>
+          <p class="rtline">
+            Every role is a flag:
+            <span class="rtp rc">Claude</span>
+            <span class="rtp rx">Codex</span>
+            <span class="rtp rg">Gemini <small>optional</small></span>
           </p>
           <div class="cta-row">
             <a class="btn btn-lg" href="#install">
@@ -1356,9 +1948,15 @@
                 stroke-linejoin="round"
                 aria-hidden="true"
               >
-                <path d="M13 2.5 4.5 13.5H11l-1 8 9.5-11H13z" />
+                <path d="M12 3v6m0 0 3-3m-3 3L9 6M5 13h14v7H5z" />
               </svg>
-              Durable background jobs
+              <a
+                href="https://github.com/vsladkov/claudex-stereo/releases/latest"
+                target="_blank"
+                rel="noopener"
+                id="rel"
+                >Latest release</a
+              >
             </li>
             <li>
               <svg
@@ -1369,13 +1967,12 @@
                 stroke="currentColor"
                 stroke-width="1.8"
                 stroke-linecap="round"
+                stroke-linejoin="round"
                 aria-hidden="true"
               >
-                <circle cx="7" cy="12" r="3.6" />
-                <circle cx="17" cy="12" r="3.6" />
-                <path d="M10.6 12h2.8" />
+                <path d="m5 12.5 4.5 4.5L19 7.5" />
               </svg>
-              Per-role model choice
+              CI on Linux, Windows, and macOS
             </li>
           </ul>
         </div>
@@ -1502,69 +2099,87 @@
         </div>
       </header>
 
-      <div class="shell">
-        <div class="band">
-          <div class="band-quote">
-            <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true">
-              <rect x="4" y="9" width="4.6" height="14" rx="2.3" fill="var(--claude-deep)" />
-              <rect x="10.4" y="5" width="4.6" height="22" rx="2.3" fill="var(--claude-deep)" />
-              <rect x="16.8" y="11" width="4.6" height="10" rx="2.3" fill="var(--codex-deep)" />
-              <rect x="23.2" y="7" width="4.6" height="18" rx="2.3" fill="var(--codex-deep)" />
-            </svg>
-            <p>Built with itself — planned, challenged, built, and gated with Claudex Stereo.</p>
-          </div>
-          <p class="band-note">The reviewed plan and its findings persist across phases.</p>
-        </div>
-      </div>
-
-      <section class="shell" id="why">
-        <h2>Self-review is not independent review.</h2>
-        <div class="why-grid">
-          <div>
+      <section id="why" class="tint">
+        <div class="shell">
+          <p class="eyebrow">Why stereo</p>
+          <h2>Self-review is not independent review.</h2>
+          <p class="lede">
+            A model reviewing its own plan reads its own work generously: same context, same blind
+            spots, same assumptions. Claudex Stereo makes disagreement the default.
+          </p>
+          <ul class="cardgrid points">
+            <li class="card tc">
+              <h3>Another model attacks every plan</h3>
+              <p>
+                Plans are drafted by one contained model and challenged by a different one, through
+                bounded revision rounds, before a line is written.
+              </p>
+            </li>
+            <li class="card tx">
+              <h3>A fresh reviewer gates every diff</h3>
+              <p>
+                The implementation passes a gate that runs outside the session that built it. By
+                default the gate belongs to the other vendor.
+              </p>
+            </li>
+            <li class="card tg">
+              <h3>You stay in control</h3>
+              <p>
+                Loops are capped (<code>--max-plan-rounds</code>, <code>--max-fix-rounds</code>),
+                every role is a flag, and nothing is ever committed or pushed for you.
+              </p>
+            </li>
+          </ul>
+          <div class="proof">
+            <dl class="stats">
+              <div>
+                <dt>review rounds on one change</dt>
+                <dd>5</dd>
+              </div>
+              <div>
+                <dt>defects fixed before release</dt>
+                <dd>15</dd>
+              </div>
+            </dl>
             <p>
-              A model reviewing its own plan reads its own work generously — same context, same
-              blind spots, same assumptions. Claudex Stereo makes disagreement the default:
-              <strong>plans are drafted by one contained model and attacked by another</strong>, and
-              implementations pass a fresh gate, independent of the orchestrating session, before
-              you ever look at a diff.
-            </p>
-          </div>
-          <div>
-            <p>
-              <strong>Review loops are bounded and visible.</strong> They consume real usage on both
-              sides — control time and spend with <code>--max-plan-rounds</code> and
-              <code>--max-fix-rounds</code>, and route any role to a different model with one flag.
-              See
+              <strong>Built with itself.</strong> The largest change in release 1.60.0 of this
+              plugin was written in a Claude session and gated by GPT-6 Astra through Stereo&rsquo;s
+              own review command. Four rounds found fifteen defects, among them two ways past a
+              read-only check and a write through a symbolic link; the fifth round approved. All
+              were fixed before the release.
               <a
-                href="https://github.com/vsladkov/claudex-stereo#model-routing-reference"
+                href="https://github.com/vsladkov/claudex-stereo/blob/main/plugins/stereo/CHANGELOG.md"
                 target="_blank"
                 rel="noopener"
-                >model routing</a
-              >
-              and the
-              <a
-                href="https://github.com/vsladkov/claudex-stereo#deliberate-boundaries"
-                target="_blank"
-                rel="noopener"
-                >deliberate boundaries</a
+                >Changelog</a
               >.
             </p>
           </div>
         </div>
       </section>
 
-      <section class="shell" id="how">
-        <h2>Plan. Challenge. Build. Gate.</h2>
-        <p class="lede">
-          <code>/stereo:plan</code> drafts a plan and runs a bounded adversarial review loop toward
-          approval. By default, <code>/stereo:implement</code> builds that plan behind a
-          session-independent review gate. <code>/stereo:quick</code> collapses both commands into
-          one for small tasks.
-        </p>
-        <figure>
-          <div class="term">
-            <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude — ~/dev/api</div>
-            <pre><span class="d">&gt;</span> /stereo:plan add rate limiting to the public API
+      <section id="how">
+        <div class="shell">
+          <p class="eyebrow">How it works</p>
+          <h2>Plan. Challenge. Build. Gate.</h2>
+          <p class="lede">
+            <code>/stereo:plan</code> drafts a plan and runs a bounded adversarial review loop
+            toward approval. <code>/stereo:implement</code> builds that plan behind a
+            session-independent review gate. The other flows reuse the same roles.
+          </p>
+          <div class="tabs" data-tabs>
+            <div class="tablist" aria-label="Typical flows">
+              <button type="button" data-tab="flow-plan">Plan and build</button>
+              <button type="button" data-tab="flow-quick">Quick fix</button>
+              <button type="button" data-tab="flow-review">Review</button>
+              <button type="button" data-tab="flow-tournament">Tournament</button>
+            </div>
+            <div class="panel" id="flow-plan">
+              <h3 class="panel-title">Plan and build</h3>
+              <figure>
+                <div class="term">
+                  <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude — ~/dev/api</div>
+                  <pre><span class="d">&gt;</span> /stereo:plan add rate limiting to the public API
 <span class="c">◆ planner claude:fable-5.2</span> <span class="d">— claude-fable-5-2 · drafting (read-only)…</span>
 <span class="x">◆ plan-reviewer codex:astra-6</span> <span class="d">— gpt-6-astra · round 1: needs-revision · 3 findings</span>
 <span class="x">◆ plan-reviewer codex:astra-6</span> <span class="d">— round 2:</span> <span class="ok">approve</span>
@@ -1575,705 +2190,1445 @@
 <span class="d">◆ implementer-run tests</span> <span class="ok">✓</span> <span class="d">· static checks</span> <span class="ok">✓</span>
 <span class="x">◆ implementation-reviewer codex:astra-6</span> <span class="d">— gpt-6-astra · acceptable · 0 fixes</span>
 <span class="ok">✓</span> done <span class="d">— nothing committed; review and commit yourself</span></pre>
-          </div>
-          <figcaption>
-            Schematic session. Every role shown is a flag away from a different model — Claude,
-            Codex, Gemini through Antigravity, or a third-party provider through your own Codex
-            configuration.
-          </figcaption>
-        </figure>
-        <ul class="flows" aria-label="Typical flows">
-          <li>
-            <code>/stereo:review</code>
-            <p>
-              Review your tree or branch with the structured reviewer on any runtime, or
-              Codex&rsquo;s built-in one.
-            </p>
-          </li>
-          <li>
-            <code>/stereo:rescue</code>
-            <p>Hand an investigation or a fix straight to Codex.</p>
-          </li>
-          <li>
-            <code>/stereo:quick</code>
-            <p>From plan to gated diff in a single run.</p>
-          </li>
-          <li>
-            <code>--background</code>
-            <p>
-              Long work as durable jobs on any runtime — check in with
-              <code>/stereo:status</code>; only <code>claude:session</code> stays inline.
-            </p>
-          </li>
-        </ul>
-      </section>
+                </div>
+                <figcaption>
+                  Schematic session. Every role shown is a flag away from a different model —
+                  Claude, Codex, Gemini through Antigravity, or a third-party provider through your
+                  own Codex configuration.
+                </figcaption>
+              </figure>
+              <p class="panel-note">
+                The reviewed plan is stored with its findings, so
+                <code>/stereo:implement</code> can run later, in another session, or after you read
+                the plan with <code>/stereo:plan-state</code>.
+              </p>
+            </div>
+            <div class="panel" id="flow-quick">
+              <h3 class="panel-title">Quick fix</h3>
+              <figure>
+                <div class="term">
+                  <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude — ~/dev/api</div>
+                  <pre><span class="d">&gt;</span> /stereo:quick fix the retry delay calculation
+<span class="c">◆ planner claude:fable-5.2</span> <span class="d">— plan drafted (read-only)</span>
+<span class="x">◆ plan-reviewer codex:astra-6</span> <span class="d">— round 1:</span> <span class="ok">approve</span>
+<span class="c">◆ implementer claude:opus-5.5</span> <span class="d">— 2 files changed · tests</span> <span class="ok">✓</span>
+<span class="x">◆ implementation-reviewer codex:astra-6</span> <span class="d">— acceptable · 0 fixes</span>
+<span class="ok">✓</span> done <span class="d">— nothing committed; review and commit yourself</span></pre>
+                </div>
+              </figure>
 
-      <section class="shell" id="features">
-        <h2>Built for real repository work.</h2>
-        <p class="lede">
-          Contained sessions, durable state, and honest gates: the mechanics under the pair
-          workflow.
-        </p>
-        <ul class="features">
-          <li>
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <circle cx="7" cy="12" r="3.6" />
-              <circle cx="17" cy="12" r="3.6" />
-              <path d="M10.6 12h2.8" />
-            </svg>
-            <h3>Per-role model routing</h3>
-            <p>
-              Every role has its own configurable model — Claude, Codex, Gemini through
-              Google&rsquo;s Antigravity, or a third-party provider.
-            </p>
-          </li>
-          <li>
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <ellipse cx="12" cy="6" rx="7.5" ry="3" />
-              <path
-                d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"
-              />
-            </svg>
-            <h3>Review findings persist</h3>
-            <p>
-              Review findings are stored with the plan and travel into implementation and its gate.
-            </p>
-          </li>
-          <li>
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M13 2.5 4.5 13.5H11l-1 8 9.5-11H13z" />
-            </svg>
-            <h3>Durable background jobs</h3>
-            <p>
-              Long runs on any runtime survive turn boundaries, with logs and
-              <code>codex resume</code> or <code>claude --resume</code>.
-            </p>
-          </li>
-          <li>
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
-              <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" />
-            </svg>
-            <h3>You own the commit</h3>
-            <p>
-              The pair workflow stops at the reviewed delta — committing and pushing stay yours.
-            </p>
-          </li>
-          <li>
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
-              <circle cx="12" cy="12" r="2.8" />
-            </svg>
-            <h3>Optional review gate</h3>
-            <p>
-              A Stop hook can review Claude&rsquo;s response and block completion until issues are
-              addressed. Turn it on with <code>/stereo:setup</code>, and only while you are actively
-              monitoring.
-            </p>
-          </li>
-          <li>
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d="M3 12h18M12 3c2.8 2.6 2.8 15.4 0 18-2.8-2.6-2.8-15.4 0-18z" />
-            </svg>
-            <h3>Bring your own provider</h3>
-            <p>
-              Route <code>codex:kimi</code>, <code>codex:qwen</code>, <code>codex:deepseek</code>,
-              or <code>codex:glm</code> through your own Codex configuration (Responses API); probe
-              compatibility before implementation work.
-            </p>
-          </li>
-        </ul>
-      </section>
+              <p class="panel-note">
+                Schematic session. <code>/stereo:quick</code> runs both phases in one command for a
+                small task; add <code>--isolated</code> to build in a throwaway worktree and get the
+                result back as a patch.
+              </p>
+            </div>
+            <div class="panel" id="flow-review">
+              <h3 class="panel-title">Review</h3>
+              <div class="cmdstack">
+                <div class="cmd">
+                  <span class="p">&gt;</span>
+                  <code>/stereo:review --background</code>
+                  <button
+                    type="button"
+                    data-copy="/stereo:review --background"
+                    aria-label="Copy: background review"
+                  >
+                    copy
+                  </button>
+                </div>
+                <div class="cmd">
+                  <span class="p">&gt;</span>
+                  <code>/stereo:adversarial-review --base main question the caching design</code>
+                  <button
+                    type="button"
+                    data-copy="/stereo:adversarial-review --base main question the caching design"
+                    aria-label="Copy: adversarial review against main"
+                  >
+                    copy
+                  </button>
+                </div>
+                <div class="cmd">
+                  <span class="p">&gt;</span>
+                  <code>/stereo:review --model agy:hydrogen</code>
+                  <button
+                    type="button"
+                    data-copy="/stereo:review --model agy:hydrogen"
+                    aria-label="Copy: review on a Gemini model"
+                  >
+                    copy
+                  </button>
+                </div>
+                <div class="cmd">
+                  <span class="p">&gt;</span>
+                  <code>/stereo:status</code>
+                  <button type="button" data-copy="/stereo:status" aria-label="Copy: status">
+                    copy
+                  </button>
+                </div>
+                <div class="cmd">
+                  <span class="p">&gt;</span>
+                  <code>/stereo:result</code>
+                  <button type="button" data-copy="/stereo:result" aria-label="Copy: result">
+                    copy
+                  </button>
+                </div>
+              </div>
+              <p class="panel-note">
+                <code>/stereo:review</code> is a read-only review of your working tree or branch;
+                <code>/stereo:adversarial-review</code> takes focus text and questions the design
+                itself. Both run on any runtime as background jobs you check with
+                <code>/stereo:status</code> and read with <code>/stereo:result</code>.
+              </p>
+            </div>
+            <div class="panel" id="flow-tournament">
+              <h3 class="panel-title">Tournament</h3>
+              <figure>
+                <div class="term">
+                  <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude — ~/dev/api</div>
+                  <pre><span class="d">&gt;</span> /stereo:tournament --implementer codex:astra-6 --implementer claude:opus-5.5 --implementer agy:hydrogen
+<span class="x">◆ c1 codex:astra-6</span> <span class="d">— own worktree · 9 files changed</span>
+<span class="c">◆ c2 claude:opus-5.5</span> <span class="d">— own worktree · 11 files changed</span>
+<span class="g">◆ c3 agy:hydrogen</span> <span class="d">— own worktree · 8 files changed</span>
+<span class="c">◆ implementation-reviewer claude:fable-5.2</span> <span class="d">— c1 acceptable · c2 acceptable · c3 needs fixes</span>
+<span class="d">?</span> two acceptable deltas differ <span class="d">— compare them and choose which to hand back</span></pre>
+                </div>
+              </figure>
 
-      <section class="shell" id="commands">
-        <h2>Fifteen commands, one namespace.</h2>
-        <p class="lede">
-          The pair workflow, tournament mode, both review styles, Codex delegation, session
-          transfer, background jobs, setup, and workspace diagnostics. Every command is documented
-          in depth in the
-          <a href="https://github.com/vsladkov/claudex-stereo" target="_blank" rel="noopener"
-            >README</a
-          >.
-        </p>
-        <ul class="cmds">
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#stereoplan"
-              target="_blank"
-              rel="noopener"
-              >/stereo:plan</a
-            >
-            <span>draft and adversarially review a plan through bounded revision rounds</span>
-          </li>
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#stereoimplement"
-              target="_blank"
-              rel="noopener"
-              >/stereo:implement</a
-            >
-            <span>implement the reviewed plan behind a separately routed review gate</span>
-          </li>
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#stereoquick"
-              target="_blank"
-              rel="noopener"
-              >/stereo:quick</a
-            >
-            <span>the whole cycle in one command for small tasks</span>
-          </li>
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#stereotournament"
-              target="_blank"
-              rel="noopener"
-              >/stereo:tournament</a
-            >
-            <span
-              >a resumable race: two or three implementers on one plan in isolated worktrees; the
-              best delta wins</span
-            >
-          </li>
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#stereoreview"
-              target="_blank"
-              rel="noopener"
-              >/stereo:review</a
-            >
-            <span
-              >structured review of your working tree or branch on Claude, Codex, or Antigravity;
-              Codex&rsquo;s built-in with <code>--native</code></span
-            >
-          </li>
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#stereoadversarial-review"
-              target="_blank"
-              rel="noopener"
-              >/stereo:adversarial-review</a
-            >
-            <span>steerable challenge review, routed to Claude, Codex, or Antigravity</span>
-          </li>
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#stereoplan-state"
-              target="_blank"
-              rel="noopener"
-              >/stereo:plan-state</a
-            >
-            <span>inspect the stored plan and its findings between phases</span>
-          </li>
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#stereorescue"
-              target="_blank"
-              rel="noopener"
-              >/stereo:rescue</a
-            >
-            <span>hand an investigation or fix directly to Codex</span>
-          </li>
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#stereotransfer"
-              target="_blank"
-              rel="noopener"
-              >/stereo:transfer</a
-            >
-            <span>continue this Claude Code session inside Codex</span>
-          </li>
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#background-jobs"
-              target="_blank"
-              rel="noopener"
-              >/stereo:status · result · cancel</a
-            >
-            <span>durable background jobs that survive turn boundaries</span>
-          </li>
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#stereoconfig"
-              target="_blank"
-              rel="noopener"
-              >/stereo:config</a
-            >
-            <span>workspace-default models and efforts for every pair role</span>
-          </li>
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#stereosetup"
-              target="_blank"
-              rel="noopener"
-              >/stereo:setup</a
-            >
-            <span>readiness, provider configuration, and the optional review gate</span>
-          </li>
-          <li>
-            <a
-              href="https://github.com/vsladkov/claudex-stereo#stereodoctor"
-              target="_blank"
-              rel="noopener"
-              >/stereo:doctor</a
-            >
-            <span>workspace broker, durable state, worktrees, and model-catalog diagnostics</span>
-          </li>
-        </ul>
-      </section>
-
-      <section class="shell" id="routing">
-        <h2>Every role is a flag.</h2>
-        <p class="lede">
-          One addressing convention on every runtime. <code>claude:&lt;family&gt;</code> runs the
-          newest Claude version the plugin knows as a headless Claude Code session, and
-          <code>claude:opus-4.8</code> pins one; <code>claude:session</code> keeps a planner or
-          reviewer inline. Everything else runs on the Codex runtime: a family from your Codex
-          catalog (<code>codex:sol</code>, or <code>codex:sol-5.6</code> for one version), a raw
-          model id, or a third-party alias. An optional third runtime,
-          <code>agy:&lt;family&gt;</code>, runs any role on a Gemini model from your Antigravity
-          account, in Google&rsquo;s own Antigravity CLI (<code>agy:hydrogen</code>, or
-          <code>agy:hydrogen-4</code> for one version). The defaults run at high, and
-          <code>/stereo:config</code> changes any role&rsquo;s model or effort per workspace.
-        </p>
-        <form class="console" id="rc" aria-label="Compose a pair-workflow command">
-          <fieldset>
-            <legend>Planner</legend>
-            <label class="lc">
-              <input type="radio" name="planner" value="claude:fable-5.2" checked />
-              <span>claude:fable-5.2</span>
-            </label>
-            <label class="lc">
-              <input type="radio" name="planner" value="claude:session" />
-              <span>claude:session</span>
-            </label>
-            <label class="lc">
-              <input type="radio" name="planner" value="claude:opus" />
-              <span>claude:opus</span>
-            </label>
-            <label class="lx">
-              <input type="radio" name="planner" value="codex:sol" />
-              <span>codex:sol</span>
-            </label>
-            <label class="lg">
-              <input type="radio" name="planner" value="agy:hydrogen" />
-              <span>agy:hydrogen</span>
-            </label>
-          </fieldset>
-          <fieldset>
-            <legend>Plan reviewer</legend>
-            <label class="lx">
-              <input type="radio" name="plan-reviewer" value="codex:astra-6" checked />
-              <span>codex:astra-6</span>
-            </label>
-            <label class="lx">
-              <input type="radio" name="plan-reviewer" value="codex:sol" />
-              <span>codex:sol</span>
-            </label>
-            <label class="lc">
-              <input type="radio" name="plan-reviewer" value="claude:fable" />
-              <span>claude:fable</span>
-            </label>
-            <label class="lc">
-              <input type="radio" name="plan-reviewer" value="claude:opus" />
-              <span>claude:opus</span>
-            </label>
-            <label class="lx">
-              <input type="radio" name="plan-reviewer" value="codex:glm" />
-              <span>codex:glm</span>
-            </label>
-            <label class="lg">
-              <input type="radio" name="plan-reviewer" value="agy:hydrogen" />
-              <span>agy:hydrogen</span>
-            </label>
-          </fieldset>
-          <fieldset>
-            <legend>Implementer</legend>
-            <label class="lc">
-              <input type="radio" name="implementer" value="claude:opus-5.5" checked />
-              <span>claude:opus-5.5</span>
-            </label>
-            <label class="lc">
-              <input type="radio" name="implementer" value="claude:opus-4.8" />
-              <span>claude:opus-4.8</span>
-            </label>
-            <label class="lx">
-              <input type="radio" name="implementer" value="codex:sol" />
-              <span>codex:sol</span>
-            </label>
-            <label class="lx">
-              <input type="radio" name="implementer" value="codex:sol-5.6" />
-              <span>codex:sol-5.6</span>
-            </label>
-            <label class="lx">
-              <input type="radio" name="implementer" value="codex:kimi" />
-              <span>codex:kimi</span>
-            </label>
-            <label class="lg">
-              <input type="radio" name="implementer" value="agy:hydrogen" />
-              <span>agy:hydrogen</span>
-            </label>
-          </fieldset>
-          <fieldset>
-            <legend>Implementation reviewer</legend>
-            <label class="lx">
-              <input type="radio" name="implementation-reviewer" value="codex:astra-6" checked />
-              <span>codex:astra-6</span>
-            </label>
-            <label class="lx">
-              <input type="radio" name="implementation-reviewer" value="codex:sol" />
-              <span>codex:sol</span>
-            </label>
-            <label class="lc">
-              <input type="radio" name="implementation-reviewer" value="claude:fable" />
-              <span>claude:fable</span>
-            </label>
-            <label class="lc">
-              <input type="radio" name="implementation-reviewer" value="claude:session" />
-              <span>claude:session</span>
-            </label>
-            <label class="lc">
-              <input type="radio" name="implementation-reviewer" value="claude:opus" />
-              <span>claude:opus</span>
-            </label>
-            <label class="lg">
-              <input type="radio" name="implementation-reviewer" value="agy:hydrogen" />
-              <span>agy:hydrogen</span>
-            </label>
-          </fieldset>
-        </form>
-        <div class="console-out" aria-live="polite">
-          <div class="cmd">
-            <span class="p">&gt;</span>
-            <code id="rc-plan">/stereo:plan &lt;task&gt;</code>
-            <button
-              type="button"
-              id="rc-copy"
-              data-copy="/stereo:plan <task>&#10;/stereo:implement"
-              aria-label="Copy the composed commands"
-            >
-              copy
-            </button>
-          </div>
-          <div class="cmd">
-            <span class="p">&gt;</span>
-            <code id="rc-impl">/stereo:implement</code>
+              <p class="panel-note">
+                Schematic session. Two or three implementers build the same approved plan at once,
+                each in its own worktree, and one reviewer judges every delta. A single acceptable
+                delta is handed back automatically; otherwise you choose. Nothing is committed.
+              </p>
+            </div>
           </div>
         </div>
-        <p class="console-note">
-          Amber chips route to Claude, cyan to the Codex runtime, and violet to Antigravity, which
-          needs Google&rsquo;s <code>agy</code> CLI installed and signed in. The
-          <code>codex:</code> prefix is optional in commands, and tool output prints the exact ids
-          launches pass (<code>codex:astra-6</code> runs <code>gpt-6-astra</code>,
-          <code>claude:opus</code> runs <code>claude-opus-5-5</code>, <code>agy:hydrogen</code> runs
-          <code>gemini-4-hydrogen</code>). Flags matching the defaults are omitted, so the default
-          selection is just the two bare commands. The implementer defaults to a contained
-          <code>claude:opus-5.5</code> session, which builds and tests its own changes inside the
-          working tree; on any runtime the implementer starts fresh and never resumes the plan
-          reviewer's thread or session. <code>claude:session</code> is not offered for the
-          implementer — Claude writes always run in a contained session. Trust a third-party
-          provider with implementation work only after a small
-          <code>--plan-reviewer codex:&lt;alias&gt;</code> round.
-        </p>
-        <details class="routing-defaults">
-          <summary>View the default model matrix</summary>
-          <div class="rt">
+      </section>
+
+      <section id="runtimes" class="tint">
+        <div class="shell">
+          <p class="eyebrow">Runtimes</p>
+          <h2>Three runtimes, one job protocol.</h2>
+          <p class="lede">
+            A role runs in the vendor&rsquo;s own CLI, signed in as you: nothing is proxied and no
+            new service sits in between. Every routed run is a tracked job with the same status,
+            result, cancel, and resume.
+          </p>
+          <div class="rt wide panel-table stack">
             <table>
               <caption class="visually-hidden">
-                Default model and version for each pair role, the model it runs, and its effort
+                How the Claude, Codex, and Antigravity runtimes compare
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Role</th>
-                  <th scope="col">Default (plan, implement, quick)</th>
-                  <th scope="col">Runs</th>
-                  <th scope="col">Effort</th>
+                  <td></td>
+                  <th scope="col"><span class="rtp rc">Claude</span></th>
+                  <th scope="col"><span class="rtp rx">Codex</span></th>
+                  <th scope="col">
+                    <span class="rtp rg">Antigravity <small>Gemini</small></span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>Planner</td>
-                  <td><code class="cc">claude:fable-5.2</code></td>
-                  <td>Fable 5.2 (<code class="cc">claude-fable-5-2</code>)</td>
-                  <td>high (version default)</td>
+                  <th scope="row">Runs as</th>
+                  <td class="tc" data-l="Claude">
+                    <span>A headless <code>claude -p</code> session</span>
+                  </td>
+                  <td class="tx" data-l="Codex">
+                    <span>A thread on your local Codex app server</span>
+                  </td>
+                  <td class="tg" data-l="Antigravity">
+                    <span>An <code>agy acp</code> session of Google&rsquo;s Antigravity CLI</span>
+                  </td>
                 </tr>
                 <tr>
-                  <td>Plan reviewer</td>
-                  <td><code class="cx">codex:astra-6</code></td>
-                  <td>GPT-6 Astra (<code class="cx">gpt-6-astra</code>)</td>
-                  <td>high (version default)</td>
+                  <th scope="row">Models</th>
+                  <td class="tc" data-l="Claude"><span>Opus, Fable, Sonnet, Haiku</span></td>
+                  <td class="tx" data-l="Codex">
+                    <span>GPT families from your Codex catalog, plus third-party providers</span>
+                  </td>
+                  <td class="tg" data-l="Antigravity">
+                    <span>The Gemini models your Antigravity account lists</span>
+                  </td>
                 </tr>
                 <tr>
-                  <td>Implementer</td>
-                  <td><code class="cc">claude:opus-5.5</code></td>
-                  <td>Opus 5.5 (<code class="cc">claude-opus-5-5</code>)</td>
-                  <td>high (version default)</td>
+                  <th scope="row">Sign-in</th>
+                  <td class="tc" data-l="Claude"><span>Your Claude Code login</span></td>
+                  <td class="tx" data-l="Codex">
+                    <span><code>codex login</code>, or a custom provider key</span>
+                  </td>
+                  <td class="tg" data-l="Antigravity">
+                    <span><code>agy</code>, signed in once</span>
+                  </td>
                 </tr>
                 <tr>
-                  <td>Implementation reviewer</td>
-                  <td><code class="cx">codex:astra-6</code></td>
-                  <td>GPT-6 Astra (<code class="cx">gpt-6-astra</code>)</td>
-                  <td>high (version default)</td>
+                  <th scope="row">Spends</th>
+                  <td class="tc" data-l="Claude"><span>Your Claude plan</span></td>
+                  <td class="tx" data-l="Codex">
+                    <span>Your Codex usage, or your provider&rsquo;s</span>
+                  </td>
+                  <td class="tg" data-l="Antigravity"><span>Your Antigravity quota</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Needed for</th>
+                  <td class="tc" data-l="Claude">
+                    <span>The default planner and implementer</span>
+                  </td>
+                  <td class="tx" data-l="Codex"><span>The default review gates</span></td>
+                  <td class="tg" data-l="Antigravity">
+                    <span><b>Nothing: optional</b></span>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Implementer</th>
+                  <td class="tc" data-l="Claude">
+                    <span
+                      >Edits confined to the working tree; shell limited to build and test
+                      runners</span
+                    >
+                  </td>
+                  <td class="tx" data-l="Codex">
+                    <span>Codex&rsquo;s workspace-write sandbox</span>
+                  </td>
+                  <td class="tg" data-l="Antigravity">
+                    <span
+                      >File edits confined to the working tree; shell has no network but is not
+                      confined in what it writes</span
+                    >
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Reviewers</th>
+                  <td class="tc" data-l="Claude">
+                    <span>Read-only: files, read-only git, granted checks</span>
+                  </td>
+                  <td class="tx" data-l="Codex"><span>Codex&rsquo;s read-only sandbox</span></td>
+                  <td class="tg" data-l="Antigravity">
+                    <span>Read-only: files, read-only git, granted checks</span>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">A result shows</th>
+                  <td class="tc" data-l="Claude">
+                    <span>Model, tokens, cost, <code>claude --resume</code></span>
+                  </td>
+                  <td class="tx" data-l="Codex">
+                    <span>Model, tokens, <code>codex resume</code></span>
+                  </td>
+                  <td class="tg" data-l="Antigravity"><span>Model and tokens</span></td>
+                </tr>
+                <tr>
+                  <th scope="row">Inline option</th>
+                  <td class="tc" data-l="Claude">
+                    <span><code>claude:session</code> for a planner or reviewer</span>
+                  </td>
+                  <td class="tx" data-l="Codex"><span>None</span></td>
+                  <td class="tg" data-l="Antigravity"><span>None</span></td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </details>
-        <p class="how-links">
-          Families and versions, prefix semantics, effort rules, and reviewer continuation live in
-          the README&rsquo;s
-          <a
-            href="https://github.com/vsladkov/claudex-stereo#model-routing-primer"
-            target="_blank"
-            rel="noopener"
-            >routing primer</a
-          >
-          and
-          <a
-            href="https://github.com/vsladkov/claudex-stereo#model-routing-reference"
-            target="_blank"
-            rel="noopener"
-            >routing reference</a
-          >; Gemini models under
-          <a
-            href="https://github.com/vsladkov/claudex-stereo#antigravity-models"
-            target="_blank"
-            rel="noopener"
-            >Antigravity models</a
-          >; third-party providers under
-          <a
-            href="https://github.com/vsladkov/claudex-stereo#other-model-providers"
-            target="_blank"
-            rel="noopener"
-            >other model providers</a
-          >.
-        </p>
-      </section>
-
-      <section class="shell" id="faq">
-        <h2>FAQ</h2>
-        <div class="faq">
-          <details>
-            <summary>Do I need a separate Codex account?</summary>
-            <p>
-              No — the plugin uses your local Codex CLI sign-in. If you have not used Codex yet,
-              sign in once with a ChatGPT account or an API key; a configured custom provider and
-              its environment key can satisfy runtime authentication instead.
-              <code>/stereo:setup</code> checks readiness.
-              <a
-                href="https://github.com/vsladkov/claudex-stereo#do-i-need-a-separate-codex-account-for-this-plugin"
-                target="_blank"
-                rel="noopener"
-                >More →</a
-              >
-            </p>
-          </details>
-          <details>
-            <summary>Does it run a separate Codex runtime?</summary>
-            <p>
-              No — it delegates through the same local Codex CLI and app server you would use
-              directly: same install, same authentication, same repository checkout.
-              <a
-                href="https://github.com/vsladkov/claudex-stereo#does-the-plugin-use-a-separate-codex-runtime"
-                target="_blank"
-                rel="noopener"
-                >More →</a
-              >
-            </p>
-          </details>
-          <details>
-            <summary>Can Gemini models take a role?</summary>
-            <p>
-              Yes, optionally — with Google&rsquo;s Antigravity CLI (<code>agy</code>) installed and
-              signed in, <code>agy:&lt;family&gt;</code> runs any pair role, either review, or a
-              tournament seat on a Gemini model from your Antigravity account. Nothing else in the
-              plugin needs it.
-              <a
-                href="https://github.com/vsladkov/claudex-stereo#antigravity-models"
-                target="_blank"
-                rel="noopener"
-                >More →</a
-              >
-            </p>
-          </details>
-          <details>
-            <summary>Will it use my existing Codex config and API keys?</summary>
-            <p>
-              Yes — it picks up your <code>config.toml</code>, sign-in method, and any custom
-              base-URL setup unchanged.
-              <a
-                href="https://github.com/vsladkov/claudex-stereo#will-it-use-my-existing-codex-config-and-api-keys"
-                target="_blank"
-                rel="noopener"
-                >More →</a
-              >
-            </p>
-          </details>
-        </div>
-      </section>
-
-      <section class="shell" id="install">
-        <div class="quickstart">
-          <p class="fourbeat" aria-hidden="true">PLAN · CHALLENGE · BUILD · GATE</p>
-          <h2>Install Claudex Stereo.</h2>
-          <div class="cmd">
-            <span class="p">&gt;</span>
-            <code>/plugin marketplace add vsladkov/claudex-stereo</code>
-            <button
-              type="button"
-              data-copy="/plugin marketplace add vsladkov/claudex-stereo"
-              aria-label="Copy the marketplace add command"
-            >
-              copy
-            </button>
-          </div>
-          <div class="cmd">
-            <span class="p">&gt;</span>
-            <code>/plugin install stereo@claudex-stereo</code>
-            <button
-              type="button"
-              data-copy="/plugin install stereo@claudex-stereo"
-              aria-label="Copy the install command"
-            >
-              copy
-            </button>
-          </div>
-          <div class="cmd">
-            <span class="p">&gt;</span>
-            <code>/reload-plugins</code>
-            <button
-              type="button"
-              data-copy="/reload-plugins"
-              aria-label="Copy the reload plugins command"
-            >
-              copy
-            </button>
-          </div>
-          <div class="cmd">
-            <span class="p">&gt;</span>
-            <code>/stereo:setup</code>
-            <button type="button" data-copy="/stereo:setup" aria-label="Copy the setup command">
-              copy
-            </button>
-          </div>
-          <p class="req">
-            Requires Claude Code with plugin support, Node.js 24+, a signed-in
-            <a href="https://developers.openai.com/codex/cli/" target="_blank" rel="noopener"
-              >Codex CLI</a
-            >
-            or a configured custom provider — <code>/stereo:setup</code> checks runtime readiness,
-            authentication, provider configuration, sandbox state, and the review gate. The default
-            pipeline also needs Claude Code 2.1.321 or newer, logged in, because Claude roles run as
-            headless <code>claude -p</code> sessions. Gemini roles are optional and need
-            Google&rsquo;s Antigravity CLI (<code>agy</code>) 1.5.22 or newer, signed in. Anything
-            OpenAI-backed counts against your Codex usage limits. Details under
+          <p class="tcap">
+            What each implementer may touch is spelled out in the README&rsquo;s
             <a
-              href="https://github.com/vsladkov/claudex-stereo#requirements"
+              href="https://github.com/vsladkov/claudex-stereo#stereoimplement"
               target="_blank"
               rel="noopener"
-              >requirements</a
+              >implement</a
+            >
+            and
+            <a
+              href="https://github.com/vsladkov/claudex-stereo#antigravity-models"
+              target="_blank"
+              rel="noopener"
+              >Antigravity</a
+            >
+            sections, and the routes that are deliberately closed under
+            <a
+              href="https://github.com/vsladkov/claudex-stereo#deliberate-boundaries"
+              target="_blank"
+              rel="noopener"
+              >deliberate boundaries</a
             >.
           </p>
-          <p class="req">
-            Something not working? Run <code>/stereo:setup</code> first, then see
+        </div>
+      </section>
+
+      <section id="models">
+        <span id="routing"></span>
+        <div class="shell">
+          <p class="eyebrow">Models</p>
+          <h2>Every role is a flag.</h2>
+          <p class="lede">
+            One addressing convention on every runtime: a prefix names where the role runs, a family
+            alone means its newest version, and <code>-&lt;version&gt;</code> pins one.
+          </p>
+          <ul class="cardgrid prefixes">
+            <li class="card tc">
+              <code class="sel">claude:&lt;family&gt;</code>
+              <p>
+                A headless Claude Code session. <code>claude:session</code> keeps a planner or a
+                reviewer inline in this conversation.
+              </p>
+            </li>
+            <li class="card tx">
+              <code class="sel">codex:&lt;family&gt;</code>
+              <p>
+                A family from your Codex catalog, a raw model id, or a third-party alias. The prefix
+                is optional in commands.
+              </p>
+            </li>
+            <li class="card tg">
+              <code class="sel">agy:&lt;family&gt;</code>
+              <p>
+                A Gemini model from your Antigravity account, in Google&rsquo;s own CLI. An optional
+                third runtime.
+              </p>
+            </li>
+          </ul>
+          <h3 class="subhead">The defaults</h3>
+          <ul class="cardgrid defaults">
+            <li class="card tc">
+              <span class="role">Planner</span>
+              <code class="sel">claude:fable-5.2</code>
+              <p>Fable 5.2 · effort high</p>
+            </li>
+            <li class="card tx">
+              <span class="role">Plan reviewer</span>
+              <code class="sel">codex:astra-6</code>
+              <p>GPT-6 Astra · effort high</p>
+            </li>
+            <li class="card tc">
+              <span class="role">Implementer</span>
+              <code class="sel">claude:opus-5.5</code>
+              <p>Opus 5.5 · effort high</p>
+            </li>
+            <li class="card tx">
+              <span class="role">Implementation reviewer</span>
+              <code class="sel">codex:astra-6</code>
+              <p>GPT-6 Astra · effort high</p>
+            </li>
+          </ul>
+          <p class="tcap">
+            The defaults alternate vendors at every handoff, and each pins a version, so a default
+            moves only with a plugin release. Effort is set per role (<code>--planner-effort</code>
+            and so on): Claude and Antigravity take <code>low</code> to <code>max</code>, Codex
+            <code>none</code> to <code>ultra</code>.
+          </p>
+
+          <h3 class="subhead">Compose your own</h3>
+          <form class="console" id="rc" aria-label="Compose a pair-workflow command">
+            <fieldset>
+              <legend>Planner</legend>
+              <label class="lc">
+                <input type="radio" name="planner" value="claude:fable-5.2" checked />
+                <span>claude:fable-5.2</span>
+              </label>
+              <label class="lc">
+                <input type="radio" name="planner" value="claude:session" />
+                <span>claude:session</span>
+              </label>
+              <label class="lc">
+                <input type="radio" name="planner" value="claude:opus" />
+                <span>claude:opus</span>
+              </label>
+              <label class="lx">
+                <input type="radio" name="planner" value="codex:sol" />
+                <span>codex:sol</span>
+              </label>
+              <label class="lg">
+                <input type="radio" name="planner" value="agy:hydrogen" />
+                <span>agy:hydrogen</span>
+              </label>
+            </fieldset>
+            <fieldset>
+              <legend>Plan reviewer</legend>
+              <label class="lx">
+                <input type="radio" name="plan-reviewer" value="codex:astra-6" checked />
+                <span>codex:astra-6</span>
+              </label>
+              <label class="lx">
+                <input type="radio" name="plan-reviewer" value="codex:sol" />
+                <span>codex:sol</span>
+              </label>
+              <label class="lc">
+                <input type="radio" name="plan-reviewer" value="claude:fable" />
+                <span>claude:fable</span>
+              </label>
+              <label class="lc">
+                <input type="radio" name="plan-reviewer" value="claude:opus" />
+                <span>claude:opus</span>
+              </label>
+              <label class="lx">
+                <input type="radio" name="plan-reviewer" value="codex:glm" />
+                <span>codex:glm</span>
+              </label>
+              <label class="lg">
+                <input type="radio" name="plan-reviewer" value="agy:hydrogen" />
+                <span>agy:hydrogen</span>
+              </label>
+            </fieldset>
+            <fieldset>
+              <legend>Implementer</legend>
+              <label class="lc">
+                <input type="radio" name="implementer" value="claude:opus-5.5" checked />
+                <span>claude:opus-5.5</span>
+              </label>
+              <label class="lc">
+                <input type="radio" name="implementer" value="claude:opus-4.8" />
+                <span>claude:opus-4.8</span>
+              </label>
+              <label class="lx">
+                <input type="radio" name="implementer" value="codex:sol" />
+                <span>codex:sol</span>
+              </label>
+              <label class="lx">
+                <input type="radio" name="implementer" value="codex:sol-5.6" />
+                <span>codex:sol-5.6</span>
+              </label>
+              <label class="lx">
+                <input type="radio" name="implementer" value="codex:kimi" />
+                <span>codex:kimi</span>
+              </label>
+              <label class="lg">
+                <input type="radio" name="implementer" value="agy:hydrogen" />
+                <span>agy:hydrogen</span>
+              </label>
+            </fieldset>
+            <fieldset>
+              <legend>Implementation reviewer</legend>
+              <label class="lx">
+                <input type="radio" name="implementation-reviewer" value="codex:astra-6" checked />
+                <span>codex:astra-6</span>
+              </label>
+              <label class="lx">
+                <input type="radio" name="implementation-reviewer" value="codex:sol" />
+                <span>codex:sol</span>
+              </label>
+              <label class="lc">
+                <input type="radio" name="implementation-reviewer" value="claude:fable" />
+                <span>claude:fable</span>
+              </label>
+              <label class="lc">
+                <input type="radio" name="implementation-reviewer" value="claude:session" />
+                <span>claude:session</span>
+              </label>
+              <label class="lc">
+                <input type="radio" name="implementation-reviewer" value="claude:opus" />
+                <span>claude:opus</span>
+              </label>
+              <label class="lg">
+                <input type="radio" name="implementation-reviewer" value="agy:hydrogen" />
+                <span>agy:hydrogen</span>
+              </label>
+            </fieldset>
+          </form>
+          <div class="console-out" aria-live="polite">
+            <div class="cmd">
+              <span class="p">&gt;</span>
+              <code id="rc-plan">/stereo:plan &lt;task&gt;</code>
+              <button
+                type="button"
+                id="rc-copy"
+                data-copy="/stereo:plan <task>&#10;/stereo:implement"
+                aria-label="Copy the composed commands"
+              >
+                copy
+              </button>
+            </div>
+            <div class="cmd">
+              <span class="p">&gt;</span>
+              <code id="rc-impl">/stereo:implement</code>
+            </div>
+          </div>
+          <p class="console-note">
+            Pick a model per role and copy the commands. Flags that match the defaults are omitted,
+            so the default selection is just the two bare commands.
+            <code>/stereo:config</code> stores a choice per repository, and
+            <code>claude:session</code> is not offered for the implementer because Claude writes
+            always run in a contained session.
+          </p>
+
+          <h3 class="subhead">What you can select</h3>
+          <div class="tabs" data-tabs>
+            <div class="tablist" aria-label="Models by runtime">
+              <button type="button" data-tab="m-claude">Claude</button>
+              <button type="button" data-tab="m-codex">Codex</button>
+              <button type="button" data-tab="m-agy">Gemini</button>
+            </div>
+            <div class="panel" id="m-claude">
+              <h4 class="panel-title">Claude</h4>
+              <div class="rt wide panel-table stack">
+                <table>
+                  <caption class="visually-hidden">
+                    Claude selections, the version each runs, and its default effort
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Selection</th>
+                      <th scope="col">Runs</th>
+                      <th scope="col">Default effort</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span
+                          ><code class="cc">claude:opus</code> or
+                          <code class="cc">claude:opus-5.5</code></span
+                        >
+                      </td>
+                      <td data-l="Runs"><span>Opus 5.5 (<code>claude-opus-5-5</code>)</span></td>
+                      <td data-l="Default effort"><span>high</span></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span
+                          ><code class="cc">claude:fable</code> or
+                          <code class="cc">claude:fable-5.2</code></span
+                        >
+                      </td>
+                      <td data-l="Runs"><span>Fable 5.2 (<code>claude-fable-5-2</code>)</span></td>
+                      <td data-l="Default effort"><span>high</span></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span
+                          ><code class="cc">claude:sonnet</code> or
+                          <code class="cc">claude:sonnet-5.5</code></span
+                        >
+                      </td>
+                      <td data-l="Runs">
+                        <span>Sonnet 5.5 (<code>claude-sonnet-5-5</code>)</span>
+                      </td>
+                      <td data-l="Default effort"><span>xhigh</span></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span
+                          ><code class="cc">claude:haiku</code> or
+                          <code class="cc">claude:haiku-5.5</code></span
+                        >
+                      </td>
+                      <td data-l="Runs"><span>Haiku 5.5 (<code>claude-haiku-5-5</code>)</span></td>
+                      <td data-l="Default effort"><span>max</span></td>
+                    </tr>
+                    <tr>
+                      <td><span>Earlier versions, by pin</span></td>
+                      <td data-l="Runs">
+                        <span
+                          >Opus 5, 4.8, 4.7, 4.6 · Fable 5.1, 5 · Sonnet 5, 4.6 · Haiku 4.5</span
+                        >
+                      </td>
+                      <td data-l="Default effort"><span>per version</span></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span><code class="cc">claude:session</code></span>
+                      </td>
+                      <td data-l="Runs">
+                        <span>This conversation, inline (planner and reviewers only)</span>
+                      </td>
+                      <td data-l="Default effort"><span>none</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <p class="tcap">
+                The versions Claude Code offers, shipped with the plugin. A new generation reaches
+                <code>claude:&lt;family&gt;</code> with the plugin release that adds it.
+              </p>
+            </div>
+            <div class="panel" id="m-codex">
+              <h4 class="panel-title">Codex</h4>
+              <div class="rt wide panel-table stack">
+                <table>
+                  <caption class="visually-hidden">
+                    Codex selections, the model each resolves to, and its default effort
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Selection</th>
+                      <th scope="col">Resolves to</th>
+                      <th scope="col">Default effort</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span><code class="cx">codex:astra-6</code></span>
+                      </td>
+                      <td data-l="Resolves to">
+                        <span><code>gpt-6-astra</code>, the default review gates</span>
+                      </td>
+                      <td data-l="Default effort"><span>high</span></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span><code class="cx">codex:astra</code></span>
+                      </td>
+                      <td data-l="Resolves to">
+                        <span><code>gpt-6.2-astra</code></span>
+                      </td>
+                      <td data-l="Default effort"><span>xhigh</span></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span><code class="cx">codex:sol</code></span>
+                      </td>
+                      <td data-l="Resolves to">
+                        <span><code>gpt-6.2-sol</code></span>
+                      </td>
+                      <td data-l="Default effort"><span>xhigh</span></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span><code class="cx">codex:terra</code></span>
+                      </td>
+                      <td data-l="Resolves to">
+                        <span><code>gpt-6.1-terra</code></span>
+                      </td>
+                      <td data-l="Default effort"><span>max</span></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span><code class="cx">codex:luna</code></span>
+                      </td>
+                      <td data-l="Resolves to">
+                        <span><code>gpt-6-luna</code></span>
+                      </td>
+                      <td data-l="Default effort"><span>max</span></td>
+                    </tr>
+                    <tr>
+                      <td><span>Earlier versions, by pin</span></td>
+                      <td data-l="Resolves to">
+                        <span>Sol 6.1, 6, 5.6 · Terra 5.6 · Luna 5.6</span>
+                      </td>
+                      <td data-l="Default effort"><span>xhigh</span></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span
+                          ><code class="cx">codex:kimi</code>, <code class="cx">codex:qwen</code>,
+                          <code class="cx">codex:deepseek</code>,
+                          <code class="cx">codex:glm</code></span
+                        >
+                      </td>
+                      <td data-l="Resolves to">
+                        <span
+                          >Third-party models through your own Codex provider configuration</span
+                        >
+                      </td>
+                      <td data-l="Default effort"><span>none</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <p class="tcap">
+                Resolved against your account&rsquo;s live Codex catalog (shown as of 2026-11-17),
+                so a new OpenAI model needs no plugin release. Probe a third-party provider with a
+                small <code>--plan-reviewer codex:&lt;alias&gt;</code> round before trusting it with
+                implementation.
+              </p>
+            </div>
+            <div class="panel" id="m-agy">
+              <h4 class="panel-title">Gemini</h4>
+              <div class="rt wide panel-table stack">
+                <table>
+                  <caption class="visually-hidden">
+                    Antigravity selections, the model each resolves to, and its default effort
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Selection</th>
+                      <th scope="col">Resolves to</th>
+                      <th scope="col">Default effort</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span
+                          ><code class="cg">agy:hydrogen</code> or
+                          <code class="cg">agy:hydrogen-4</code></span
+                        >
+                      </td>
+                      <td data-l="Resolves to">
+                        <span><code>gemini-4-hydrogen</code></span>
+                      </td>
+                      <td data-l="Default effort"><span>high</span></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span><code class="cg">agy:neon</code></span>
+                      </td>
+                      <td data-l="Resolves to">
+                        <span>Gemini 4 Neon, where your account lists it</span>
+                      </td>
+                      <td data-l="Default effort"><span>high</span></td>
+                    </tr>
+                    <tr>
+                      <td><span>Any other listed family</span></td>
+                      <td data-l="Resolves to">
+                        <span>That family&rsquo;s newest listed version</span>
+                      </td>
+                      <td data-l="Default effort"><span>xhigh, or its highest tier below</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <p class="tcap">
+                Whatever <code>agy models</code> lists for your account (shown as of 2026-12-02).
+                Needs Google&rsquo;s <code>agy</code> CLI installed and signed in.
+              </p>
+            </div>
+          </div>
+          <p class="how-links">
+            <code>/stereo:setup</code> prints the live list for every runtime. Families and
+            versions, effort rules, and reviewer continuation are in the README&rsquo;s
             <a
-              href="https://github.com/vsladkov/claudex-stereo#troubleshooting"
+              href="https://github.com/vsladkov/claudex-stereo#model-routing-reference"
               target="_blank"
               rel="noopener"
-              >troubleshooting</a
-            >
-            — thread reservations, sandbox prerequisites, and per-role escape hatches.
+              >routing reference</a
+            >.
           </p>
         </div>
-        <div class="quickstart">
-          <h3>A safe first run</h3>
-          <div class="cmd">
-            <span class="p">&gt;</span>
-            <code>/stereo:review --background</code>
-            <button
-              type="button"
-              data-copy="/stereo:review --background"
-              aria-label="Copy the background review command"
-            >
-              copy
-            </button>
-          </div>
-          <div class="cmd">
-            <span class="p">&gt;</span>
-            <code>/stereo:status</code>
-            <button type="button" data-copy="/stereo:status" aria-label="Copy the status command">
-              copy
-            </button>
-          </div>
-          <div class="cmd">
-            <span class="p">&gt;</span>
-            <code>/stereo:result</code>
-            <button type="button" data-copy="/stereo:result" aria-label="Copy the result command">
-              copy
-            </button>
-          </div>
-          <p class="req">
-            A read-only review of your current work: it runs on Codex and counts against Codex
-            usage, while <code>/stereo:status</code> and <code>/stereo:result</code> read local job
-            state and consume no model budget.
+      </section>
+
+      <section id="features" class="tint">
+        <div class="shell">
+          <p class="eyebrow">Features</p>
+          <h2>Built for real repository work.</h2>
+          <p class="lede">
+            Contained sessions, durable state, and honest gates: the mechanics under the pair
+            workflow.
           </p>
+          <h3 class="glabel">Workflow</h3>
+          <ul class="cardgrid">
+            <li class="card tc">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="7" cy="12" r="3.6" />
+                <circle cx="17" cy="12" r="3.6" />
+                <path d="M10.6 12h2.8" />
+              </svg>
+              <h3>Per-role model routing</h3>
+              <p>
+                Planner, plan reviewer, implementer, and implementation reviewer each take their own
+                model and effort, per run or per repository.
+              </p>
+            </li>
+            <li class="card tx">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 21V4h11l-2 4 2 4H5" />
+              </svg>
+              <h3>Tournament mode</h3>
+              <p>
+                Race two or three implementers on one approved plan in isolated worktrees, review
+                every delta, and hand back the winner.
+              </p>
+            </li>
+            <li class="card tg">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5" />
+              </svg>
+              <h3>Plans that persist</h3>
+              <p>
+                A reviewed plan is stored in a named slot with its findings, which travel into
+                implementation and its gate. Compare two slots side by side.
+              </p>
+            </li>
+            <li class="card tc">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M13 2.5 4.5 13.5H11l-1 8 9.5-11H13z" />
+              </svg>
+              <h3>Durable background jobs</h3>
+              <p>
+                Long runs on any runtime survive turn boundaries, with logs, token usage, and
+                <code>/stereo:status</code>, <code>result</code>, and <code>cancel</code>.
+              </p>
+            </li>
+          </ul>
+          <h3 class="glabel">Control</h3>
+          <ul class="cardgrid">
+            <li class="card tx">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
+                <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" />
+              </svg>
+              <h3>You own the commit</h3>
+              <p>
+                The workflow stops at the reviewed delta. Committing and pushing stay yours, in
+                every command.
+              </p>
+            </li>
+            <li class="card tg">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m12 2.5 8 4.5v10l-8 4.5L4 17V7zM4 7l8 4.5M20 7l-8 4.5m0 10v-10" />
+              </svg>
+              <h3>Contained implementers</h3>
+              <p>
+                A Claude or Gemini implementer edits only inside the working tree, and each command
+                it runs is recorded with its exit code. A Codex implementer runs in Codex&rsquo;s
+                own sandbox.
+              </p>
+            </li>
+            <li class="card tc">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="6" cy="5" r="2.2" />
+                <circle cx="6" cy="19" r="2.2" />
+                <circle cx="18" cy="8" r="2.2" />
+                <path d="M6 7.2v9.6M18 10.2c0 4-6 3.5-12 6" />
+              </svg>
+              <h3>Isolated worktrees</h3>
+              <p>
+                <code>--isolated</code> builds, reviews, and fixes in a throwaway worktree, then
+                asks before handing the result back as a patch. Your tree stays untouched meanwhile.
+              </p>
+            </li>
+            <li class="card tx">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.7L4 15.5M4 20v-4.5h4.5"
+                />
+              </svg>
+              <h3>Bounded, visible loops</h3>
+              <p>
+                Plan review stops at six rounds and the fix loop at four unless you change the caps,
+                and every round reports its model, verdict, and usage.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="commands">
+        <div class="shell">
+          <p class="eyebrow">Commands</p>
+          <h2>Fifteen commands, one namespace.</h2>
+          <p class="lede">
+            Each links to its section of the
+            <a href="https://github.com/vsladkov/claudex-stereo" target="_blank" rel="noopener"
+              >README</a
+            >, where every flag is documented.
+          </p>
+          <div class="cmdrow">
+            <h3>Pair workflow<small>plan, build, gate</small></h3>
+            <ul class="cmds">
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereoplan"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:plan</a
+                >
+                <span>draft a plan and review it adversarially through bounded rounds</span>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereoimplement"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:implement</a
+                >
+                <span>build the reviewed plan behind a separately routed gate</span>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereoquick"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:quick</a
+                >
+                <span>the whole cycle in one command for small tasks</span>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereotournament"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:tournament</a
+                >
+                <span>race two or three implementers on one plan; the best delta wins</span>
+              </li>
+            </ul>
+          </div>
+          <div class="cmdrow">
+            <h3>Reviews<small>read-only, any runtime</small></h3>
+            <ul class="cmds">
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereoreview"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:review</a
+                >
+                <span
+                  >structured review of your working tree or branch; Codex&rsquo;s built-in one with
+                  <code>--native</code></span
+                >
+              </li>
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereoadversarial-review"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:adversarial-review</a
+                >
+                <span>a steerable review that challenges the design itself</span>
+              </li>
+            </ul>
+          </div>
+          <div class="cmdrow">
+            <h3>Codex bridges<small>hand work over</small></h3>
+            <ul class="cmds">
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereorescue"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:rescue</a
+                >
+                <span>hand an investigation or a fix directly to Codex</span>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereotransfer"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:transfer</a
+                >
+                <span>continue this Claude Code session inside Codex</span>
+              </li>
+            </ul>
+          </div>
+          <div class="cmdrow">
+            <h3>Background jobs<small>local, no model budget</small></h3>
+            <ul class="cmds">
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#background-jobs"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:status</a
+                >
+                <span>active and recent jobs, with token usage on <code>--usage</code></span>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#background-jobs"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:result</a
+                >
+                <span>the final report of a finished job</span>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#background-jobs"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:cancel</a
+                >
+                <span>stop a running job and settle its record</span>
+              </li>
+            </ul>
+          </div>
+          <div class="cmdrow">
+            <h3>Workspace<small>set up and inspect</small></h3>
+            <ul class="cmds">
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereoplan-state"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:plan-state</a
+                >
+                <span>read the stored plan and its findings, or compare two slots</span>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereoconfig"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:config</a
+                >
+                <span>default models and efforts for every pair role, per repository</span>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereosetup"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:setup</a
+                >
+                <span>readiness of every runtime, the live model lists, the review gate</span>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereodoctor"
+                  target="_blank"
+                  rel="noopener"
+                  >/stereo:doctor</a
+                >
+                <span>broker, durable state, worktrees, and stalled jobs</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq" class="tint">
+        <div class="shell">
+          <p class="eyebrow">FAQ</p>
+          <h2>Questions before you install.</h2>
+          <div class="faq">
+            <details open>
+              <summary>What does it cost?</summary>
+              <p>
+                The plugin is free and open source. Each role spends the quota of the account its
+                runtime is signed in to: Claude roles your Claude plan, Codex roles your Codex
+                usage, Gemini roles your Antigravity quota. Review loops are capped, and
+                <code>/stereo:status --usage</code> totals the tokens of your jobs.
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#choosing-models-per-role"
+                  target="_blank"
+                  rel="noopener"
+                  >More →</a
+                >
+              </p>
+            </details>
+            <details>
+              <summary>Does it commit or push anything?</summary>
+              <p>
+                No. Every command stops at a reviewed change in your working tree, or a patch handed
+                back from a worktree. Committing and pushing stay yours.
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#stereoimplement"
+                  target="_blank"
+                  rel="noopener"
+                  >More →</a
+                >
+              </p>
+            </details>
+            <details>
+              <summary>Where does my code go?</summary>
+              <p>
+                Nowhere new. Roles run in the CLIs you already use (Claude Code, Codex, and
+                optionally Antigravity) on your machine, under your own sign-ins. The plugin adds no
+                service of its own, and its state stays under your Codex home directory.
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#does-the-plugin-use-a-separate-codex-runtime"
+                  target="_blank"
+                  rel="noopener"
+                  >More →</a
+                >
+              </p>
+            </details>
+            <details>
+              <summary>Do I need a separate Codex account?</summary>
+              <p>
+                No. The plugin uses your local Codex CLI sign-in. If you have not used Codex yet,
+                sign in once with a ChatGPT account or an API key; a configured custom provider and
+                its environment key can satisfy authentication instead.
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#do-i-need-a-separate-codex-account-for-this-plugin"
+                  target="_blank"
+                  rel="noopener"
+                  >More →</a
+                >
+              </p>
+            </details>
+            <details>
+              <summary>Will it use my existing Codex config and API keys?</summary>
+              <p>
+                Yes. It picks up your <code>config.toml</code>, sign-in method, and any custom
+                base-URL setup unchanged.
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#will-it-use-my-existing-codex-config-and-api-keys"
+                  target="_blank"
+                  rel="noopener"
+                  >More →</a
+                >
+              </p>
+            </details>
+            <details>
+              <summary>Can Gemini models take a role?</summary>
+              <p>
+                Yes, optionally. With Google&rsquo;s Antigravity CLI (<code>agy</code>) installed
+                and signed in, <code>agy:&lt;family&gt;</code> runs any pair role, either review, or
+                a tournament seat on a Gemini model from your Antigravity account. Nothing else in
+                the plugin needs it.
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#antigravity-models"
+                  target="_blank"
+                  rel="noopener"
+                  >More →</a
+                >
+              </p>
+            </details>
+            <details>
+              <summary>Can every role run on one vendor?</summary>
+              <p>
+                Yes. Every role is a flag, and <code>/stereo:config</code> stores your choice per
+                repository. The defaults alternate vendors on purpose: in head-to-head reviews of
+                the same work, a reviewer from the other ecosystem surfaced defects a same-family
+                reviewer missed.
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#choosing-models-per-role"
+                  target="_blank"
+                  rel="noopener"
+                  >More →</a
+                >
+              </p>
+            </details>
+            <details>
+              <summary>Which platforms does it run on?</summary>
+              <p>
+                Linux is the reference platform, with the full test suite. CI also runs a Windows
+                lane and a macOS lane. Two limits: Claude&rsquo;s optional Bash sandbox is
+                unavailable on Windows, and the Antigravity CLI itself has only been run on Linux.
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#requirements"
+                  target="_blank"
+                  rel="noopener"
+                  >More →</a
+                >
+              </p>
+            </details>
+            <details>
+              <summary>What is the review gate?</summary>
+              <p>
+                An optional Stop hook, off by default, that runs a Codex review of Claude&rsquo;s
+                response and blocks completion until the issues are addressed. It can loop and spend
+                usage quickly, so turn it on with
+                <code>/stereo:setup --enable-review-gate</code> only while you are watching the
+                session.
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#enabling-review-gate"
+                  target="_blank"
+                  rel="noopener"
+                  >More →</a
+                >
+              </p>
+            </details>
+            <details>
+              <summary>What if something does not work?</summary>
+              <p>
+                Run <code>/stereo:setup</code> first: it checks every runtime&rsquo;s version and
+                sign-in, the write sandbox, and provider keys, and names the fix. The README&rsquo;s
+                troubleshooting section covers reservations, sandbox prerequisites, and per-role
+                escape hatches.
+                <a
+                  href="https://github.com/vsladkov/claudex-stereo#troubleshooting"
+                  target="_blank"
+                  rel="noopener"
+                  >More →</a
+                >
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section id="install">
+        <div class="shell">
+          <div class="quickstart">
+            <p class="fourbeat" aria-hidden="true">PLAN · CHALLENGE · BUILD · GATE</p>
+            <h2>Install Claudex Stereo.</h2>
+            <div class="install-grid">
+              <div>
+                <p class="checks-title">You need</p>
+                <ul class="checks">
+                  <li>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m5 12.5 4.5 4.5L19 7.5" />
+                    </svg>
+                    <span
+                      ><b>Claude Code 2.1.321 or newer</b>, logged in. Claude roles run as headless
+                      <code>claude -p</code> sessions.</span
+                    >
+                  </li>
+                  <li>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m5 12.5 4.5 4.5L19 7.5" />
+                    </svg>
+                    <span
+                      ><b>Node.js 24 or newer.</b> The plugin runs its TypeScript sources
+                      directly.</span
+                    >
+                  </li>
+                  <li>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m5 12.5 4.5 4.5L19 7.5" />
+                    </svg>
+                    <span
+                      ><b
+                        ><a
+                          href="https://developers.openai.com/codex/cli/"
+                          target="_blank"
+                          rel="noopener"
+                          >Codex CLI</a
+                        >
+                        0.156.1 or newer</b
+                      >, signed in, or a configured custom provider. OpenAI-backed runs count
+                      against your Codex usage.</span
+                    >
+                  </li>
+                </ul>
+                <p class="checks-title">Optional</p>
+                <ul class="checks">
+                  <li class="opt">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    <span
+                      ><b>Antigravity CLI (<code>agy</code>) 1.5.22 or newer</b>, signed in, for
+                      Gemini roles.</span
+                    >
+                  </li>
+                  <li class="opt">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    <span
+                      ><b>On Ubuntu 24.04</b>, write sandboxes need
+                      <code>sysctl kernel.apparmor_restrict_unprivileged_userns=0</code>.</span
+                    >
+                  </li>
+                </ul>
+              </div>
+              <div>
+                <p class="checks-title">In Claude Code</p>
+                <div class="cmd">
+                  <span class="p">&gt;</span>
+                  <code>/plugin marketplace add vsladkov/claudex-stereo</code>
+                  <button
+                    type="button"
+                    data-copy="/plugin marketplace add vsladkov/claudex-stereo"
+                    aria-label="Copy the marketplace add command"
+                  >
+                    copy
+                  </button>
+                </div>
+                <div class="cmd">
+                  <span class="p">&gt;</span>
+                  <code>/plugin install stereo@claudex-stereo</code>
+                  <button
+                    type="button"
+                    data-copy="/plugin install stereo@claudex-stereo"
+                    aria-label="Copy the install command"
+                  >
+                    copy
+                  </button>
+                </div>
+                <div class="cmd">
+                  <span class="p">&gt;</span>
+                  <code>/reload-plugins</code>
+                  <button
+                    type="button"
+                    data-copy="/reload-plugins"
+                    aria-label="Copy the reload plugins command"
+                  >
+                    copy
+                  </button>
+                </div>
+                <div class="cmd">
+                  <span class="p">&gt;</span>
+                  <code>/stereo:setup</code>
+                  <button
+                    type="button"
+                    data-copy="/stereo:setup"
+                    aria-label="Copy the setup command"
+                  >
+                    copy
+                  </button>
+                </div>
+                <p class="req">
+                  <code>/stereo:setup</code> checks every runtime&rsquo;s version and sign-in, the
+                  sandbox, and provider keys, and names the fix for anything missing. Details under
+                  <a
+                    href="https://github.com/vsladkov/claudex-stereo#requirements"
+                    target="_blank"
+                    rel="noopener"
+                    >requirements</a
+                  >
+                  and
+                  <a
+                    href="https://github.com/vsladkov/claudex-stereo#troubleshooting"
+                    target="_blank"
+                    rel="noopener"
+                    >troubleshooting</a
+                  >.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="quickstart">
+            <h3>A safe first run</h3>
+            <div class="cmd">
+              <span class="p">&gt;</span>
+              <code>/stereo:review --background</code>
+              <button
+                type="button"
+                data-copy="/stereo:review --background"
+                aria-label="Copy the background review command"
+              >
+                copy
+              </button>
+            </div>
+            <div class="cmd">
+              <span class="p">&gt;</span>
+              <code>/stereo:status</code>
+              <button type="button" data-copy="/stereo:status" aria-label="Copy the status command">
+                copy
+              </button>
+            </div>
+            <div class="cmd">
+              <span class="p">&gt;</span>
+              <code>/stereo:result</code>
+              <button type="button" data-copy="/stereo:result" aria-label="Copy the result command">
+                copy
+              </button>
+            </div>
+            <p class="req">
+              A read-only review of your current work: it runs on Codex and counts against Codex
+              usage, while <code>/stereo:status</code> and <code>/stereo:result</code> read local
+              job state and consume no model budget.
+            </p>
+          </div>
         </div>
       </section>
     </main>
@@ -2290,7 +3645,7 @@
             </svg>
             Claudex Stereo
           </a>
-          <p>Claude and the Codex CLI as one signal.</p>
+          <p>Claude and the Codex CLI as one signal, with Gemini as an optional third voice.</p>
         </div>
         <nav class="foot-links" aria-label="Footer navigation">
           <a href="https://github.com/vsladkov/claudex-stereo" target="_blank" rel="noopener"
@@ -2348,6 +3703,74 @@
         };
         rcForm.addEventListener('change', render);
         render();
+      }
+
+      // Tabs: without scripting every panel is shown, each under its own title.
+      document.querySelectorAll('[data-tabs]').forEach((group) => {
+        const list = group.querySelector('.tablist');
+        const tabs = [...list.querySelectorAll('button')];
+        const panels = tabs.map((tab) => document.getElementById(tab.dataset.tab));
+        list.setAttribute('role', 'tablist');
+        const select = (index, focus) => {
+          tabs.forEach((tab, at) => {
+            const on = at === index;
+            tab.setAttribute('aria-selected', String(on));
+            tab.tabIndex = on ? 0 : -1;
+            panels[at].hidden = !on;
+          });
+          if (focus) {
+            tabs[index].focus();
+          }
+        };
+        tabs.forEach((tab, at) => {
+          tab.setAttribute('role', 'tab');
+          tab.id = `tab-${tab.dataset.tab}`;
+          tab.setAttribute('aria-controls', tab.dataset.tab);
+          panels[at].setAttribute('role', 'tabpanel');
+          panels[at].setAttribute('aria-labelledby', tab.id);
+          tab.addEventListener('click', () => select(at, false));
+          tab.addEventListener('keydown', (event) => {
+            const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+            if (step) {
+              event.preventDefault();
+              select((at + step + tabs.length) % tabs.length, true);
+            }
+          });
+        });
+        select(0, false);
+      });
+
+      // The top bar marks the section being read.
+      const navLinks = [...document.querySelectorAll('#nav-links a')];
+      if ('IntersectionObserver' in window && navLinks.length > 0) {
+        const byId = new Map(navLinks.map((link) => [link.getAttribute('href').slice(1), link]));
+        const seen = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                navLinks.forEach((link) => link.classList.remove('on'));
+                const link = byId.get(entry.target.id);
+                link.classList.add('on');
+                link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+              }
+            }
+          },
+          { rootMargin: '-45% 0px -50% 0px' },
+        );
+        byId.forEach((_, id) => seen.observe(document.getElementById(id)));
+      }
+
+      // The latest release, from GitHub; the plain link stays when it cannot be read.
+      const release = document.getElementById('rel');
+      if (release && 'fetch' in window) {
+        fetch('https://api.github.com/repos/vsladkov/claudex-stereo/releases/latest')
+          .then((response) => (response.ok ? response.json() : null))
+          .then((data) => {
+            if (data && /^v\d+\.\d+\.\d+$/.test(data.tag_name)) {
+              release.textContent = `Latest release ${data.tag_name}`;
+            }
+          })
+          .catch(() => {});
       }
 
       const live = document.getElementById('copy-live');
