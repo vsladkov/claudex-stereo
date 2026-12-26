@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.61.0
+
+### New default models
+
+- The built-in plan reviewer and implementation reviewer are GPT-6.3 Astra (`codex:astra-6.3`,
+  default effort `high`) in place of GPT-6 Astra, and `codex:astra` resolves to it. It needs Codex
+  CLI 0.177.3 or newer; on an older CLI, pin the gates to a model that CLI lists, for example
+  `/stereo:config --plan-reviewer codex:astra-6.2 --implementation-reviewer codex:astra-6.2`
+- The built-in implementer is Opus 5.6 (`claude:opus-5.6`, default effort `high`) in place of
+  Opus 5.5. It is also the tournament's default Claude contestant
+- Opus 5.6 and Sonnet 5.6 (default effort `xhigh`) are new Claude selections, and `claude:opus`
+  and `claude:sonnet` resolve to them. Opus 5.5 and Sonnet 5.5 stay available by pin
+  (`claude:opus-5.5`, `claude:sonnet-5.5`)
+- Claude roles need Claude Code 2.1.354 or newer, the first release that offers Opus 5.6:
+  `/stereo:setup` and every Claude role refuse an older CLI
+- The built-in Codex catalog snapshot, used until the first catalog fetch, lists GPT-6.3 Astra
+- GPT-5.6 Sol and GPT-5.6 Terra left the Codex catalog in December 2026, so `codex:sol-5.6` and
+  `codex:terra-5.6` no longer resolve; the README and the site no longer list them
+- A workspace default stored with `/stereo:config` is unchanged: only roles left on the built-in
+  defaults move
+
 ## 1.60.2
 
 ### Site and text
