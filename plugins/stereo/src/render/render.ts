@@ -76,7 +76,7 @@ function effortWord(effort: string | null | undefined): string {
   return effort ? `effort ${effort}` : 'no effort';
 }
 
-// `claude:opus → claude-opus-5-5 (effort xhigh; also 4.8 xhigh)`, the other
+// `claude:opus → claude-opus-5-6 (effort high; also 5.5 high)`, the other
 // versions newest first: a record enumerates whole-number keys ahead of the
 // rest (5, 6, 7, then 5.6), whatever order they were written in.
 function formatFamilyModels(prefix: string, family: string, models: FamilyModels): string {

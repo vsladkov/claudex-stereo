@@ -35,9 +35,13 @@ const WITHOUT_XHIGH: readonly CatalogEffort[] = ['low', 'medium', 'high', 'max']
 // per-effort benchmark curves: `high` where a higher tier scores no better
 // (Opus 5.5, Fable 5.2, GPT-6 Astra) or buys two or three index points for
 // more than twice the output tokens (Gemini 4 Hydrogen and Neon, whose own
-// default is `high` too), `max` for the small models that keep gaining at
-// little cost (Haiku 5.5, GPT-6.1 Terra, GPT-6 Luna), `xhigh` otherwise.
+// default is `high` too; GPT-6.3 Astra, where `xhigh` adds one point and
+// `max` three for three times the tokens; Opus 5.6, where `xhigh` adds one
+// point and `max` four for four times the tokens), `max` for the small models that
+// keep gaining at little cost (Haiku 5.5, GPT-6.1 Terra, GPT-6 Luna), `xhigh`
+// otherwise.
 export const MODEL_VERSIONS: readonly ModelVersionRow[] = [
+  { runtime: 'claude', family: 'opus', version: '5.6', effort: 'high' },
   { runtime: 'claude', family: 'opus', version: '5.5', effort: 'high' },
   { runtime: 'claude', family: 'opus', version: '5', effort: 'xhigh' },
   { runtime: 'claude', family: 'opus', version: '4.8', effort: 'xhigh' },
@@ -46,11 +50,13 @@ export const MODEL_VERSIONS: readonly ModelVersionRow[] = [
   { runtime: 'claude', family: 'fable', version: '5.2', effort: 'high' },
   { runtime: 'claude', family: 'fable', version: '5.1', effort: 'xhigh' },
   { runtime: 'claude', family: 'fable', version: '5', effort: 'xhigh' },
+  { runtime: 'claude', family: 'sonnet', version: '5.6', effort: 'xhigh' },
   { runtime: 'claude', family: 'sonnet', version: '5.5', effort: 'xhigh' },
   { runtime: 'claude', family: 'sonnet', version: '5', effort: 'xhigh' },
   { runtime: 'claude', family: 'sonnet', version: '4.6', effort: 'high', efforts: WITHOUT_XHIGH },
   { runtime: 'claude', family: 'haiku', version: '5.5', effort: 'max' },
   { runtime: 'claude', family: 'haiku', version: '4.5', effort: null },
+  { runtime: 'codex', family: 'astra', version: '6.3', effort: 'high' },
   { runtime: 'codex', family: 'astra', version: '6', effort: 'high' },
   { runtime: 'codex', family: 'terra', version: '6.1', effort: 'max' },
   { runtime: 'codex', family: 'luna', version: '6', effort: 'max' },

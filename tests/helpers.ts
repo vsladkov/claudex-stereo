@@ -317,7 +317,8 @@ const ULTRA: CodexCatalogModel['efforts'] = ['low', 'medium', 'high', 'xhigh', '
 const MAX: CodexCatalogModel['efforts'] = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 // The account catalog as model/list listed it on 2026-09-24, plus GPT-6.2
-// Astra (the version `codex:astra` resolves to): what the fake Codex serves
+// Astra and GPT-6.3 Astra (the version `codex:astra` resolves to and the
+// built-in review gates name): what the fake Codex serves
 // (unless a test writes its own), and, its visible models, what
 // accountCatalogModels() gives in-process tests.
 export const ACCOUNT_CATALOG: ReadonlyArray<{
@@ -329,7 +330,8 @@ export const ACCOUNT_CATALOG: ReadonlyArray<{
   upgrade?: string;
   upgradeInfo?: Record<string, unknown>;
 }> = [
-  { id: 'gpt-6.2-astra', isDefault: true, efforts: ULTRA },
+  { id: 'gpt-6.3-astra', isDefault: true, efforts: ULTRA },
+  { id: 'gpt-6.2-astra', efforts: ULTRA },
   { id: 'gpt-6-astra', efforts: ULTRA },
   { id: 'gpt-6-sol', efforts: ULTRA },
   { id: 'gpt-6-luna', efforts: MAX },
@@ -366,7 +368,7 @@ export const ASTRA_TIERS = 'low, medium, high, xhigh, max, ultra';
 // ---- Claude fixtures (the fake `claude` as the setup, doctor, and render
 // tests describe it, so one identity change lands in one place) ----
 
-export const FAKE_CLAUDE_VERSION = '2.1.321';
+export const FAKE_CLAUDE_VERSION = '2.1.354';
 
 // What the availability and auth probes report for the fake CLI.
 export function claudeProbeFixture(): { availability: ClaudeAvailability; auth: ClaudeAuthStatus } {

@@ -539,7 +539,7 @@ test('Claude selections are validated before any launch or job record', async ()
     fakeClaudeBin('old-version').env,
   );
   assert.equal(old.status, 1);
-  assert.match(JSON.parse(old.stdout).error, /Claude Code 2\.1\.321 or newer/);
+  assert.match(JSON.parse(old.stdout).error, /Claude Code 2\.1\.354 or newer/);
 
   const loggedOut = companion(
     ['task', '--json', '--model', 'claude:opus', '--role', 'planner', 'x'],

@@ -663,6 +663,7 @@ export function completeTurn(
     // on an inferred completion gets honest empty values, not undefined.
     state.finalTurn = {
       id: state.turnId ?? 'inferred-turn',
+      clientTurnId: null,
       rootTurnId: null,
       status: 'completed',
       items: [],

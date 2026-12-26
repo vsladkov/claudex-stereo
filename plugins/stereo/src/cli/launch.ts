@@ -84,7 +84,7 @@ export interface ResolvedLaunch {
 
 // Validates availability and auth before any job record exists, so a launch
 // failure never appears as a failed job. The Codex check also refreshes the
-// model catalog, so a family selection (`sol`, `sol-5.6`) resolves against the
+// model catalog, so a family selection (`sol`, `sol-6.1`) resolves against the
 // live list. An explicit or role-default effort the model does not take is
 // refused.
 export async function resolveLaunch(input: ResolveLaunchInput): Promise<ResolvedLaunch> {

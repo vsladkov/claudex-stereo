@@ -47,18 +47,18 @@ thread reservations, plus an optional stop-time review gate.
 
 - **Codex authentication or a configured custom model provider.**
   - OpenAI-backed usage contributes to your Codex usage limits. [Learn more](https://developers.openai.com/codex/pricing).
-- **Codex CLI 0.156.1 or later.** The default review gates run GPT-6 Astra (`codex:astra-6`),
-  which older CLIs cannot configure, and Codex model families resolve through the app-server's
-  model list, so a model reaches the plugin once the CLI's list carries it (GPT-6.1 Sol needs
-  0.159.1 or later; GPT-6.2 Astra and GPT-6.2 Sol are listed on 0.169.0). On an older CLI, pin
-  the gates to a raw model id that CLI runs, for example
-  `/stereo:config --plan-reviewer codex:gpt-5.6-sol --implementation-reviewer codex:gpt-5.6-sol`,
+- **Codex CLI 0.177.3 or later.** The default review gates run GPT-6.3 Astra (`codex:astra-6.3`),
+  which Codex's release notes first name in 0.177.3, and Codex model families resolve through the
+  app-server's model list, so a model reaches the plugin once the CLI's list carries it (GPT-6
+  Astra needs 0.156.1 or later and GPT-6.1 Sol 0.159.1; GPT-6.2 Astra and GPT-6.2 Sol are listed
+  on 0.169.0). On an older CLI, pin the gates to a model that CLI lists, for example
+  `/stereo:config --plan-reviewer codex:astra-6.2 --implementation-reviewer codex:astra-6.2`,
   or pass the role flags per run.
 - **Node.js 24 or later** (the plugin runs its TypeScript sources natively via Node's type stripping)
-- **Claude Code 2.1.321 or later, logged in, for Claude roles.** Named Claude selections
+- **Claude Code 2.1.354 or later, logged in, for Claude roles.** Named Claude selections
   (`claude:<family>[-<version>]`) run as headless `claude -p` sessions of the Claude Code CLI the
   plugin runs inside. The default planner (`claude:fable-5.2`) and implementer
-  (`claude:opus-5.5`) are Claude roles and the default review gates (`codex:astra-6`) are Codex
+  (`claude:opus-5.6`) are Claude roles and the default review gates (`codex:astra-6.3`) are Codex
   roles, so both runtimes must be ready for the defaults to work end to end. `/stereo:setup`
   checks the CLI's version and login; if either fails, use the
   [per-role model escape hatches](#troubleshooting).
@@ -178,24 +178,24 @@ Every multi-role command uses role-named model flags (`--planner`, `--plan-revie
 - `claude:<family>[-<version>]` (families `opus`, `fable`, `sonnet`, and `haiku`) runs the role as a
   headless Claude Code session (`claude -p`) that the companion launches, tracks, and resumes as a
   background job, exactly like a Codex selection. A family alone means the newest version the
-  plugin knows (`claude:opus` is Opus 5.5 today); `claude:opus-4.8` pins a version.
+  plugin knows (`claude:opus` is Opus 5.6 today); `claude:opus-4.8` pins a version.
 - `agy:<family>[-<version>]` runs the role as a session of Google's Antigravity CLI (`agy acp`)
   that the companion launches, tracks, and resumes as a background job like the others. The
   families are the Gemini models your Antigravity account lists (`agy:hydrogen`, or
   `agy:hydrogen-4` for one version); see [Antigravity models](#antigravity-models).
 - Anything else is a Codex selection: a model family resolved against your account's Codex model
-  catalog (`codex:sol` for the newest Sol, `codex:sol-5.6` for one version), a raw model id, a
+  catalog (`codex:sol` for the newest Sol, `codex:sol-6.1` for one version), a raw model id, a
   third-party alias, or a qualified `model@provider` id. This documentation writes them with the
   optional `codex:` prefix.
 
 Defaults with no role flags, shared by `/stereo:plan`, `/stereo:implement`, and `/stereo:quick`:
 
-| Role                    | Built-in default (model and version) | Runs                           | Effort                   |
-| ----------------------- | ------------------------------------ | ------------------------------ | ------------------------ |
-| Planner                 | `claude:fable-5.2`                   | Fable 5.2 (`claude-fable-5-2`) | `high` (version default) |
-| Plan reviewer           | `codex:astra-6`                      | GPT-6 Astra (`gpt-6-astra`)    | `high` (version default) |
-| Implementer             | `claude:opus-5.5`                    | Opus 5.5 (`claude-opus-5-5`)   | `high` (version default) |
-| Implementation reviewer | `codex:astra-6`                      | GPT-6 Astra (`gpt-6-astra`)    | `high` (version default) |
+| Role                    | Built-in default (model and version) | Runs                            | Effort                   |
+| ----------------------- | ------------------------------------ | ------------------------------- | ------------------------ |
+| Planner                 | `claude:fable-5.2`                   | Fable 5.2 (`claude-fable-5-2`)  | `high` (version default) |
+| Plan reviewer           | `codex:astra-6.3`                    | GPT-6.3 Astra (`gpt-6.3-astra`) | `high` (version default) |
+| Implementer             | `claude:opus-5.6`                    | Opus 5.6 (`claude-opus-5-6`)    | `high` (version default) |
+| Implementation reviewer | `codex:astra-6.3`                    | GPT-6.3 Astra (`gpt-6.3-astra`) | `high` (version default) |
 
 Each built-in default pins a version, so it moves only through a plugin release. Override a role per
 run with its flags or per workspace with [`/stereo:config`](#stereoconfig). Families, versions, and
@@ -227,7 +227,7 @@ every runtime, against the same `review-output.schema.json` contract used by
 [`/stereo:adversarial-review`](#stereoadversarial-review). Focus text is fenced as untrusted
 steering and weighed without narrowing the standard review contract. Without `--model`, the review
 runs the implementation reviewer's role default, the workspace's stored model
-([`/stereo:config`](#stereoconfig)), else the built-in `codex:astra-6`, and without `--effort` it
+([`/stereo:config`](#stereoconfig)), else the built-in `codex:astra-6.3`, and without `--effort` it
 follows the [effort rules](#effort-rules). `claude:session` applies the same brief inline, with no
 job and no effort. `--native` has no effort or focus control and reviews only the working tree or
 a base branch; it passes no effort and, without `--model`, no model, so Codex's own `config.toml`
@@ -251,7 +251,7 @@ Examples:
 /stereo:review --background
 /stereo:review --model claude:opus
 /stereo:review --model claude:opus focus on rollback safety
-/stereo:review --background --model claude:sonnet-5.5 --effort high focus on rollback safety
+/stereo:review --background --model claude:sonnet-5.6 --effort high focus on rollback safety
 /stereo:review --native
 ```
 
@@ -309,8 +309,8 @@ model versions each runtime knows, a family's other versions newest first:
 
 ```text
 - implementer: claude:opus-4.8 (effort high) → claude-opus-4-8 (effort high)
-- plan-reviewer: not set → gpt-6-astra (effort high, built-in codex:astra-6)
-- claude:opus → claude-opus-5-5 (effort high; also 4.8 xhigh)
+- plan-reviewer: not set → gpt-6.3-astra (effort high, built-in codex:astra-6.3)
+- claude:opus → claude-opus-5-6 (effort high; also 5.5 high, 5 xhigh, 4.8 xhigh, 4.7 xhigh, 4.6 high)
 ```
 
 A change that would leave a role's stored entry invalid is refused before anything is stored. A
@@ -489,7 +489,7 @@ repository's gates do not already run, and a denied write fails the job with the
 [`/stereo:config --claude-sandbox on`](#stereoconfig) adds Claude Code's own Bash sandbox. Before
 edits, the command scans the plan for steps outside that scope (version bumps, package
 installation, out-of-gate code generation, migrations, network access, or interactive
-processes) and asks whether to switch to the `codex:astra-6` implementer, leave those steps for you,
+processes) and asks whether to switch to the `codex:astra-6.3` implementer, leave those steps for you,
 or stop. The orchestrator never executes shell text requested by a model.
 
 **Verification is staged.** A baseline gate snapshot taken before implementation attributes every
@@ -647,7 +647,7 @@ committed or pushed.
 
 Runs one already-approved stored plan through 2 or 3 independent implementers. With no
 `--implementer` flags, the default lineup uses the workspace `implementer` model for `c1` when it is
-valid and Codex-routed, otherwise `codex:astra-6`; `c2` is `claude:opus-5.5`. Each contestant's
+valid and Codex-routed, otherwise `codex:astra-6.3`; `c2` is `claude:opus-5.6`. Each contestant's
 effort follows the [effort rules](#effort-rules) as an implementer (`high` for both defaults) and a
 paired `--implementer-effort` overrides it. Each contestant starts in its own detached temporary
 worktree at the same `HEAD`, so the main working tree stays untouched while contestants run and
@@ -704,7 +704,7 @@ limits before racing expensive models.
 /stereo:tournament --implementer codex:sol --implementer claude:opus
 /stereo:tournament --implementer codex:sol --implementer codex:luna
 /stereo:tournament --implementer codex:sol --implementer codex:sol --implementer-effort high --implementer-effort max
-/stereo:tournament --implementer claude:opus-5.5 --implementer claude:fable --implementer-effort high --implementer-effort xhigh
+/stereo:tournament --implementer claude:opus-5.6 --implementer claude:fable --implementer-effort high --implementer-effort xhigh
 /stereo:tournament --slot api-rate-limit --implementer codex:sol --implementer codex:terra --implementation-reviewer claude:opus
 ```
 
@@ -753,7 +753,7 @@ Ask Codex to redesign the database connection to be more resilient.
   Gemini work, use `/stereo:quick` or `/stereo:implement` with `--implementer claude:<family>` or
   `--implementer agy:<family>`, or `/stereo:review` or `/stereo:adversarial-review` with
   `--model claude:<family>` or `--model agy:<family>`.
-- Codex families such as `codex:luna` and version pins such as `codex:sol-5.6` are explained under
+- Codex families such as `codex:luna` and version pins such as `codex:sol-6.1` are explained under
   [Codex model families](#codex-model-families);
   third-party aliases are listed under [Other model providers](#other-model-providers)
 - follow-up rescue requests can continue this session's latest Codex task
@@ -828,8 +828,8 @@ totals are local job accounting, not Codex, Claude, or Antigravity account usage
 **`/stereo:result`**: shows the final stored output for a finished job, headed by its runtime
 (`# Codex Review`, `# Claude Plan Review`, and so on). A run that ended with a non-zero status
 renders a `Run failed: …` line, plus `Denied: …` when a Claude write was denied. Every result ends
-with `Model:` (the exact id the job ran, `claude-opus-5-5` for a `claude:opus` request today and
-`gpt-6.2-astra` for `codex:astra`), its token usage, `Cost:` for a Claude job, and, when available, the
+with `Model:` (the exact id the job ran, `claude-opus-5-6` for a `claude:opus` request today and
+`gpt-6.3-astra` for `codex:astra`), its token usage, `Cost:` for a Claude job, and, when available, the
 session ID with a resume command: `Resume in Codex: codex resume <session-id>` or
 `Resume in Claude: claude --resume <session-id>`. An Antigravity job (`# Antigravity Review`)
 shows its session ID with neither: the CLI reports no cost, and its sessions resume only through
@@ -881,7 +881,7 @@ CLI's version, whether it is signed in, the account's quota, and its models.
 If Codex is missing and npm is available, it can offer to install Codex for you.
 
 The report opens with `# Stereo Setup` and a `Status:` line that reads `ready` or
-`needs attention`; a missing, too-old (before 2.1.321), or logged-out Claude Code CLI turns it to
+`needs attention`; a missing, too-old (before 2.1.354), or logged-out Claude Code CLI turns it to
 `needs attention`, because the built-in planner and implementer are Claude roles, while Codex roles
 stay usable. The report covers:
 
@@ -896,7 +896,7 @@ stay usable. The report covers:
 - a `Models` listing: every Claude version the plugin knows, every Codex family the account's
   catalog lists, and every Antigravity family the account's model list holds (both refreshed on
   every setup run), each with the id its alias resolves to and its default effort
-  (`claude:opus → claude-opus-5-5 (effort high; also 4.8 xhigh)`,
+  (`claude:opus → claude-opus-5-6 (effort high; also 5.5 high, 5 xhigh, 4.8 xhigh, 4.7 xhigh, 4.6 high)`,
   `agy:hydrogen → gemini-4-hydrogen (effort high)`), plus a next step for any role default the
   catalog cannot run
 - the session runtime, thread reservations it could neither read nor remove (the check removes
@@ -1028,10 +1028,10 @@ flag remains free-form, and `/stereo:config` replaces any default for one reposi
 explicit role flag > stored workspace role default > built-in default; the reviewer a stored plan
 names never resolves the implementer.
 
-| Situation                        | Change from the defaults                                                                 |
-| -------------------------------- | ---------------------------------------------------------------------------------------- |
-| Command-heavy or Codex-side work | `--implementer codex:astra-6`, which moves the implementation gate to `claude:fable-5.2` |
-| Cheapest implementation gate     | `--implementation-reviewer claude:session`                                               |
+| Situation                        | Change from the defaults                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------ |
+| Command-heavy or Codex-side work | `--implementer codex:astra-6.3`, which moves the implementation gate to `claude:fable-5.2` |
+| Cheapest implementation gate     | `--implementation-reviewer claude:session`                                                 |
 
 For most work, use the defaults:
 
@@ -1052,7 +1052,7 @@ advisory on approved runs and binding on unapproved ones), so what a contained r
 the argument around them, not the findings. A plan whose steps need commands outside the
 implementer's build/test scope (version bumps, package installation, out-of-gate codegen,
 migrations, network access, interactive processes) prompts a switch to a command-capable Codex
-implementer (`codex:astra-6`), which starts a fresh thread with the plan embedded.
+implementer (`codex:astra-6.3`), which starts a fresh thread with the plan embedded.
 
 Each route prices the workflow differently:
 
@@ -1084,7 +1084,7 @@ CLI) and is required for the same reason. `codex:` names the Codex app-server an
 Codex side cannot be enumerated and includes third-party providers; this documentation writes it
 for symmetry. Stored state, status output, and reports carry the exact id a launch passed, never
 a third spelling and never a bare alias: `Model: gpt-6.2-sol` is what `codex:sol` resolved to,
-`Model: claude-opus-5-5` is what `claude:opus` or `claude:opus-5.5` ran, and
+`Model: claude-opus-5-6` is what `claude:opus` or `claude:opus-5.6` ran, and
 `Model: gemini-4-hydrogen` is what `agy:hydrogen` ran.
 
 ### Codex model families
@@ -1092,24 +1092,26 @@ a third spelling and never a bare alias: `Model: gpt-6.2-sol` is what `codex:sol
 A Codex selection names a model family; the companion resolves it to the newest version the
 account's Codex model catalog lists, and `-<version>` pins one:
 
-| Selection                         | Resolves to (catalog of 2026-11-17) | Default effort |
+| Selection                         | Resolves to (catalog of 2026-12-26) | Default effort |
 | --------------------------------- | ----------------------------------- | -------------- |
-| `codex:astra` / `codex:astra-6.2` | `gpt-6.2-astra`                     | `xhigh`        |
+| `codex:astra` / `codex:astra-6.3` | `gpt-6.3-astra`                     | `high`         |
+| `codex:astra-6.2`                 | `gpt-6.2-astra`                     | `xhigh`        |
 | `codex:astra-6`                   | `gpt-6-astra`                       | `high`         |
 | `codex:sol` / `codex:sol-6.2`     | `gpt-6.2-sol`                       | `xhigh`        |
 | `codex:sol-6.1`                   | `gpt-6.1-sol`                       | `xhigh`        |
 | `codex:sol-6`                     | `gpt-6-sol`                         | `xhigh`        |
-| `codex:sol-5.6`                   | `gpt-5.6-sol`                       | `xhigh`        |
 | `codex:terra` / `codex:terra-6.1` | `gpt-6.1-terra`                     | `max`          |
-| `codex:terra-5.6`                 | `gpt-5.6-terra`                     | `xhigh`        |
 | `codex:luna` / `codex:luna-6`     | `gpt-6-luna`                        | `max`          |
 | `codex:luna-5.6`                  | `gpt-5.6-luna`                      | `xhigh`        |
 
+GPT-5.6 Sol and GPT-5.6 Terra left the Codex catalog in December 2026, so `codex:sol-5.6` and
+`codex:terra-5.6` no longer resolve.
+
 A family alias follows the catalog: a family that gains a new version resolves to it
-automatically (`codex:sol` moved from `gpt-6.1-sol` to `gpt-6.2-sol` when GPT-6.2 Sol appeared), so
-new OpenAI models need no plugin release. Both review gates default to the pinned `codex:astra-6`,
-so they stay on GPT-6 Astra while `codex:astra` follows the catalog to GPT-6.2 Astra; a built-in
-default moves only through a plugin release. A family or version
+automatically (`codex:astra` moved from `gpt-6.2-astra` to `gpt-6.3-astra` when GPT-6.3 Astra
+appeared), so new OpenAI models need no plugin release. Both review gates default to the pinned
+`codex:astra-6.3`, so they stay on GPT-6.3 Astra when `codex:astra` follows the catalog to a later
+version; a built-in default moves only through a plugin release. A family or version
 the catalog does not list is refused before any job record, naming what the catalog does list; a
 raw model id passes through unchanged, matched case-insensitively (`codex:GPT-6-Astra` runs as
 `gpt-6-astra`). A word with a digit or punctuation that the catalog does not list as a family is a
@@ -1119,7 +1121,7 @@ misspelled `codex:atsra` is refused as an unknown family.
 A launch refreshes the catalog when the cached copy is older than ten minutes, and
 `/stereo:setup` always refreshes it; it is cached at
 `$CODEX_HOME/companion-state/codex-models.json`. Before the first fetch, a built-in snapshot that
-lists only GPT-6 Astra stands in, so a launch whose fetch fails with nothing cached resolves only
+lists only GPT-6.3 Astra stands in, so a launch whose fetch fails with nothing cached resolves only
 `codex:astra` and refuses any other family word
 (`Cannot resolve "<selection>": fetching the Codex model catalog failed (…) …`).
 
@@ -1136,7 +1138,8 @@ plugin always passes Claude Code the exact id, never a bare alias:
 
 | Version    | Selection                                      | Model argument      | Default effort |
 | ---------- | ---------------------------------------------- | ------------------- | -------------- |
-| Opus 5.5   | `claude:opus` (alias) or `claude:opus-5.5`     | `claude-opus-5-5`   | `high`         |
+| Opus 5.6   | `claude:opus` (alias) or `claude:opus-5.6`     | `claude-opus-5-6`   | `high`         |
+| Opus 5.5   | `claude:opus-5.5`                              | `claude-opus-5-5`   | `high`         |
 | Opus 5     | `claude:opus-5`                                | `claude-opus-5`     | `xhigh`        |
 | Opus 4.8   | `claude:opus-4.8`                              | `claude-opus-4-8`   | `xhigh`        |
 | Opus 4.7   | `claude:opus-4.7`                              | `claude-opus-4-7`   | `xhigh`        |
@@ -1144,13 +1147,14 @@ plugin always passes Claude Code the exact id, never a bare alias:
 | Fable 5.2  | `claude:fable` (alias) or `claude:fable-5.2`   | `claude-fable-5-2`  | `high`         |
 | Fable 5.1  | `claude:fable-5.1`                             | `claude-fable-5-1`  | `xhigh`        |
 | Fable 5    | `claude:fable-5`                               | `claude-fable-5`    | `xhigh`        |
-| Sonnet 5.5 | `claude:sonnet` (alias) or `claude:sonnet-5.5` | `claude-sonnet-5-5` | `xhigh`        |
+| Sonnet 5.6 | `claude:sonnet` (alias) or `claude:sonnet-5.6` | `claude-sonnet-5-6` | `xhigh`        |
+| Sonnet 5.5 | `claude:sonnet-5.5`                            | `claude-sonnet-5-5` | `xhigh`        |
 | Sonnet 5   | `claude:sonnet-5`                              | `claude-sonnet-5`   | `xhigh`        |
 | Sonnet 4.6 | `claude:sonnet-4.6`                            | `claude-sonnet-4-6` | `high`         |
 | Haiku 5.5  | `claude:haiku` (alias) or `claude:haiku-5.5`   | `claude-haiku-5-5`  | `max`          |
 | Haiku 4.5  | `claude:haiku-4.5`                             | `claude-haiku-4-5`  | none           |
 
-A pin may separate its version's segments with `.` or `-` (`claude:opus-5-5` is `claude:opus-5.5`).
+A pin may separate its version's segments with `.` or `-` (`claude:opus-5-6` is `claude:opus-5.6`).
 A version the table does not know, a misspelled family, or any other text after `claude:` is
 rejected before launch, naming the families or versions the plugin knows. Haiku 4.5 takes no effort,
 and Opus 4.6 and Sonnet 4.6 have no `xhigh`: an effort flag a version does not take, or such an
@@ -1251,12 +1255,12 @@ command-wide `--effort` on `/stereo:plan`, `/stereo:implement`, `/stereo:quick`,
    carries an effort. The default is the workspace's stored default when it names a model, else the
    built-in, which names no effort: an effort stored with `/stereo:config` without a model applies to
    the built-in model. Models compare by the id they resolve to, so `--implementer claude:opus`
-   matches a `claude:opus-5.5` default while Opus 5.5 is the newest Opus, and
+   matches a `claude:opus-5.6` default while Opus 5.6 is the newest Opus, and
    `--implementer claude:opus-4.8` does not.
-3. Otherwise the selected version's default effort. Opus 5.5 and Fable 5.2 default to `high`, and
+3. Otherwise the selected version's default effort. Opus 5.6, Opus 5.5, and Fable 5.2 default to `high`, and
    Haiku 5.5 to `max`. Every other Claude version defaults to `xhigh`, except Opus 4.6 and Sonnet
-   4.6, which have no `xhigh` and default to `high`, and Haiku 4.5, which takes none. GPT-6 Astra
-   defaults to `high`, and GPT-6.1 Terra and GPT-6 Luna to `max`. Every other Codex version,
+   4.6, which have no `xhigh` and default to `high`, and Haiku 4.5, which takes none. GPT-6.3 Astra
+   and GPT-6 Astra default to `high`, and GPT-6.1 Terra and GPT-6 Luna to `max`. Every other Codex version,
    GPT-6.2 Astra included, defaults to `xhigh`, or the highest tier below it that the catalog
    lists for that model. Third-party provider models take none. Gemini 4 Hydrogen and Gemini 4
    Neon default to `high`, and every other Antigravity model to `xhigh`, or the highest tier below
@@ -1353,7 +1357,7 @@ building and testing its own changes.
 | `--background` and `/stereo:status`                                    | Durable jobs and status                              | Durable jobs and status; `claude:session` has no job          | Durable jobs and status                            | One job protocol for every runtime; only the inline route lives in this conversation    |
 | Cost and CLI resume in a job's result                                  | Usage and `codex resume`                             | Usage, `Cost:`, and `claude --resume`                         | Usage only: no cost, and resume through the plugin | What each CLI reports and can continue by itself                                        |
 
-Implementation review defaults to `codex:astra-6`, independent of both the orchestrating session
+Implementation review defaults to `codex:astra-6.3`, independent of both the orchestrating session
 and the Claude-routed default implementer that produced the work: under the defaults every
 artifact is judged by the other ecosystem; Codex challenges the Claude plan, and Codex gates the
 Claude-built delta. `--implementation-reviewer claude:fable` keeps that gate contained on the
@@ -1500,7 +1504,7 @@ Claude implementer running with `/stereo:config --claude-sandbox on` uses the sa
 sandbox and needs the same setting.
 
 **Claude roles are unavailable: the Claude Code CLI is too old or logged out.** Named Claude
-selections need Claude Code 2.1.321 or newer with an active login (or `ANTHROPIC_API_KEY`,
+selections need Claude Code 2.1.354 or newer with an active login (or `ANTHROPIC_API_KEY`,
 `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_USE_BEDROCK`, or
 `CLAUDE_CODE_USE_VERTEX` set, which `/stereo:setup` reports as the auth in use; an `apiKeyHelper`
 in your user settings also reaches every role); the default planner and implementer depend on
@@ -1528,7 +1532,7 @@ two corrections. Rerun it, or route that role to another model.
 A Codex family or version pin must be one the account's catalog lists; run `/stereo:setup` to see
 them, or pass a raw model id, which is never checked against the family list. When no catalog has
 been fetched and the fetch fails, only `codex:astra` resolves; fix the fetch (`/stereo:setup` names
-the failure) or pass a raw model id. When the account's catalog lacks GPT-6 Astra, the built-in
+the failure) or pass a raw model id. When the account's catalog lacks GPT-6.3 Astra, the built-in
 review gates cannot run, and a model-less plan review, `/stereo:review`, or
 `/stereo:adversarial-review` fails before any job record naming that default. Store gates the
 catalog lists, for example

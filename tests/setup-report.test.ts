@@ -316,7 +316,7 @@ test('setup renders one model listing with the catalog it came from, outside the
   assert.match(
     rendered,
     new RegExp(
-      String.raw`\nModels \(efforts are role-launch defaults; a Codex task without a role runs at Codex's own\):\n- Codex catalog: live Codex catalog fetched 2026-09-24T00:00:00\.000Z at \S+codex-models\.json\n- claude:opus → ${claudeModelId('opus', opus.version)} \(effort ${opus.effort}; also [^)]+\)\n[\s\S]*- codex:astra → gpt-6\.2-astra \(effort xhigh; also 6 high\)\n- codex:luna → gpt-6-luna \(effort max; also 5\.6 xhigh\)\n- codex:sol → gpt-6-sol \(effort xhigh; also 5\.6 xhigh\)\n- codex:terra → gpt-5\.6-terra \(effort xhigh\)\n`,
+      String.raw`\nModels \(efforts are role-launch defaults; a Codex task without a role runs at Codex's own\):\n- Codex catalog: live Codex catalog fetched 2026-09-24T00:00:00\.000Z at \S+codex-models\.json\n- claude:opus → ${claudeModelId('opus', opus.version)} \(effort ${opus.effort}; also [^)]+\)\n[\s\S]*- codex:astra → gpt-6\.3-astra \(effort high; also 6\.2 xhigh, 6 high\)\n- codex:luna → gpt-6-luna \(effort max; also 5\.6 xhigh\)\n- codex:sol → gpt-6-sol \(effort xhigh; also 5\.6 xhigh\)\n- codex:terra → gpt-5\.6-terra \(effort xhigh\)\n`,
     ),
   );
   assert.doesNotMatch(
@@ -338,7 +338,7 @@ test('setup shows the one-model built-in floor until a catalog has been fetched'
     rendered,
     /- Codex catalog: built-in snapshot \(no catalog fetched yet; \/stereo:setup refreshes it\)\n/,
   );
-  assert.match(rendered, /\n- codex:astra → gpt-6-astra \(effort high\)\n/);
+  assert.match(rendered, /\n- codex:astra → gpt-6\.3-astra \(effort high\)\n/);
   assert.doesNotMatch(rendered, /codex:sol/);
 });
 
@@ -421,7 +421,7 @@ test('setup omits the Codex catalog when Codex is not installed', async () => {
 test('setup reports the Claude CLI, its login, and the Claude version table', async () => {
   const report = await buildSetupReport(makeTempDir(), [], setupDeps(authStatus()));
   const rendered = renderSetupReport(report);
-  assert.match(rendered, /- claude: 2\.1\.321 \(Claude Code\)\n/);
+  assert.match(rendered, /- claude: 2\.1\.354 \(Claude Code\)\n/);
   assert.match(rendered, /- claude auth: Claude login active for fake@example\.com \(team\)\n/);
   assert.equal(
     report.nextSteps.some((step) => step.includes('Claude roles')),
@@ -432,7 +432,7 @@ test('setup reports the Claude CLI, its login, and the Claude version table', as
   old.getClaudeAvailability = () => ({
     available: false,
     detail:
-      '2.1.200 (Claude Code); Claude roles need Claude Code 2.1.321 or newer (run `claude update`)',
+      '2.1.200 (Claude Code); Claude roles need Claude Code 2.1.354 or newer (run `claude update`)',
     version: '2.1.200',
     binary: 'claude',
   });
@@ -440,7 +440,7 @@ test('setup reports the Claude CLI, its login, and the Claude version table', as
   assert.equal(oldReport.claudeAuth, null);
   assert.match(
     oldReport.nextSteps.find((step) => step.startsWith('Claude roles')) ?? '',
-    /Claude roles \(claude:<family>\[-<version>\]\) are unavailable: 2\.1\.200 .* Install or update Claude Code to 2\.1\.321 or newer; Codex roles are unaffected\./,
+    /Claude roles \(claude:<family>\[-<version>\]\) are unavailable: 2\.1\.200 .* Install or update Claude Code to 2\.1\.354 or newer; Codex roles are unaffected\./,
   );
   assert.equal(oldReport.ready, false, 'the built-in planner and implementer are Claude roles');
   assert.match(renderSetupReport(oldReport), /Status: needs attention/);

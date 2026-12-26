@@ -2050,7 +2050,7 @@
                 <span class="stepnum">02 · CHALLENGE</span>
                 <h3>A second model challenges assumptions</h3>
                 <p>
-                  Adversarial review through bounded revision rounds. <code>codex:astra-6</code>
+                  Adversarial review through bounded revision rounds. <code>codex:astra-6.3</code>
                 </p>
               </div>
             </li>
@@ -2074,7 +2074,7 @@
                 <h3>Claude builds and verifies in a contained session</h3>
                 <p>
                   The delta is built and tested before the review gate, in any-language repos.
-                  <code>claude:opus-5.5</code>
+                  <code>claude:opus-5.6</code>
                 </p>
               </div>
             </li>
@@ -2097,7 +2097,7 @@
               <div class="duo-card">
                 <span class="stepnum">04 · GATE</span>
                 <h3>A fresh reviewer gates the diff</h3>
-                <p>The gate runs outside the session. <code>codex:astra-6</code></p>
+                <p>The gate runs outside the session. <code>codex:astra-6.3</code></p>
               </div>
             </li>
           </ol>
@@ -2203,14 +2203,14 @@
                   <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude · ~/dev/api</div>
                   <pre><span class="d">&gt;</span> /stereo:plan add rate limiting to the public API
 <span class="c">◆ planner claude:fable-5.2</span> <span class="d">· claude-fable-5-2 · drafting (read-only)…</span>
-<span class="x">◆ plan-reviewer codex:astra-6</span> <span class="d">· gpt-6-astra · round 1: needs-revision · 3 findings</span>
-<span class="x">◆ plan-reviewer codex:astra-6</span> <span class="d">· round 2:</span> <span class="ok">approve</span>
+<span class="x">◆ plan-reviewer codex:astra-6.3</span> <span class="d">· gpt-6.3-astra · round 1: needs-revision · 3 findings</span>
+<span class="x">◆ plan-reviewer codex:astra-6.3</span> <span class="d">· round 2:</span> <span class="ok">approve</span>
 <span class="ok">✓</span> plan stored <span class="d">· run /stereo:implement</span>
 
 <span class="d">&gt;</span> /stereo:implement
-<span class="c">◆ implementer claude:opus-5.5</span> <span class="d">· claude-opus-5-5 · 14 files changed</span>
+<span class="c">◆ implementer claude:opus-5.6</span> <span class="d">· claude-opus-5-6 · 14 files changed</span>
 <span class="d">◆ implementer-run tests</span> <span class="ok">✓</span> <span class="d">· static checks</span> <span class="ok">✓</span>
-<span class="x">◆ implementation-reviewer codex:astra-6</span> <span class="d">· gpt-6-astra · acceptable · 0 fixes</span>
+<span class="x">◆ implementation-reviewer codex:astra-6.3</span> <span class="d">· gpt-6.3-astra · acceptable · 0 fixes</span>
 <span class="ok">✓</span> done <span class="d">· nothing committed; review and commit yourself</span></pre>
                 </div>
                 <figcaption>
@@ -2232,9 +2232,9 @@
                   <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude · ~/dev/api</div>
                   <pre><span class="d">&gt;</span> /stereo:quick fix the retry delay calculation
 <span class="c">◆ planner claude:fable-5.2</span> <span class="d">· plan drafted (read-only)</span>
-<span class="x">◆ plan-reviewer codex:astra-6</span> <span class="d">· round 1:</span> <span class="ok">approve</span>
-<span class="c">◆ implementer claude:opus-5.5</span> <span class="d">· 2 files changed · tests</span> <span class="ok">✓</span>
-<span class="x">◆ implementation-reviewer codex:astra-6</span> <span class="d">· acceptable · 0 fixes</span>
+<span class="x">◆ plan-reviewer codex:astra-6.3</span> <span class="d">· round 1:</span> <span class="ok">approve</span>
+<span class="c">◆ implementer claude:opus-5.6</span> <span class="d">· 2 files changed · tests</span> <span class="ok">✓</span>
+<span class="x">◆ implementation-reviewer codex:astra-6.3</span> <span class="d">· acceptable · 0 fixes</span>
 <span class="ok">✓</span> done <span class="d">· nothing committed; review and commit yourself</span></pre>
                 </div>
               </figure>
@@ -2308,9 +2308,9 @@
               <figure>
                 <div class="term">
                   <div class="term-bar"><i></i><i></i><i></i>&nbsp; claude · ~/dev/api</div>
-                  <pre><span class="d">&gt;</span> /stereo:tournament --implementer codex:astra-6 --implementer claude:opus-5.5 --implementer agy:hydrogen
-<span class="x">◆ c1 codex:astra-6</span> <span class="d">· own worktree · 9 files changed</span>
-<span class="c">◆ c2 claude:opus-5.5</span> <span class="d">· own worktree · 11 files changed</span>
+                  <pre><span class="d">&gt;</span> /stereo:tournament --implementer codex:astra-6.3 --implementer claude:opus-5.6 --implementer agy:hydrogen
+<span class="x">◆ c1 codex:astra-6.3</span> <span class="d">· own worktree · 9 files changed</span>
+<span class="c">◆ c2 claude:opus-5.6</span> <span class="d">· own worktree · 11 files changed</span>
 <span class="g">◆ c3 agy:hydrogen</span> <span class="d">· own worktree · 8 files changed</span>
 <span class="c">◆ implementation-reviewer claude:fable-5.2</span> <span class="d">· c1 acceptable · c2 acceptable · c3 not acceptable</span>
 <span class="d">?</span> two acceptable deltas differ <span class="d">· compare them and choose which to hand back</span></pre>
@@ -2523,18 +2523,18 @@
             </li>
             <li class="card tx">
               <span class="role">Plan reviewer</span>
-              <code class="sel">codex:astra-6</code>
-              <p>GPT-6 Astra · effort high</p>
+              <code class="sel">codex:astra-6.3</code>
+              <p>GPT-6.3 Astra · effort high</p>
             </li>
             <li class="card tc">
               <span class="role">Implementer</span>
-              <code class="sel">claude:opus-5.5</code>
-              <p>Opus 5.5 · effort high</p>
+              <code class="sel">claude:opus-5.6</code>
+              <p>Opus 5.6 · effort high</p>
             </li>
             <li class="card tx">
               <span class="role">Implementation reviewer</span>
-              <code class="sel">codex:astra-6</code>
-              <p>GPT-6 Astra · effort high</p>
+              <code class="sel">codex:astra-6.3</code>
+              <p>GPT-6.3 Astra · effort high</p>
             </li>
           </ul>
           <p class="tcap">
@@ -2572,8 +2572,8 @@
             <fieldset>
               <legend>Plan reviewer</legend>
               <label class="lx">
-                <input type="radio" name="plan-reviewer" value="codex:astra-6" checked />
-                <span>codex:astra-6</span>
+                <input type="radio" name="plan-reviewer" value="codex:astra-6.3" checked />
+                <span>codex:astra-6.3</span>
               </label>
               <label class="lx">
                 <input type="radio" name="plan-reviewer" value="codex:sol" />
@@ -2599,8 +2599,8 @@
             <fieldset>
               <legend>Implementer</legend>
               <label class="lc">
-                <input type="radio" name="implementer" value="claude:opus-5.5" checked />
-                <span>claude:opus-5.5</span>
+                <input type="radio" name="implementer" value="claude:opus-5.6" checked />
+                <span>claude:opus-5.6</span>
               </label>
               <label class="lc">
                 <input type="radio" name="implementer" value="claude:opus-4.8" />
@@ -2611,8 +2611,8 @@
                 <span>codex:sol</span>
               </label>
               <label class="lx">
-                <input type="radio" name="implementer" value="codex:sol-5.6" />
-                <span>codex:sol-5.6</span>
+                <input type="radio" name="implementer" value="codex:sol-6.1" />
+                <span>codex:sol-6.1</span>
               </label>
               <label class="lx">
                 <input type="radio" name="implementer" value="codex:kimi" />
@@ -2626,8 +2626,13 @@
             <fieldset>
               <legend>Implementation reviewer</legend>
               <label class="lx">
-                <input type="radio" name="implementation-reviewer" value="codex:astra-6" checked />
-                <span>codex:astra-6</span>
+                <input
+                  type="radio"
+                  name="implementation-reviewer"
+                  value="codex:astra-6.3"
+                  checked
+                />
+                <span>codex:astra-6.3</span>
               </label>
               <label class="lx">
                 <input type="radio" name="implementation-reviewer" value="codex:sol" />
@@ -2703,10 +2708,10 @@
                       <td>
                         <span
                           ><code class="cc">claude:opus</code> or
-                          <code class="cc">claude:opus-5.5</code></span
+                          <code class="cc">claude:opus-5.6</code></span
                         >
                       </td>
-                      <td data-l="Runs"><span>Opus 5.5 (<code>claude-opus-5-5</code>)</span></td>
+                      <td data-l="Runs"><span>Opus 5.6 (<code>claude-opus-5-6</code>)</span></td>
                       <td data-l="Default effort"><span>high</span></td>
                     </tr>
                     <tr>
@@ -2723,11 +2728,11 @@
                       <td>
                         <span
                           ><code class="cc">claude:sonnet</code> or
-                          <code class="cc">claude:sonnet-5.5</code></span
+                          <code class="cc">claude:sonnet-5.6</code></span
                         >
                       </td>
                       <td data-l="Runs">
-                        <span>Sonnet 5.5 (<code>claude-sonnet-5-5</code>)</span>
+                        <span>Sonnet 5.6 (<code>claude-sonnet-5-6</code>)</span>
                       </td>
                       <td data-l="Default effort"><span>xhigh</span></td>
                     </tr>
@@ -2745,7 +2750,8 @@
                       <td><span>Earlier versions, by pin</span></td>
                       <td data-l="Runs">
                         <span
-                          >Opus 5, 4.8, 4.7, 4.6 · Fable 5.1, 5 · Sonnet 5, 4.6 · Haiku 4.5</span
+                          >Opus 5.5, 5, 4.8, 4.7, 4.6 · Fable 5.1, 5 · Sonnet 5.5, 5, 4.6 · Haiku
+                          4.5</span
                         >
                       </td>
                       <td data-l="Default effort"><span>per version</span></td>
@@ -2785,21 +2791,15 @@
                   <tbody>
                     <tr>
                       <td>
-                        <span><code class="cx">codex:astra-6</code></span>
+                        <span
+                          ><code class="cx">codex:astra</code> or
+                          <code class="cx">codex:astra-6.3</code></span
+                        >
                       </td>
                       <td data-l="Resolves to">
-                        <span><code>gpt-6-astra</code>, the default review gates</span>
+                        <span><code>gpt-6.3-astra</code>, the default review gates</span>
                       </td>
                       <td data-l="Default effort"><span>high</span></td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <span><code class="cx">codex:astra</code></span>
-                      </td>
-                      <td data-l="Resolves to">
-                        <span><code>gpt-6.2-astra</code></span>
-                      </td>
-                      <td data-l="Default effort"><span>xhigh</span></td>
                     </tr>
                     <tr>
                       <td>
@@ -2831,9 +2831,9 @@
                     <tr>
                       <td><span>Earlier versions, by pin</span></td>
                       <td data-l="Resolves to">
-                        <span>Sol 6.1, 6, 5.6 · Terra 5.6 · Luna 5.6</span>
+                        <span>Astra 6.2, 6 · Sol 6.1, 6 · Luna 5.6</span>
                       </td>
-                      <td data-l="Default effort"><span>xhigh</span></td>
+                      <td data-l="Default effort"><span>per version</span></td>
                     </tr>
                     <tr>
                       <td>
@@ -2855,10 +2855,11 @@
               </div>
 
               <p class="tcap">
-                Resolved against your account&rsquo;s live Codex catalog (shown as of 2026-11-17),
+                Resolved against your account&rsquo;s live Codex catalog (shown as of 2026-12-26),
                 so a new OpenAI model needs no plugin release. The catalog is the one your Codex CLI
-                lists: GPT-6.2 Astra and Sol need CLI 0.169.0 or newer and GPT-6.1 Sol 0.159.1, and
-                on an older CLI a family resolves to the newest version it does list. Probe a
+                lists: GPT-6.3 Astra needs CLI 0.177.3 or newer, GPT-6.2 Astra and Sol 0.169.0, and
+                GPT-6.1 Sol 0.159.1, and on an older CLI a family resolves to the newest version it
+                does list. GPT-5.6 Sol and Terra left the catalog in December 2026. Probe a
                 third-party provider with a small
                 <code>--plan-reviewer codex:&lt;alias&gt;</code> round before trusting it with
                 implementation; see
@@ -3491,7 +3492,7 @@
                       <path d="m5 12.5 4.5 4.5L19 7.5" />
                     </svg>
                     <span
-                      ><b>Claude Code 2.1.321 or newer</b>, logged in. Claude roles run as headless
+                      ><b>Claude Code 2.1.354 or newer</b>, logged in. Claude roles run as headless
                       <code>claude -p</code> sessions.</span
                     >
                   </li>
@@ -3536,9 +3537,10 @@
                           rel="noopener"
                           >Codex CLI</a
                         >
-                        0.156.1 or newer</b
-                      >, signed in, or a configured custom provider; the GPT-6.2 models need
-                      0.169.0. OpenAI-backed runs count against your Codex usage.</span
+                        0.177.3 or newer</b
+                      >, signed in, or a configured custom provider. The default review gates run
+                      GPT-6.3 Astra, which older CLIs do not list. OpenAI-backed runs count against
+                      your Codex usage.</span
                     >
                   </li>
                 </ul>
@@ -3736,9 +3738,9 @@
       if (rcForm) {
         const defaults = {
           planner: 'claude:fable-5.2',
-          'plan-reviewer': 'codex:astra-6',
-          implementer: 'claude:opus-5.5',
-          'implementation-reviewer': 'codex:astra-6',
+          'plan-reviewer': 'codex:astra-6.3',
+          implementer: 'claude:opus-5.6',
+          'implementation-reviewer': 'codex:astra-6.3',
         };
         const planOut = document.getElementById('rc-plan');
         const implOut = document.getElementById('rc-impl');

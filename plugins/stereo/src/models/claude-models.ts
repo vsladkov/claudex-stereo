@@ -32,7 +32,7 @@ export const CLAUDE_EFFORT_LADDER = ['low', 'medium', 'high', 'xhigh', 'max'] as
 export type ClaudeEffort = (typeof CLAUDE_EFFORT_LADDER)[number];
 const CLAUDE_EFFORT_SET: ReadonlySet<string> = new Set(CLAUDE_EFFORT_LADDER);
 
-// `claude:opus or claude:opus-5.5`: the first family and its newest version.
+// `claude:opus or claude:opus-5.6`: the first family and its newest version.
 const FIRST_FAMILY = CLAUDE_FAMILIES[0] as string;
 const CLAUDE_EXAMPLE = `claude:${FIRST_FAMILY} or claude:${FIRST_FAMILY}-${
   (latestModelVersion('claude', FIRST_FAMILY) as ModelVersionRow).version

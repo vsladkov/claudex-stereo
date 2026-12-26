@@ -128,12 +128,12 @@ test('--thread resumes a Claude session with the --model and --role given, and o
   assert.equal(resumed.status, 0, resumed.stderr);
   const run = readFakeClaudeState(binDir).lastRun!;
   assert.equal(run.resume, session);
-  assert.equal(run.model, 'claude-opus-5-5');
+  assert.equal(run.model, 'claude-opus-5-6');
   assert.equal(run.agent, 'stereo-planner');
   const resumedJob = requireCompanionState(repo, env).jobs[0];
   assert.equal(resumedJob?.runtime, 'claude');
   assert.equal(resumedJob?.role, 'planner');
-  assert.equal(resumedJob?.model, 'claude-opus-5-5');
+  assert.equal(resumedJob?.model, 'claude-opus-5-6');
 
   // Roles never share a session: plan-review refuses a planner's session
   // before anything launches.

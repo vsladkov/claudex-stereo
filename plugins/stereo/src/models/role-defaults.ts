@@ -65,7 +65,7 @@ export const ROLE_DEFINITIONS: readonly RoleDefinition[] = [
     effortFlag: 'plan-reviewer-effort',
     label: 'plan reviewer',
     allowsClaudeSession: true,
-    builtInSelection: 'codex:astra-6',
+    builtInSelection: 'codex:astra-6.3',
     builtInEffort: null,
   },
   {
@@ -74,7 +74,7 @@ export const ROLE_DEFINITIONS: readonly RoleDefinition[] = [
     effortFlag: 'implementer-effort',
     label: 'implementer',
     allowsClaudeSession: false,
-    builtInSelection: 'claude:opus-5.5',
+    builtInSelection: 'claude:opus-5.6',
     builtInEffort: null,
   },
   {
@@ -83,7 +83,7 @@ export const ROLE_DEFINITIONS: readonly RoleDefinition[] = [
     effortFlag: 'implementation-reviewer-effort',
     label: 'implementation reviewer',
     allowsClaudeSession: true,
-    builtInSelection: 'codex:astra-6',
+    builtInSelection: 'codex:astra-6.3',
     builtInEffort: null,
   },
 ];
@@ -193,7 +193,7 @@ export interface ResolvedRoleDefault {
   /** The selection a model-less launch runs: the valid stored model when it runs through the companion, else the built-in. */
   selection: string;
   source: 'stored' | 'built-in';
-  /** Names the default in messages, e.g. `the plan reviewer's built-in default codex:astra-6`. */
+  /** Names the default in messages, e.g. `the plan reviewer's built-in default codex:astra-6.3`. */
   description: string;
   /** The role effort paired with `selection`: the stored effort that applies to it, else the built-in effort; null means the version default. */
   effort: ReasoningEffort | null;
@@ -345,7 +345,7 @@ export interface LaunchEffortOptions {
 // and so must a role default's effort, whose refusal names the default it
 // came from. With no effort flag, a role run takes the role default's effort
 // when it runs that default's model, compared by resolved id (so
-// `claude:opus` matches a default of `claude:opus-5.5` while Opus 5.5 is the
+// `claude:opus` matches a default of `claude:opus-5.6` while Opus 5.6 is the
 // newest opus), otherwise the model version's own default. A run without a
 // role (a Codex task; every Claude run has one) keeps the runtime's own
 // default effort.

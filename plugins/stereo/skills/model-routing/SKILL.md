@@ -158,8 +158,8 @@ instead of substituting a reviewer.
 ## Effort
 
 The built-in role defaults (`ROLE_DEFINITIONS` in the plugin's `src/models/role-defaults.ts`) pin
-a version and name no effort: `claude:fable-5.2` for the planner, `codex:astra-6` (GPT-6 Astra)
-for the plan reviewer and the implementation reviewer, and `claude:opus-5.5` for the implementer,
+a version and name no effort: `claude:fable-5.2` for the planner, `codex:astra-6.3` (GPT-6.3 Astra)
+for the plan reviewer and the implementation reviewer, and `claude:opus-5.6` for the implementer,
 each at its version's default effort (`high` for all three versions today).
 
 A companion role run takes the role's effort flag; else the role default's effort, when the run
@@ -275,7 +275,7 @@ errors": `plan-review --dry-run --json` with its selection and effort for the pl
 that role's selection for its first launch and every later round, retry, fix turn, and resume. The
 implementer and the implementation reviewer launch from the payload's `launchArgs` instead
 ("Implementer launches and payloads"). Report a pinned selection as the user wrote it with its id
-beside it, such as `claude:opus (claude-opus-5-5)`.
+beside it, such as `claude:opus (claude-opus-5-6)`.
 
 ## Companion background jobs
 

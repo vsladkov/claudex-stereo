@@ -83,8 +83,9 @@ test('describeModels maps every catalog family to its versions with the default 
     findModelVersion('codex', family, version)?.effort ?? 'xhigh';
   assert.deepEqual(described.codex, {
     astra: {
-      latest: '6.2',
+      latest: '6.3',
       versions: {
+        '6.3': { id: 'gpt-6.3-astra', effort: effortOf('astra', '6.3') },
         '6.2': { id: 'gpt-6.2-astra', effort: effortOf('astra', '6.2') },
         '6': { id: 'gpt-6-astra', effort: effortOf('astra', '6') },
       },
